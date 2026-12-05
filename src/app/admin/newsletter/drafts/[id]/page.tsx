@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNewsletterDraft } from "../../_components/useNewsletterDraft";
 import { useNewsletterEditor } from "../../_components/useNewsletterEditor";
+import DeliveryProgress from "../../_components/DeliveryProgress";
 import NewsletterRecovery from "../../_components/NewsletterRecovery";
 import { createBrowserSupabaseClient } from "../../../../../lib/supabaseClient";
 import {
@@ -67,23 +68,6 @@ type QueueCampaignResponse =
       error: string;
     };
 
-type SendPendingResponse =
-  | {
-      success: true;
-      processed: number;
-      sent: number;
-      failed: number;
-      remainingPending: number;
-      remainingProcessing: number;
-      remainingFailed: number;
-      campaignCompleted: boolean;
-      message?: string;
-    }
-  | {
-      success: false;
-      error: string;
-    };
-
 type RecipientPreviewRow = {
   email: string;
   name: string;
@@ -102,48 +86,9 @@ type RecipientPreviewResponse =
       success: true;
       targetAudience: Audience;
       total: number;
+      audienceDigest: string;
       segmentBreakdown: Record<string, number>;
       recipients: RecipientPreviewRow[];
-    }
-  | {
-      success: false;
-      error: string;
-    };
-
-type CampaignAnalytics = {
-  pending: number;
-  processing: number;
-  sent: number;
-  failed: number;
-  opened: number;
-  clicked: number;
-  appStoreClicks: number;
-  googlePlayClicks: number;
-  appleFounder20Clicks: number;
-  total: number;
-};
-
-type RecipientEngagementRow = {
-  emailLogId: string;
-  email: string;
-  name: string;
-  status: string;
-  opened: boolean;
-  openedAt: string | null;
-  openCount: number;
-  clicked: boolean;
-  lastClickedAt: string | null;
-  clickCount: number;
-  appStoreClicks: number;
-  googlePlayClicks: number;
-  appleFounder20Clicks: number;
-};
-
-type CampaignAnalyticsResponse =
-  | {
-      success: true;
-      analytics: CampaignAnalytics;
-      recipientAnalytics: RecipientEngagementRow[];
     }
   | {
       success: false;
@@ -163,18 +108,6 @@ const fontSizeOptions = [
   ["Large", "font-size:20px;line-height:1.55;font-weight:700;"],
   ["Feature / Hero", "font-size:26px;line-height:1.25;font-weight:800;"],
 ] as const;
-const analyticsCards: Array<[string, keyof CampaignAnalytics]> = [
-  ["Total queued", "total"],
-  ["Pending", "pending"],
-  ["Processing", "processing"],
-  ["Sent", "sent"],
-  ["Failed", "failed"],
-  ["Opened", "opened"],
-  ["Clicked", "clicked"],
-  ["App Store clicks", "appStoreClicks"],
-  ["Google Play clicks", "googlePlayClicks"],
-  ["Apple FOUNDER20 clicks", "appleFounder20Clicks"],
-];
 
 function titleCase(value: string) {
   return value
@@ -315,26 +248,21 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
   const [testSuccessMessage, setTestSuccessMessage] = useState("");
   const [testErrorMessage, setTestErrorMessage] = useState("");
   const [isQueueing, setIsQueueing] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState("");
+  const sendRequestKey = useRef<string>("");
+  const testRequestKey = useRef<string>("");
   const [queueSuccessMessage, setQueueSuccessMessage] = useState("");
   const [queueErrorMessage, setQueueErrorMessage] = useState("");
-  const [isSendingPending, setIsSendingPending] = useState(false);
-  const [sendPendingSuccessMessage, setSendPendingSuccessMessage] = useState("");
-  const [sendPendingErrorMessage, setSendPendingErrorMessage] = useState("");
   const hasLegacyAudience = Boolean(recovery.state?.record.server && !isCanonicalTargetAudience(recovery.state.record.server.target_audience));
   const [recipientCounts, setRecipientCounts] = useState<RecipientCounts | null>(null);
   const [isLoadingEstimate, setIsLoadingEstimate] = useState(false);
   const [estimateErrorMessage, setEstimateErrorMessage] = useState("");
-  const [analytics, setAnalytics] = useState<CampaignAnalytics | null>(null);
-  const [recipientAnalytics, setRecipientAnalytics] = useState<RecipientEngagementRow[]>([]);
-  const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
-  const [analyticsErrorMessage, setAnalyticsErrorMessage] = useState("");
-  const [engagementSearchTerm, setEngagementSearchTerm] = useState("");
   const [recipientPreview, setRecipientPreview] = useState<RecipientPreviewRow[]>([]);
   const [recipientSegmentBreakdown, setRecipientSegmentBreakdown] = useState<Record<string, number>>({});
   const [isLoadingRecipientPreview, setIsLoadingRecipientPreview] = useState(false);
   const [recipientPreviewErrorMessage, setRecipientPreviewErrorMessage] = useState("");
   const [recipientSearchTerm, setRecipientSearchTerm] = useState("");
-  const [previewReview, setPreviewReview] = useState<{ audience: string; recipients: string; loadedAt: number } | null>(null);
+  const [previewReview, setPreviewReview] = useState<{ audience: string; recipients: string; audienceDigest: string; total: number; loadedAt: number } | null>(null);
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const savedAudience = recovery.state?.record.server?.target_audience?.join(",") || "";
 
@@ -443,42 +371,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
         setStatus(payload.draft.status || "draft");
         setCreatedDate(payload.draft.created_date);
 
-        setIsLoadingAnalytics(true);
-        setAnalyticsErrorMessage("");
 
-        try {
-          const analyticsResponse = await fetch(
-            `/api/admin/newsletter/campaigns/${encodeURIComponent(draftId)}/analytics`,
-            {
-              headers: {
-                Authorization: `Bearer ${session.access_token}`,
-              },
-            },
-          );
-          const analyticsPayload = (await analyticsResponse.json()) as CampaignAnalyticsResponse;
-
-          if (!isMounted) {
-            return;
-          }
-
-          if (!analyticsResponse.ok || !analyticsPayload.success) {
-            setAnalytics(null);
-            setAnalyticsErrorMessage(
-              analyticsPayload.success ? "Could not load campaign analytics." : analyticsPayload.error,
-            );
-          } else {
-            setAnalytics(analyticsPayload.analytics);
-            setRecipientAnalytics(analyticsPayload.recipientAnalytics);
-          }
-        } catch (analyticsError) {
-          if (isMounted) {
-            setAnalytics(null);
-            setRecipientAnalytics([]);
-            setAnalyticsErrorMessage(
-              analyticsError instanceof Error ? analyticsError.message : "Could not load campaign analytics.",
-            );
-          }
-        }
       } catch (error) {
         if (isMounted) {
           setErrorMessage(error instanceof Error ? error.message : "Could not load newsletter draft.");
@@ -486,7 +379,6 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
       } finally {
         if (isMounted) {
           setIsLoading(false);
-          setIsLoadingAnalytics(false);
         }
       }
     }
@@ -512,8 +404,8 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
         const result = await response.json() as RecipientPreviewResponse;
         if (!response.ok || !result.success) throw new Error(result.success ? "Could not load recipients." : result.error);
         if (active) {
-          setRecipientPreview(result.recipients); setRecipientSegmentBreakdown(result.segmentBreakdown);
-          setPreviewReview({ audience: result.targetAudience, recipients: recipientKey(result.recipients), loadedAt: Date.now() });
+          setRecipientPreview(result.recipients); setRecipientSegmentBreakdown(result.segmentBreakdown || {});
+          setPreviewReview({ audience: result.targetAudience, recipients: recipientKey(result.recipients), audienceDigest: result.audienceDigest, total: result.total, loadedAt: Date.now() });
         }
       } catch (error) {
         if (active) { setRecipientPreview([]); setRecipientPreviewErrorMessage(error instanceof Error ? error.message : "Could not load recipients."); }
@@ -545,8 +437,6 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
     !isLoadingRecipientPreview &&
     !recipientPreviewErrorMessage &&
     recipientPreview.length > 0;
-  const canSendPendingCampaign =
-    status === "queued" && !isSendingPending && (analytics?.pending || 0) > 0;
   const normalizedRecipientSearch = recipientSearchTerm.trim().toLowerCase();
   const filteredRecipientPreview = recipientPreview.filter((recipient) => {
     if (!normalizedRecipientSearch) {
@@ -562,16 +452,6 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
       recipient.subscriptionStatus,
       recipient.subscriptionTier,
     ].some((value) => (value || "").toLowerCase().includes(normalizedRecipientSearch));
-  });
-  const normalizedEngagementSearch = engagementSearchTerm.trim().toLowerCase();
-  const filteredRecipientAnalytics = recipientAnalytics.filter((recipient) => {
-    if (!normalizedEngagementSearch) {
-      return true;
-    }
-
-    return [recipient.email, recipient.name, recipient.status].some((value) =>
-      (value || "").toLowerCase().includes(normalizedEngagementSearch),
-    );
   });
   const sanitizedPreviewBody = useMemo(() => normalizeNewsletterBodyHtml(body), [body]);
 
@@ -596,7 +476,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
     const revision = current.record.revision;
     const expectedUpdatedDate = current.record.server.updated_date;
     const confirmed = window.confirm(
-      "Queue this campaign for the selected audience? This will create pending email records for every matching lead.",
+      `Send this approved newsletter to all ${previewReview?.total.toLocaleString()} eligible recipients${scheduledAt ? ` at ${new Date(scheduledAt).toLocaleString()}` : " now"}? Delivery continues automatically after you close this page.`,
     );
 
     if (!confirmed) {
@@ -623,8 +503,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
         if (!previewReview || Date.now() - previewReview.loadedAt >= previewMaxAge) throw new Error("Recipient preview expired. Refresh recipients before queueing.");
       };
       assertUnchanged();
-      // Client-side preflight only: preserve the deployed queue API contract.
-      // Atomic save/queue exclusion across other clients is a separate backlog item.
+      // The transaction rechecks this revision and complete audience digest under the draft lock.
       const headers = { Authorization: `Bearer ${accessToken}` };
       const draftResponse = await fetch(`/api/admin/newsletter/drafts?id=${encodeURIComponent(draftId)}`, { cache: "no-store", headers });
       const server = await draftResponse.json() as DraftDetailResponse;
@@ -636,7 +515,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
       const previewResponse = await fetch(`/api/admin/newsletter/recipient-preview?draftId=${encodeURIComponent(draftId)}`, { cache: "no-store", headers });
       const preview = await previewResponse.json() as RecipientPreviewResponse;
       if (!previewResponse.ok || !preview.success) throw new Error("Could not verify recipients. Refresh recipients before queueing.");
-      if (preview.targetAudience !== audience || recipientKey(preview.recipients) !== previewReview?.recipients) {
+      if (preview.targetAudience !== audience || (recipientKey(preview.recipients) !== previewReview?.recipients || preview.audienceDigest !== previewReview?.audienceDigest)) {
         setPreviewReview(null);
         throw new Error("Recipients changed. Refresh recipients and review them before queueing.");
       }
@@ -648,7 +527,9 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          draftId,
+          draftId, expectedUpdatedDate, audienceDigest: preview.audienceDigest,
+          requestKey: sendRequestKey.current ||= crypto.randomUUID(),
+          scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
         }),
       });
       const payload = (await response.json()) as QueueCampaignResponse;
@@ -663,23 +544,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
       }
 
       setStatus("queued");
-      setAnalytics((current) =>
-        current
-          ? { ...current, pending: payload.queuedCount, total: payload.queuedCount }
-          : {
-              pending: payload.queuedCount,
-              processing: 0,
-              sent: 0,
-              failed: 0,
-              opened: 0,
-              clicked: 0,
-              appStoreClicks: 0,
-              googlePlayClicks: 0,
-              appleFounder20Clicks: 0,
-              total: payload.queuedCount,
-            },
-      );
-      setQueueSuccessMessage(`Campaign queued for ${payload.queuedCount.toLocaleString()} recipients.`);
+      setQueueSuccessMessage(`Campaign approved for ${payload.queuedCount.toLocaleString()} recipients. Delivery continues automatically; you can close this page.`);
     } catch (error) {
       setQueueErrorMessage(error instanceof Error ? error.message : "Could not queue campaign.");
     } finally {
@@ -721,7 +586,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
         body: JSON.stringify({
           draftId: saved.id,
           expectedUpdatedDate: saved.updated_date,
-          testEmail,
+          testEmail, requestKey: testRequestKey.current ||= crypto.randomUUID(),
         }),
       });
       const payload = (await response.json()) as { success: boolean; message?: string; error?: string };
@@ -731,7 +596,8 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
         return;
       }
 
-      setTestSuccessMessage(payload.message || "Test email sent.");
+      testRequestKey.current = "";
+      setTestSuccessMessage(payload.message || "Test email queued separately.");
     } catch (error) {
       setTestErrorMessage(error instanceof Error ? `Test not sent: ${error.message} Your content is preserved. Retry saving, then send the test again.` : "Could not send test email.");
     } finally {
@@ -739,85 +605,6 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
     }
   }
 
-  async function handleSendPendingBatch() {
-    const confirmed = window.confirm(
-      "Send the next batch of up to 10 pending emails for this queued campaign?",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    setIsSendingPending(true);
-    setSendPendingSuccessMessage("");
-    setSendPendingErrorMessage("");
-
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-
-    if (sessionError || !accessToken) {
-      setSendPendingErrorMessage(
-        sessionError?.message || "You need to sign in again before sending this campaign.",
-      );
-      setIsSendingPending(false);
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/admin/newsletter/send-pending", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          draftId,
-        }),
-      });
-      const payload = (await response.json()) as SendPendingResponse;
-
-      if (!response.ok || !payload.success) {
-        setSendPendingErrorMessage(
-          payload.success ? "Could not send pending emails." : payload.error,
-        );
-        return;
-      }
-
-      setAnalytics((current) => {
-        const total =
-          current?.total ||
-          payload.remainingPending + payload.remainingProcessing + payload.remainingFailed + payload.sent;
-        const previousSent = current?.sent || 0;
-
-        return {
-          total,
-          pending: payload.remainingPending,
-          processing: payload.remainingProcessing,
-          sent: previousSent + payload.sent,
-            failed: payload.remainingFailed,
-            opened: current?.opened || 0,
-            clicked: current?.clicked || 0,
-            appStoreClicks: current?.appStoreClicks || 0,
-            googlePlayClicks: current?.googlePlayClicks || 0,
-            appleFounder20Clicks: current?.appleFounder20Clicks || 0,
-          };
-        });
-
-      if (payload.campaignCompleted) {
-        setStatus("sent");
-      }
-
-      setSendPendingSuccessMessage(
-        `Batch processed ${payload.processed.toLocaleString()} emails: ${payload.sent.toLocaleString()} sent, ${payload.failed.toLocaleString()} failed.${payload.message ? ` ${payload.message}` : ""}`,
-      );
-    } catch (error) {
-      setSendPendingErrorMessage(
-        error instanceof Error ? error.message : "Could not send pending emails.",
-      );
-    } finally {
-      setIsSendingPending(false);
-    }
-  }
 
   return (
     <main className="min-h-screen bg-[#F5F7FB] px-5 py-12 text-[#111827]">
@@ -893,17 +680,9 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
           </p>
         )}
 
-        {sendPendingSuccessMessage && (
-          <p className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
-            {sendPendingSuccessMessage}
-          </p>
-        )}
 
-        {sendPendingErrorMessage && (
-          <p className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
-            {sendPendingErrorMessage}
-          </p>
-        )}
+
+
 
         {hasLegacyAudience && (
           <p className="mt-6 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
@@ -1119,7 +898,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                       </h2>
                       <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-[#4B5563]">
                         Queueing and sending should only happen after reviewing this recipient list.
-                        This preview does not queue or send emails.
+                        The total covers the full audience; the list shows the first 500 recipients. Sending uses the complete approved audience.
                       </p>
                     </div>
                     <div className="rounded-2xl bg-white px-4 py-3 shadow-sm">
@@ -1127,7 +906,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                         Total recipients
                       </p>
                       <p className="mt-1 text-2xl font-bold text-[#0B1220]">
-                        {isLoadingRecipientPreview ? "..." : formatCount(recipientPreview.length)}
+                        {isLoadingRecipientPreview ? "..." : formatCount(previewReview?.total)}
                       </p>
                     </div>
                   </div>
@@ -1250,6 +1029,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                   >
                     {isSendingTest ? "Sending..." : "Send test"}
                   </button>
+                  <label className="grid gap-1 text-sm">Optional scheduled send (your local time)<input type="datetime-local" value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} disabled={isLockedCampaign} className="rounded border p-2" /></label>
                   <button type="button" onClick={() => setPreviewAttempt(v => v + 1)} disabled={isLoadingRecipientPreview || isQueueing} className="h-11 rounded-xl border border-[#E5E7EB] px-5 text-sm font-bold">Refresh recipients</button>
                   <button
                     type="button"
@@ -1258,12 +1038,12 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                     className="h-11 rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8] disabled:cursor-not-allowed disabled:text-[#9CA3AF] disabled:opacity-60"
                   >
                     {isQueueing
-                      ? "Queueing..."
+                      ? "Approving..."
                       : status === "draft"
-                        ? "Queue campaign"
+                        ? "Send Campaign"
                         : status === "sent"
                           ? "Campaign sent"
-                          : "Campaign queued"}
+                          : "Campaign approved"}
                   </button>
                 </div>
               </div>
@@ -1317,156 +1097,10 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                 </div>
               </aside>
 
-              <aside className="rounded-[1.5rem] border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                  Delivery analytics
-                </p>
-                <h2 className="mt-3 text-xl font-bold tracking-tight text-[#0B1220]">
-                  Campaign delivery
-                </h2>
-
-                {isLoadingAnalytics ? (
-                  <p className="mt-5 rounded-2xl bg-[#F8FAFC] px-4 py-4 text-sm font-semibold text-[#4B5563]">
-                    Loading analytics...
-                  </p>
-                ) : analyticsErrorMessage ? (
-                  <p className="mt-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-4 text-sm font-semibold text-red-600">
-                    {analyticsErrorMessage}
-                  </p>
-                ) : (
-                  <div className="mt-5 grid gap-3">
-                    {analyticsCards.map(([label, key]) => (
-                      <div key={key} className="rounded-2xl bg-[#F8FAFC] px-4 py-3">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-                          {label}
-                        </p>
-                        <p className="mt-1 text-xl font-bold text-[#0B1220]">
-                          {formatCount(analytics?.[key])}
-                        </p>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={handleSendPendingBatch}
-                      disabled={!canSendPendingCampaign}
-                      className="mt-2 h-11 rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSendingPending ? "Sending batch..." : "Send next 10 pending"}
-                    </button>
-                    <p className="text-xs font-semibold leading-5 text-[#6B7280]">
-                      Sending is manual and batch-based. Queueing a campaign does not send emails automatically.
-                    </p>
-                  </div>
-                )}
-              </aside>
+              <DeliveryProgress draftId={draftId} />
             </div>
 
-            {recipientAnalytics.length > 0 && (
-              <section className="rounded-[1.5rem] border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)] lg:col-span-2">
-                <div className="flex flex-col gap-4 border-b border-[#E5E7EB] pb-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                      Recipient engagement
-                    </p>
-                    <h2 className="mt-2 text-xl font-bold tracking-tight text-[#0B1220]">
-                      Opens and clicks by recipient
-                    </h2>
-                    <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-[#4B5563]">
-                      This table shows engagement after queued campaign emails begin sending.
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-[#F8FAFC] px-4 py-3">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-                      Email logs
-                    </p>
-                    <p className="mt-1 text-2xl font-bold text-[#0B1220]">
-                      {formatCount(recipientAnalytics.length)}
-                    </p>
-                  </div>
-                </div>
 
-                <label className="mt-4 grid gap-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-                    Search engagement
-                  </span>
-                  <input
-                    value={engagementSearchTerm}
-                    onChange={(event) => setEngagementSearchTerm(event.target.value)}
-                    placeholder="Search by email, name, or delivery status"
-                    className="h-11 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#1157D8] focus:bg-white"
-                  />
-                </label>
-
-                <div className="mt-4 max-h-[32rem] overflow-auto rounded-2xl border border-[#E5E7EB]">
-                  {filteredRecipientAnalytics.length === 0 ? (
-                    <p className="px-4 py-6 text-sm font-semibold text-[#4B5563]">
-                      No engagement rows found.
-                    </p>
-                  ) : (
-                    <table className="w-full min-w-[1180px] border-collapse text-left text-sm">
-                      <thead className="sticky top-0 bg-white text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280] shadow-sm">
-                        <tr>
-                          <th className="px-4 py-3">Email</th>
-                          <th className="px-4 py-3">Name</th>
-                          <th className="px-4 py-3">Delivery status</th>
-                          <th className="px-4 py-3">Opened</th>
-                          <th className="px-4 py-3">Opened at</th>
-                          <th className="px-4 py-3">Open count</th>
-                          <th className="px-4 py-3">Clicked</th>
-                          <th className="px-4 py-3">Click count</th>
-                          <th className="px-4 py-3">App Store clicks</th>
-                          <th className="px-4 py-3">Google Play clicks</th>
-                          <th className="px-4 py-3">FOUNDER20 clicks</th>
-                          <th className="px-4 py-3">Last clicked</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E5E7EB]">
-                        {filteredRecipientAnalytics.map((recipient) => (
-                          <tr key={recipient.emailLogId}>
-                            <td className="px-4 py-3 font-semibold text-[#0B1220]">
-                              {recipient.email || "Not set"}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {recipient.name || "Not set"}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {titleCase(recipient.status || "unknown")}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatBoolean(recipient.opened)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatDateTime(recipient.openedAt)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatCount(recipient.openCount)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatBoolean(recipient.clicked)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatCount(recipient.clickCount)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatCount(recipient.appStoreClicks)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatCount(recipient.googlePlayClicks)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatCount(recipient.appleFounder20Clicks)}
-                            </td>
-                            <td className="px-4 py-3 text-[#4B5563]">
-                              {formatDateTime(recipient.lastClickedAt)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </section>
-            )}
           </div>
         ) : null}
       </section>

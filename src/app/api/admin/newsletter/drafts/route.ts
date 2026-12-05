@@ -78,20 +78,25 @@ export async function GET(request: Request) {
     return jsonResponse({ success: true, draft: data }, 200);
   }
 
-  const query = adminSupabase
-    .from("marketing_email_draft")
-    .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
-    .order("created_date", { ascending: false });
-  // History retains access to all campaigns; Saved Drafts is draft-only.
-  if (new URL(request.url).searchParams.get("scope") !== "history") query.eq("status", "draft");
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("Newsletter draft list error:", error);
-    return errorResponse("Could not load newsletter drafts.", 500);
+  const drafts = [];
+  // Keyset pagination is stable under new draft creation and cannot silently stop at the API cap.
+  let beforeId: string | null = null;
+  for (;;) {
+    const query = adminSupabase.from("marketing_email_draft")
+      .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
+      .order("id", { ascending: true }).limit(500);
+    if (new URL(request.url).searchParams.get("scope") !== "history") query.eq("status", "draft");
+    if (beforeId) query.gt("id", beforeId);
+    const { data, error } = await query;
+    if (error || !data) return errorResponse("Could not load the complete newsletter draft list.", 503);
+    drafts.push(...data);
+    if (data.length < 500) break;
+    const next = data[data.length - 1].id;
+    if (next === beforeId) return errorResponse("Draft pagination did not advance.", 503);
+    beforeId = next;
   }
-
-  return jsonResponse({ success: true, drafts: data || [] }, 200);
+  drafts.sort((a, b) => String(b.created_date).localeCompare(String(a.created_date)) || a.id.localeCompare(b.id));
+  return jsonResponse({ success: true, drafts }, 200);
 }
 
 export async function POST(request: Request) {

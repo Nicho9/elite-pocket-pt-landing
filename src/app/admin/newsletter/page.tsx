@@ -35,12 +35,12 @@ type NewsletterSummaryResponse =
 const kpiCards: Array<[string, keyof Omit<NewsletterSummary, "latestLeads">]> = [
   ["Total leads", "totalLeads"],
   ["Draft campaigns", "draftCount"],
-  ["Pending emails", "pendingEmailCount"],
-  ["Sent emails", "sentEmailCount"],
+  ["Newsletter work remaining", "pendingEmailCount"],
+  ["Provider accepted (including legacy)", "sentEmailCount"],
 ];
 
 function formatCount(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString() : "0";
+  return typeof value === "number" ? value.toLocaleString() : "Unavailable";
 }
 
 function formatDateTime(value: string | null) {

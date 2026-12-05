@@ -178,10 +178,14 @@ export async function GET(request: Request) {
     );
   }
 
-  const allNewsletterContactsCount = readCount(allNewsletterContactsResult.count);
-  const leadOnlyCount = readCount(leadOnlyResult.count);
-  const activeMembersCount = readCount(activeMembersResult.count);
-  const unclearAppUsersCount = readCount(unclearAppUsersResult.count);
+  const { data: totals, error: totalsError } = await adminSupabase.rpc("newsletter_totals_v1");
+  if (totalsError || !totals || ["all_newsletter_contacts", "lead_only", "active_members", "unclear_app_users", "pending", "accepted"].some(key => typeof totals[key] !== "number")) {
+    return errorResponse("Newsletter delivery totals are unavailable. Counts have not been assumed to be zero.", 503);
+  }
+  const allNewsletterContactsCount = totals.all_newsletter_contacts;
+  const leadOnlyCount = totals.lead_only;
+  const activeMembersCount = totals.active_members;
+  const unclearAppUsersCount = totals.unclear_app_users;
 
   return jsonResponse(
     {
@@ -197,8 +201,8 @@ export async function GET(request: Request) {
         instagramLeadsCount: leadOnlyCount,
         mikeReferralsCount: activeMembersCount,
         draftCount: readCount(draftCountResult.count),
-        pendingEmailCount: readCount(pendingEmailCountResult.count),
-        sentEmailCount: readCount(sentEmailCountResult.count),
+        pendingEmailCount: totals.pending,
+        sentEmailCount: totals.accepted,
         latestLeads: (latestLeadsResult.data || []) as LatestLead[],
       },
     },

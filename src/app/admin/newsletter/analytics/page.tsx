@@ -29,6 +29,8 @@ type DraftsResponse =
     };
 
 type CampaignAnalytics = {
+  delivered?: number | null;
+  clickEvents?: number;
   total: number;
   pending: number;
   processing: number;
@@ -61,6 +63,7 @@ type CampaignAnalyticsResponse =
   | {
       success: true;
       analytics: CampaignAnalytics;
+      pageSize?: number;
       recipientAnalytics: RecipientAnalyticsRow[];
     }
   | {
@@ -123,7 +126,7 @@ function formatAudience(value: string[] | null) {
 }
 
 function formatCount(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString() : "0";
+  return typeof value === "number" ? value.toLocaleString() : "Unavailable";
 }
 
 function formatDateTime(value: string | null | undefined) {
@@ -280,10 +283,20 @@ export default function NewsletterAnalyticsPage() {
                   };
                 }
 
+                const recipients = [...analyticsPayload.recipientAnalytics];
+                const pageSize = analyticsPayload.pageSize;
+                if (pageSize) {
+                  while (recipients.length < analyticsPayload.analytics.total) {
+                    const next = await fetch(`/api/admin/newsletter/campaigns/${encodeURIComponent(draft.id)}/analytics?offset=${recipients.length}`, { cache: "no-store", headers: { Authorization: `Bearer ${session.access_token}` } });
+                    const page = await next.json() as CampaignAnalyticsResponse;
+                    if (!next.ok || !page.success || !page.recipientAnalytics.length) throw new Error("Recipient recap is incomplete. Retry loading the report.");
+                    recipients.push(...page.recipientAnalytics);
+                  }
+                }
                 return {
                   draftId: draft.id,
                   analytics: analyticsPayload.analytics,
-                  recipientAnalytics: analyticsPayload.recipientAnalytics,
+                  recipientAnalytics: recipients,
                   error: "",
                 };
               } catch (analyticsError) {
@@ -454,16 +467,14 @@ export default function NewsletterAnalyticsPage() {
                 const analytics = campaignAnalyticsById[draft.id];
                 const isLoadingRecap = campaignAnalyticsLoadingById[draft.id];
                 const recapError = campaignAnalyticsErrorById[draft.id];
-                const recapItems: Array<[string, number, "opened" | "clicked" | null]> = analytics
+                const recapItems: Array<[string, number | null | undefined, "opened" | "clicked" | null]> = analytics
                   ? [
-                      ["Sent", analytics.sent, null],
-                      ["Delivered", analytics.sent, null],
+                      ["Provider accepted", analytics.sent, null],
+                      ["Confirmed delivered", analytics.delivered, null],
                       ["Opened", analytics.opened, "opened"],
                       [
                         "Clicks",
-                        analytics.appStoreClicks +
-                          analytics.googlePlayClicks +
-                          analytics.appleFounder20Clicks,
+                        analytics.clickEvents,
                         "clicked",
                       ],
                     ]
@@ -490,7 +501,7 @@ export default function NewsletterAnalyticsPage() {
                         </div>
                         <div>
                           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Sent count
+                            Recorded acceptance count
                           </p>
                           <p className="mt-1 text-[#0B1220]">{formatCount(draft.sent_count)}</p>
                         </div>
@@ -521,7 +532,7 @@ export default function NewsletterAnalyticsPage() {
                               Live recap
                             </p>
                             <p className="mt-1 text-xs font-semibold leading-5 text-[#94A3B8]">
-                              Delivered uses sent count until Resend delivery webhooks are connected.
+                              Accepted is not delivered. Historical delivery confirmation is unavailable. Recorded engagement can include scanners and privacy proxies.
                             </p>
                           </div>
                         </div>

@@ -66,6 +66,9 @@ test('recovery switching cannot change draft identity while a manual save is pen
 // in-memory PostgREST port. No SDK, provider or network connection is constructed.
 const cryptoModule = await import('node:crypto');
 const htmlModule = load('src/lib/newsletterHtml.ts');
+const parse5Module = await import('parse5');
+const trackingModule = load('src/lib/newsletterDelivery/tracking.ts', {'node:crypto':cryptoModule,parse5:parse5Module});
+const renderingModule = load('src/lib/newsletterDelivery/render.ts',{'../newsletterHtml':htmlModule,'./tracking':trackingModule});
 const {NewsletterSaver} = load('src/lib/newsletterSaver.ts', {'./newsletterHtml':htmlModule});
 function databaseHarness() {
   const rows=new Map(), logs=[], sends=[], calls=[];
@@ -73,7 +76,7 @@ function databaseHarness() {
   const audience=[{email:'synthetic@example.test',name:'Synthetic',newsletter_name:'Synthetic',audience_segment:'lead_only'}];
   const client={from(table){
     const filters=[];let op='read',values,single=false;
-    const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},is(k,v){filters.push([k,v]);return q;},neq(){return q;},not(){return q;},range(){return q;},order(){return q;},insert(v){op='insert';values=v;return q;},update(v){op='update';values=v;return q;},single(){single=true;return execute();},maybeSingle(){single=true;return execute();},then(resolve,reject){return execute().then(resolve,reject);}};
+    const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},is(k,v){filters.push([k,v]);return q;},neq(){return q;},not(){return q;},range(){return q;},limit(){return q;},gt(){return q;},order(){return q;},insert(v){op='insert';values=v;return q;},update(v){op='update';values=v;return q;},single(){single=true;return execute();},maybeSingle(){single=true;return execute();},then(resolve,reject){return execute().then(resolve,reject);}};
     async function execute(){
       calls.push({table,op,filters:plain(filters),values:plain(values||{})});
       if(table==='newsletter_audience_v1')return {data:audience,error:null};
@@ -100,8 +103,11 @@ function databaseHarness() {
   const responses={errorResponse:(error,status)=>Response.json({success:false,error},{status}),jsonResponse:(body,status)=>Response.json(body,{status})};
   for(const prefix of ['..','../..']){imports[prefix+'/auth']=auth;imports[prefix+'/responses']=responses;}
   imports['../../../../../lib/newsletterHtml']=htmlModule;imports['../../../../../../lib/newsletterHtml']=htmlModule;
-  const api={};for(const name of ['drafts','drafts/[id]','queue','test-send','recipient-preview','send-pending'])api[name]=load(`src/app/api/admin/newsletter/${name}/route.ts`,imports,{process:{env:{RESEND_API_KEY:'isolated'}}});
-  service.call=async(name,body,method='POST')=>api[name][method](new Request(`https://fixture.invalid/api/admin/newsletter/${name}${method==='GET'?'?'+new URLSearchParams(body):''}`,{method,...(method==='GET'?{}:{body:JSON.stringify(body)})}),{params:Promise.resolve({id:body.draftId})});
+  const deliveryService={json:responses.jsonResponse,readObject:r=>r.json(),serviceError:()=>responses.errorResponse('revision conflict',409),newsletterRpc:()=>async(action,p)=>{assert.equal(action,'initiate');const row=rows.get(p.draft_id);if(row.updated_date!==p.revision)throw new Error('revision_conflict');sends.push({subject:'[TEST] '+p.subject,html:p.template_html});return {id:cryptoModule.randomUUID(),queuedCount:1};}};
+  imports['@/lib/newsletterDelivery/initiate']=load('src/lib/newsletterDelivery/initiate.ts',{'@supabase/supabase-js':imports['@supabase/supabase-js'],'./render':renderingModule,'./service':deliveryService},{process:{env:{NEWSLETTER_CAMPAIGNS_ENABLED:'true'}}});
+  const api={};
+  const getApi=name=>api[name]||=load(`src/app/api/admin/newsletter/${name}/route.ts`,imports,{process:{env:{NEWSLETTER_CAMPAIGNS_ENABLED:'true'}}});
+  service.call=async(name,body,method='POST')=>getApi(name)[method](new Request(`https://fixture.invalid/api/admin/newsletter/${name}${method==='GET'?'?'+new URLSearchParams(body):''}`,{method,...(method==='GET'?{}:{body:JSON.stringify(body)})}),{params:Promise.resolve({id:body.draftId})});
   service.request=async(url,init={})=>{
     const u=new URL(url,'https://fixture.invalid');
     if(!init.method||init.method==='GET'){const row=rows.get(u.searchParams.get('id'));return Response.json(row?{success:true,draft:row}:{success:false},{status:row?200:404});}
@@ -151,9 +157,9 @@ test('local writes are debounced; all pre-existing recovery history is retained'
  f.store.setField('subject','Unresolved');f.store.flushLocal();const old=f.store.getSnapshot().record.branch;f.store.resolveServer(draft(),false);assert.ok([...f.storage.data.values()].map(JSON.parse).some(r=>r.branch===old&&r.fields.subject==='Unresolved'));
 });
 test('test send requires saved revision, ignores unsaved payload and preserves locked-campaign testing',async()=>{
- const h=databaseHarness(),p=createPayload();await h.call('drafts',p);const row=h.rows.get(p.draftId),body={draftId:p.draftId,expectedUpdatedDate:row.updated_date,testEmail:'synthetic@example.test',subject:'UNSAVED INJECTION',body:'UNSAVED INJECTION'};
- assert.equal((await h.call('test-send',{draftId:p.draftId,testEmail:body.testEmail})).status,428);assert.equal((await h.call('test-send',{...body,expectedUpdatedDate:'stale'})).status,409);assert.equal(h.sends.length,0);
- for(const status of ['draft','queued','sent']){row.status=status;assert.equal((await h.call('test-send',body)).status,200);}
+ const h=databaseHarness(),p=createPayload();await h.call('drafts',p);const row=h.rows.get(p.draftId),body={draftId:p.draftId,expectedUpdatedDate:row.updated_date,requestKey:cryptoModule.randomUUID(),testEmail:'synthetic@example.test',subject:'UNSAVED INJECTION',body:'UNSAVED INJECTION'};
+ assert.equal((await h.call('test-send',{draftId:p.draftId,testEmail:body.testEmail})).status,428);assert.equal((await h.call('test-send',{...body,expectedUpdatedDate:'2000-01-01T00:00:00Z'})).status,409);assert.equal(h.sends.length,0);
+ for(const status of ['draft','queued','sent']){row.status=status;assert.equal((await h.call('test-send',body)).status,202);}
  assert.equal(h.sends.length,3);assert.ok(h.sends.every(s=>s.subject==='[TEST] Created'&&s.html.includes('<p')&&!s.html.includes('UNSAVED INJECTION')));
  h.authorized=false;assert.equal((await h.call('test-send',body)).status,403);assert.equal((await h.call('queue',body)).status,403);assert.equal(h.sends.length,3);
 });
@@ -205,11 +211,11 @@ test('legacy create keeps its server-assigned ID while supplied invalid IDs fail
  const h=databaseHarness(),p=createPayload();delete p.draftId;const response=await h.call('drafts',p);assert.equal(response.status,201);const result=await response.json();assert.match(result.draft.id,/^[0-9a-f-]{36}$/);assert.equal(h.rows.size,1);
  for(const draftId of ['',null,12,'bad-id'])assert.equal((await h.call('drafts',{...p,draftId})).status,428);assert.equal(h.rows.size,1);
 });
-test('legacy content-based test send remains compatible without creating or queueing records',async()=>{
+test('legacy unsaved test request fails closed and cannot bypass isolated delivery identities',async()=>{
  const h=databaseHarness();const p={subject:'Legacy test',body:'<p>Legacy content</p>',previewText:'Preview',campaignType:'newsletter',targetAudience:'lead_only',testEmail:'synthetic@example.test'};
- assert.equal((await h.call('test-send',p)).status,200);assert.equal(h.sends[0].subject,'[TEST] Legacy test');assert.equal(h.rows.size,0);assert.equal(h.logs.length,0);
- for(const extra of [{draftId:''},{draftId:'missing'},{expectedUpdatedDate:null}])assert.equal((await h.call('test-send',{...p,...extra})).status,428);assert.equal(h.sends.length,1);
- h.authorized=false;assert.equal((await h.call('test-send',p)).status,403);assert.equal(h.sends.length,1);
+ assert.equal((await h.call('test-send',p)).status,428);assert.equal(h.rows.size,0);assert.equal(h.logs.length,0);
+ for(const extra of [{draftId:''},{draftId:'missing'},{expectedUpdatedDate:null}])assert.equal((await h.call('test-send',{...p,...extra})).status,428);assert.equal(h.sends.length,0);
+ h.authorized=false;assert.equal((await h.call('test-send',p)).status,403);assert.equal(h.sends.length,0);
 });
 
 test('autosave uses database-trigger revisions for subsequent optimistic updates',async()=>{

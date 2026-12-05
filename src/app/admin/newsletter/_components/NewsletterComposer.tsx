@@ -3,7 +3,7 @@
 import Link from "next/link";
 import NewCampaignLink from "./NewCampaignLink";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNewsletterDraft } from "../_components/useNewsletterDraft";
 import { useNewsletterEditor } from "../_components/useNewsletterEditor";
 import NewsletterRecovery from "../_components/NewsletterRecovery";
@@ -112,6 +112,7 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
   const [saveSuccessMessage, setSaveSuccessMessage] = useState("");
   const [saveErrorMessage, setSaveErrorMessage] = useState("");
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const testRequestKey = useRef<string>("");
   const [testSuccessMessage, setTestSuccessMessage] = useState("");
   const [testErrorMessage, setTestErrorMessage] = useState("");
   const [recipientCounts, setRecipientCounts] = useState<RecipientCounts | null>(null);
@@ -250,7 +251,7 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
         body: JSON.stringify({
           draftId: saved.id,
           expectedUpdatedDate: saved.updated_date,
-          testEmail,
+          testEmail, requestKey: testRequestKey.current ||= crypto.randomUUID(),
         }),
       });
       const payload = (await response.json()) as { success: boolean; message?: string; error?: string };
@@ -260,7 +261,8 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
         return;
       }
 
-      setTestSuccessMessage(payload.message || "Test email sent.");
+      testRequestKey.current = "";
+      setTestSuccessMessage(payload.message || "Test email queued separately.");
     } catch (error) {
       setTestErrorMessage(error instanceof Error ? `Test not sent: ${error.message} Your content is preserved. Retry saving, then send the test again.` : "Could not send test email.");
     } finally {
@@ -546,10 +548,10 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
                   </button>
                   <button
                     type="button"
-                    disabled
-                    className="h-11 cursor-not-allowed rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#9CA3AF] shadow-sm"
+                    disabled={isLockedCampaign} onClick={async () => { try { const saved = await recovery.save(); router.push(`/admin/newsletter/drafts/${saved.id}`); } catch (e) { setSaveErrorMessage(e instanceof Error ? e.message : "Save before sending."); } }}
+                    className="h-11 rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#1157D8] shadow-sm disabled:opacity-50"
                   >
-                    Queue campaign - Coming soon
+                    Review recipients and send
                   </button>
                 </div>
               </div>

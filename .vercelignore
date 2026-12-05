@@ -1,0 +1,11 @@
+# Source-only release uploads; local work and credentials stay outside deployment.
+.env*
+**/.env*
+.git
+.vercel
+node_modules
+.next
+output
+tmp
+*.tsbuildinfo
+next-env.d.ts
