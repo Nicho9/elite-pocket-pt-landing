@@ -1,0 +1,81 @@
+.lesson { width: 100%; max-width: 960px; margin-inline: auto; color: var(--pwn-copy,#334155); font-size: 18px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+.lesson > * + * { margin-top: 32px; }
+.lesson :is(p,h3,h4,h5,figure,fieldset,ol,ul) { margin: 0; }
+.lesson :is(h3,h4,h5) { color: #0c1729; font-weight: 750; line-height: 1.25; letter-spacing: -.02em; }
+.lesson h3 { font-size: clamp(26px,3vw,36px); }
+.lesson h4 { font-size: clamp(22px,2.4vw,28px); }
+.lesson h5 { font-size: 20px; }
+.lesson [data-protein-eyebrow] { display: flex; align-items: center; gap: 10px; color: #0055ff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 12px; }
+.lesson [data-protein-intro], .lesson [data-protein-qualification] { max-width: 760px; margin-inline: auto; }
+.lesson [data-protein-intro] h3 { margin-bottom: 16px; }
+.lesson [data-protein-feature] { padding: 28px 32px 24px; border-radius: 16px; background: #0c1729; color: #ffffff; }
+.lesson [data-protein-feature] [data-protein-eyebrow] { color: #59b4ff; }
+.lesson [data-protein-reference] strong { display: block; font-size: clamp(44px,6vw,76px); line-height: 1.1; letter-spacing: -.045em; font-weight: 800; }
+.lesson [data-protein-reference] > span { display: block; color: #59b4ff; font-size: 12px; font-weight: 650; letter-spacing: .08em; margin: 14px 0 8px; }
+.lesson [data-protein-feature] svg { margin-top: 20px; font-size: 13px; }
+.lesson [data-protein-caption], .lesson figcaption { font-size: 14px; line-height: 1.6; }
+.lesson [data-protein-qualification] p + p { margin-top: 12px; }
+.lesson [data-protein-example-grid] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-top: 20px; }
+.lesson [data-protein-card] { background: #f3f6fa; padding: 20px; border-radius: 12px; min-width: 0; }
+.lesson [data-protein-card] > svg { color: #0055ff; margin-bottom: 12px; }
+.lesson [data-protein-card] h5 { font-size: 22px; margin-bottom: 16px; }
+.lesson [data-protein-card] > div { font-size: 16px; line-height: 1.8; }
+.lesson [data-protein-card-result] { background: #0c1729; border-radius: 8px; padding: 14px; margin-top: 18px; }
+.lesson [data-protein-card-result] span { display: block; font-size: 12px; color: #ffffff; }
+.lesson [data-protein-card-result] strong { display: block; font-size: 30px; font-weight: 800; line-height: 1.3; color: #59b4ff; }
+.lesson [data-protein-graph] { padding-block: 28px; border-block: 1px solid #dce4ef; }
+.lesson [data-protein-graph] svg { display: block; font-size: 14px; fill: #334155; margin-top: 16px; }
+.lesson [data-protein-graph] h4 + p { margin-top: 8px; }
+.lesson [data-protein-axis] { text-align: center; font-size: 14px; margin: 4px 0 16px; }
+.lesson [data-protein-interactive] { padding: 24px 28px; background: #f3f6fa; border-radius: 12px; }
+.lesson [data-protein-interactive] h4 + p { margin-top: 12px; }
+.lesson [data-protein-interactive] fieldset { border: 0; padding: 0; margin-top: 20px; }
+.lesson [data-protein-interactive] legend { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.lesson [data-protein-choices] { display: flex; flex-wrap: wrap; gap: 8px; }
+.lesson [data-protein-choices] label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px; border: 1px solid #64748b; background: white; border-radius: 8px; cursor: pointer; font-size: 16px; }
+.lesson [data-protein-choices] label[data-selected] { border-color: #0055ff; background: #0055ff; color: white; }
+.lesson [data-protein-choices] input { accent-color: #0055ff; width: 16px; height: 16px; }
+.lesson [data-protein-example-results] { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 20px; padding-block: 24px; }
+.lesson [data-protein-example-results] > div > span { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.lesson [data-protein-example-results] p { font-size: 16px; margin-top: 8px; }
+.lesson [data-protein-example-results] strong { display: block; font-size: 28px; color: #0c1729; }
+.lesson [data-protein-example-results] output { display: block; font-size: 36px; line-height: 1.25; font-weight: 800; color: #0055ff; margin-top: 8px; }
+.lesson [data-protein-example-results] output span { display: block; font-size: 14px; line-height: 1.6; font-weight: 400; color: #334155; }
+.lesson [data-protein-variability] > p:not([data-protein-eyebrow]) { margin-top: 16px; }
+.lesson [data-protein-factors] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; list-style: none; padding: 0; margin-top: 24px; }
+.lesson [data-protein-factors] li { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; color: #0c1729; }
+.lesson [data-protein-factors] svg { flex-shrink: 0; color: #0055ff; }
+.lesson [data-protein-research] { padding: 28px; border-left: 3px solid #0055ff; background: #f3f6fa; }
+.lesson [data-protein-study-comparison] { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-block: 28px 16px; }
+.lesson [data-protein-study-comparison] > div { min-width: 0; }
+.lesson [data-protein-study-comparison] span { font-size: 13px; }
+.lesson [data-protein-study-comparison] strong { display: block; font-size: clamp(22px,3vw,36px); font-weight: 800; line-height: 1.2; color: #0c1729; margin-top: 8px; }
+.lesson [data-protein-research] > p:not([data-protein-eyebrow]) { margin-top: 16px; }
+.lesson [data-protein-study-panels] { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.lesson [data-protein-study-panels] h5 { font-size: 18px; margin-bottom: 12px; }
+.lesson [data-protein-citation] { padding-top: 20px; border-top: 1px solid #dce4ef; font-size: 14px; line-height: 1.7; }
+.lesson [data-protein-citation] span { display: block; font-weight: 700; margin-bottom: 8px; }
+.lesson [data-protein-coaching] [data-pwn-insight] { margin: 0; }
+.lesson [data-protein-coaching] h4 { font-size: 22px; }
+.lesson [data-protein-coaching-lead] { font-size: clamp(24px,3vw,32px); font-weight: 700; line-height: 1.35; color: #59b4ff; }
+.lesson [data-protein-coaching] ol { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; font-size: 14px; color: #dce4ef; }
+.lesson [data-protein-coaching] li + li::before { content: "→"; margin-right: 12px; color: #59b4ff; }
+.lesson [data-protein-coaching] footer { border-top: 1px solid #334155; padding-top: 20px; font-size: 14px; line-height: 1.7; }
+.lesson [data-protein-coaching] footer :is(strong,span) { display: block; }
+.lesson :focus-visible { outline: 3px solid #0055ff; outline-offset: 4px; }
+@media(max-width: 767px) {
+ .lesson { font-size: 17px; }
+ .lesson [data-protein-example-grid] { grid-template-columns: minmax(0,1fr); }
+ .lesson [data-protein-card] { display: grid; grid-template-columns: 24px 1fr; gap: 12px; }
+ .lesson [data-protein-card] > svg { margin: 4px 0 0; }
+ .lesson [data-protein-card] h5 { margin: 0; }
+ .lesson [data-protein-card] > div, .lesson [data-protein-card-result] { grid-column: 1 / -1; }
+ .lesson [data-protein-card-result] { margin-top: 0; }
+ .lesson [data-protein-factors] { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 12px; }
+ .lesson [data-protein-factors] li { align-items: flex-start; font-size: 15px; }
+ .lesson [data-protein-example-results] { grid-template-columns: 1fr 1fr; }
+ .lesson [data-protein-example-results] > div:last-child { grid-column: 1 / -1; }
+ .lesson [data-protein-study-panels] { grid-template-columns: minmax(0,1fr); }
+ .lesson [data-protein-feature], .lesson [data-protein-interactive], .lesson [data-protein-research] { padding: 24px 18px; }
+}
+@media(prefers-reduced-motion: reduce) { .lesson * { scroll-behavior: auto; transition: none; animation: none; } }

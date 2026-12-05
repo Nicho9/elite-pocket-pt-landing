@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import NewCampaignLink from "../_components/NewCampaignLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "../../../../lib/supabaseClient";
@@ -154,6 +155,7 @@ export default function NewsletterDraftsPage() {
 
       try {
         const response = await fetch("/api/admin/newsletter/drafts", {
+          cache: "no-store",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
@@ -168,7 +170,7 @@ export default function NewsletterDraftsPage() {
           setErrorMessage(payload.success ? "Could not load newsletter drafts." : payload.error);
           setDrafts([]);
         } else {
-          setDrafts(payload.drafts);
+          setDrafts(payload.drafts.filter((draft) => draft.status === "draft"));
         }
       } catch (error) {
         if (isMounted) {
@@ -212,12 +214,11 @@ export default function NewsletterDraftsPage() {
             >
               Back to newsletter
             </Link>
-            <Link
-              href="/admin/newsletter/new"
+            <NewCampaignLink
               className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8]"
             >
               New campaign
-            </Link>
+            </NewCampaignLink>
           </div>
         </div>
 

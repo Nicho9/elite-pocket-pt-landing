@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PublicHeader from "../_components/PublicHeader";
 import NewsletterSignupForm from "./NewsletterSignupForm";
 
 export const metadata: Metadata = {
@@ -26,73 +27,7 @@ const benefits = [
 export default function NewsletterPage() {
   return (
     <div className="min-h-screen bg-[#080A0D] text-white">
-      <nav className="fixed left-0 top-0 z-50 w-full border-b border-white/70 bg-white/90 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5">
-          <Link href="/" className="text-base font-bold tracking-tight text-[#0B1220]">
-            Elite Pocket PT
-          </Link>
-
-          <div className="hidden items-center gap-8 text-sm font-semibold text-[#374151] md:flex">
-            <Link href="/#how-it-works" className="transition hover:text-[#1157D8]">
-              How It Works
-            </Link>
-            <Link href="/#system" className="transition hover:text-[#1157D8]">
-              System
-            </Link>
-            <Link href="/#pricing" className="transition hover:text-[#1157D8]">
-              Pricing
-            </Link>
-            <Link href="/vip-webinars" className="transition hover:text-[#1157D8]">
-              VIP Webinars
-            </Link>
-            <Link
-              href="/newsletter"
-              aria-current="page"
-              className="text-[#1157D8]"
-            >
-              Newsletter
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <details className="relative md:hidden">
-              <summary className="cursor-pointer list-none rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] shadow-sm">
-                Menu
-              </summary>
-              <div className="absolute right-0 top-12 grid w-56 gap-1 rounded-2xl border border-[#E5E7EB] bg-white p-3 text-sm font-bold text-[#0B1220] shadow-[0_20px_60px_rgba(15,23,42,0.2)]">
-                <Link href="/#how-it-works" className="rounded-xl px-3 py-3 hover:bg-[#F5F7FB]">
-                  How It Works
-                </Link>
-                <Link href="/#system" className="rounded-xl px-3 py-3 hover:bg-[#F5F7FB]">
-                  System
-                </Link>
-                <Link href="/#pricing" className="rounded-xl px-3 py-3 hover:bg-[#F5F7FB]">
-                  Pricing
-                </Link>
-                <Link href="/vip-webinars" className="rounded-xl px-3 py-3 hover:bg-[#F5F7FB]">
-                  VIP Webinars
-                </Link>
-                <Link
-                  href="/newsletter"
-                  aria-current="page"
-                  className="rounded-xl bg-[#EAF2FF] px-3 py-3 text-[#1157D8]"
-                >
-                  Newsletter
-                </Link>
-              </div>
-            </details>
-            <Link href="/login" className="text-sm font-semibold text-[#374151] transition hover:text-[#1157D8]">
-              Login
-            </Link>
-            <Link
-              href="/#get-started"
-              className="hidden rounded-full bg-[#1157D8] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(17,87,216,0.24)] transition hover:bg-[#0A39A8] sm:inline-flex"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <PublicHeader active="Newsletter" systemAnchor="system" />
 
       <main>
         <section className="overflow-hidden px-5 pb-16 pt-28 sm:pb-20 sm:pt-32">

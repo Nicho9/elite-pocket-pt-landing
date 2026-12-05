@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "../../lib/supabaseClient";
+import { commercialKpis, commercialLabel, formatCommercialCount, isCommercialFilter, matchesCommercialFilter, readCommercialReport, type CommercialReport, type CommercialRow } from "../../lib/subscriptionCommercialReporting";
 
 type UserRow = {
+  commercial?: CommercialRow[];
   id: string;
   full_name: string | null;
   email: string | null;
@@ -69,6 +71,10 @@ type UserRow = {
 };
 
 type DashboardKpis = {
+  free_vouchers: number | null;
+  discounted_subscribers: number | null;
+  full_price_subscribers: number | null;
+  unclassified_subscriptions: number | null;
   total_users: number | null;
   new_users_today: number | null;
   new_users_7_days: number | null;
@@ -131,13 +137,17 @@ const kpiCards: Array<[string, keyof DashboardKpis]> = [
   ["Onboarded today", "onboarding_completed_today"],
   ["Onboarded 7 days", "onboarding_completed_7_days"],
   ["Paywall drop-offs", "completed_onboarding_not_subscribed"],
-  ["Paid active users", "paid_active_users"],
+  ["Verified paying (Apple/Google/Stripe)", "paid_active_users"],
   ["iOS production", "ios_production_subscribers"],
-  ["Apple subscribers", "apple_subscribers"],
-  ["Stripe subscribers", "stripe_subscribers"],
-  ["Google subscribers", "google_subscribers"],
-  ["Active trials", "active_trials"],
-  ["Active subscriptions", "active_subscriptions"],
+  ["Apple paying subscribers", "apple_subscribers"],
+  ["Stripe paying subscribers", "stripe_subscribers"],
+  ["Google paying subscribers", "google_subscribers"],
+  ["Introductory trials", "active_trials"],
+  ["Free vouchers", "free_vouchers"],
+  ["Discounted paying", "discounted_subscribers"],
+  ["Full-price paying", "full_price_subscribers"],
+  ["Unclassified store access", "unclassified_subscriptions"],
+  ["Active access", "active_subscriptions"],
   ["Users active today", "users_active_today"],
   ["Users active this week", "users_active_this_week"],
   ["Inactive 7+ days", "inactive_7_plus"],
@@ -197,12 +207,16 @@ const kpiFilterLabels: Record<keyof DashboardKpis, string> = {
   onboarding_completed_7_days: "Onboarded 7 days",
   onboarding_completed_30_days: "Onboarded 30 days",
   completed_onboarding_not_subscribed: "Paywall drop-offs",
-  paid_active_users: "Paid active users",
+  paid_active_users: "Verified paying (Apple/Google/Stripe)",
+  free_vouchers: "Free vouchers",
+  discounted_subscribers: "Discounted paying",
+  full_price_subscribers: "Full-price paying",
+  unclassified_subscriptions: "Unclassified store access",
   ios_production_subscribers: "iOS production",
   apple_subscribers: "Apple subscribers",
-  stripe_subscribers: "Stripe subscribers",
+  stripe_subscribers: "Stripe paying subscribers",
   google_subscribers: "Google subscribers",
-  active_subscriptions: "Active subscriptions",
+  active_subscriptions: "Active access",
   active_trials: "Active trials",
   users_active_today: "Users active today",
   users_active_this_week: "Users active this week",
@@ -346,30 +360,6 @@ function getPaymentProvider(user: UserRow) {
   return null;
 }
 
-function hasActivePaidSubscription(user: UserRow) {
-  const status = (user.latest_subscription_status || user.subscription_status || "").toLowerCase();
-
-  return user.has_app_access === true || status === "active";
-}
-
-function hasAppleSubscription(user: UserRow) {
-  return (
-    getPaymentProvider(user)?.toLowerCase() === "apple" ||
-    Boolean(user.apple_product_id || user.latest_subscription_apple_product_id)
-  );
-}
-
-function hasGoogleSubscription(user: UserRow) {
-  return (
-    getPaymentProvider(user)?.toLowerCase() === "google" ||
-    Boolean(user.latest_subscription_google_product_id)
-  );
-}
-
-function hasStripeSubscription(user: UserRow) {
-  return getPaymentProvider(user)?.toLowerCase() === "stripe";
-}
-
 function getStatusTone(value: string | null | undefined) {
   const status = value?.toLowerCase() || "";
 
@@ -470,8 +460,8 @@ function matchesSelectedKpiFilter(user: UserRow, selectedKpiFilter: SelectedKpiF
     return true;
   }
 
-  if (selectedKpiFilter === "active_trials") {
-    return user.lifecycle_status === "trial_active";
+  if (isCommercialFilter(selectedKpiFilter)) {
+    return matchesCommercialFilter(user.commercial ?? [], selectedKpiFilter);
   }
 
   if (selectedKpiFilter === "active_subscriptions") {
@@ -504,30 +494,6 @@ function matchesSelectedKpiFilter(user: UserRow, selectedKpiFilter: SelectedKpiF
 
   if (selectedKpiFilter === "completed_onboarding_not_subscribed") {
     return user.onboarding_completed === true && user.has_app_access !== true;
-  }
-
-  if (selectedKpiFilter === "paid_active_users") {
-    return hasActivePaidSubscription(user);
-  }
-
-  if (selectedKpiFilter === "ios_production_subscribers") {
-    return (
-      hasAppleSubscription(user) &&
-      (user.latest_subscription_apple_environment?.toLowerCase() === "production" ||
-        user.apple_environment?.toLowerCase() === "production")
-    );
-  }
-
-  if (selectedKpiFilter === "apple_subscribers") {
-    return hasAppleSubscription(user);
-  }
-
-  if (selectedKpiFilter === "stripe_subscribers") {
-    return hasStripeSubscription(user);
-  }
-
-  if (selectedKpiFilter === "google_subscribers") {
-    return hasGoogleSubscription(user);
   }
 
   if (selectedKpiFilter === "users_active_today") {
@@ -599,6 +565,8 @@ export default function AdminPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingKpis, setIsLoadingKpis] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [commercialAvailable, setCommercialAvailable] = useState(false);
+  const [commercialError, setCommercialError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleFilter>("all");
   const [engagementFilter, setEngagementFilter] = useState<EngagementFilter>("all");
@@ -608,11 +576,14 @@ export default function AdminPage() {
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     async function loadAdminDashboard() {
       setIsLoading(true);
       setIsLoadingKpis(true);
       setErrorMessage("");
+      setCommercialAvailable(false);
+      setCommercialError("");
 
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
@@ -661,10 +632,34 @@ export default function AdminPage() {
         return;
       }
 
+      let commercial: CommercialReport | null = null;
+      const reportingTimeout = setTimeout(() => controller.abort(), 25_000);
+      try {
+        const response = await fetch("/api/admin/subscriptions/summary", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (response.ok) commercial = readCommercialReport(await response.json());
+      } catch {
+        // Network, timeout and incompatible reports remain unavailable, never zero.
+      } finally {
+        clearTimeout(reportingTimeout);
+      }
+      if (!isMounted) return;
+      setCommercialAvailable(commercial !== null);
+      if (!commercial) {
+        setCommercialError("Verified payment reporting is unavailable. Paying counts are unavailable; access records are unchanged.");
+        setSelectedKpiFilter((filter) => filter && isCommercialFilter(filter) ? null : filter);
+        setLifecycleFilter((filter) => filter === "trial_active" ? "all" : filter);
+      }
+
       if (kpisError) {
         setErrorMessage(kpisError.message);
       } else {
-        setDashboardKpis(kpisData);
+        setDashboardKpis({ ...kpisData, ...commercialKpis(commercial) });
       }
 
       setIsLoadingKpis(false);
@@ -681,7 +676,7 @@ export default function AdminPage() {
       if (error) {
         setErrorMessage(error.message);
       } else {
-        setUsers(data || []);
+        setUsers((data || []).map((user) => ({ ...user, commercial: commercial?.rows.filter((r) => r.user_id === user.id) ?? [] })));
       }
 
       setIsLoading(false);
@@ -691,6 +686,7 @@ export default function AdminPage() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [router, supabase]);
 
@@ -706,8 +702,10 @@ export default function AdminPage() {
       return matchesSearch && matchesSelectedKpiFilter(user, selectedKpiFilter);
     }
 
-    const matchesLifecycle =
-      lifecycleFilter === "all" || user.lifecycle_status === lifecycleFilter;
+    const matchesLifecycle = lifecycleFilter === "all" ||
+      (lifecycleFilter === "trial_active"
+        ? matchesCommercialFilter(user.commercial ?? [], "active_trials")
+        : user.lifecycle_status === lifecycleFilter);
     const matchesEngagement =
       engagementFilter === "all" || user.engagement_status === engagementFilter;
     const matchesActivation =
@@ -758,6 +756,7 @@ export default function AdminPage() {
   }
 
   function applyKpiFilter(key: keyof DashboardKpis) {
+    if (isCommercialFilter(key) && !commercialAvailable) return;
     clearFilters();
     setSelectedKpiFilter(key === "total_users" ? null : key);
   }
@@ -799,6 +798,11 @@ export default function AdminPage() {
             {errorMessage}
           </p>
         )}
+        {commercialError && (
+          <p role="status" className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+            {commercialError}
+          </p>
+        )}
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpiCards.map(([label, key]) => (
@@ -806,14 +810,17 @@ export default function AdminPage() {
               type="button"
               key={label}
               onClick={() => applyKpiFilter(key)}
+              disabled={isCommercialFilter(key) && !commercialAvailable}
               aria-label={`Filter users by ${label}`}
-              className="cursor-pointer rounded-2xl border border-[#E5E7EB] bg-white p-5 text-left shadow-[0_18px_44px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:border-[#1157D8]/35 hover:shadow-[0_22px_54px_rgba(15,23,42,0.12)] focus:outline-none focus:ring-2 focus:ring-[#1157D8]/30"
+              className="cursor-pointer rounded-2xl border border-[#E5E7EB] bg-white p-5 text-left shadow-[0_18px_44px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:border-[#1157D8]/35 hover:shadow-[0_22px_54px_rgba(15,23,42,0.12)] focus:outline-none focus:ring-2 focus:ring-[#1157D8]/30 disabled:cursor-not-allowed"
             >
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
                 {label}
               </p>
               <p className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220]">
-                {isLoadingKpis ? "..." : formatCount(dashboardKpis?.[key])}
+                {isLoadingKpis ? "..." : isCommercialFilter(key)
+                  ? formatCommercialCount(dashboardKpis?.[key])
+                  : formatCount(dashboardKpis?.[key])}
               </p>
             </button>
           ))}
@@ -860,7 +867,7 @@ export default function AdminPage() {
               >
                 <option value="all">All</option>
                 <option value="active">Active</option>
-                <option value="trial_active">Trial active</option>
+                <option value="trial_active" disabled={!commercialAvailable}>Introductory trial active</option>
                 <option value="trial_expired">Trial expired</option>
                 <option value="inactive">Inactive</option>
               </select>
@@ -1004,6 +1011,7 @@ export default function AdminPage() {
                       </td>
                       <td className="px-5 py-4">
                         <StatusPill value={getPaymentProvider(user)} />
+                        <div className="mt-1 text-xs text-[#4B5563]">{commercialAvailable ? commercialLabel(user.commercial ?? []) : "Unavailable"}</div>
                       </td>
                       <td className="px-5 py-4">
                         <BooleanPill value={user.has_app_access} />

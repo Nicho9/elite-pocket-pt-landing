@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import PublicHeader from "./_components/PublicHeader";
 import { eliteBandPricing } from "@/lib/eliteBandPricing";
 
 const iosAppStoreHref = "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840";
@@ -40,14 +41,14 @@ const systemPillars: SystemPillar[] = [
   },
   {
     title: "Nutrition",
-    headline: "Practical nutrition that fits your lifestyle",
+    headline: "Nutrition that tells you what to do next",
     bullets: [
-      "Personalised nutrition targets and meal plans based on goals and preferences",
-      "Flexible logging: photo, voice, database or meal plan",
-      "Built around training demands and real-world habits",
+      "Live Nutrition Score shows how well your nutrition is supporting you right now",
+      "Personalised nutrition targets, hydration and meal planning built around your goals",
+      "Log food by photo, voice, database or meal plan — then see what deserves your attention next",
     ],
     images: [
-      { src: "/hero/nutrition-pageV2.png", alt: "Elite Pocket PT nutrition dashboard" },
+      { src: "/hero/nutrition-main.png", alt: "Elite Pocket PT personalised nutrition dashboard" },
       { src: "/hero/my-meal-planV2.png", alt: "Personalised Elite Pocket PT meal plan" },
       { src: "/hero/food-log-imageV2.png", alt: "Elite Pocket PT photo food logging screen" },
     ],
@@ -122,7 +123,6 @@ const fullAppBillingOptions = {
 export default function Home() {
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const [activeCoachImage, setActiveCoachImage] = useState(0);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState<CheckoutPlan | null>(null);
   const [fullAppBillingInterval, setFullAppBillingInterval] = useState<BillingInterval>("monthly");
@@ -269,137 +269,7 @@ export default function Home() {
 
   return (
     <>
-      <nav className="fixed left-0 top-0 z-50 w-full border-b border-white/70 bg-white/90 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5">
-          <Link href="/" className="text-base font-bold tracking-tight text-[#0B1220]">
-            Elite Pocket PT
-          </Link>
-
-          <div className="hidden items-center gap-8 text-sm font-semibold text-[#374151] md:flex">
-            <a href="#how-it-works" className="transition hover:text-[#1157D8]">
-              How It Works
-            </a>
-            <a href="#integrated-system" className="transition hover:text-[#1157D8]">
-              System
-            </a>
-            <a href="#pricing" className="transition hover:text-[#1157D8]">
-              Pricing
-            </a>
-            <Link href="/vip-webinars" className="transition hover:text-[#1157D8]">
-              VIP Webinars
-            </Link>
-            <Link href="/newsletter" className="transition hover:text-[#1157D8]">
-              Newsletter
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] shadow-sm md:hidden"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-            >
-              Menu
-            </button>
-            <Link href="/login" className="text-sm font-semibold text-[#374151] transition hover:text-[#1157D8]">
-              Login
-            </Link>
-            <a
-              href="#get-started"
-              className="rounded-full bg-[#1157D8] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(17,87,216,0.24)] transition hover:bg-[#0A39A8]"
-            >
-              Get Started
-            </a>
-          </div>
-        </div>
-      </nav>
-
-      <div
-        className={`fixed inset-0 z-[60] md:hidden ${
-          mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none"
-        }`}
-        aria-hidden={!mobileMenuOpen}
-      >
-        <button
-          type="button"
-          aria-label="Close mobile navigation"
-          onClick={() => setMobileMenuOpen(false)}
-          className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${
-            mobileMenuOpen ? "opacity-100" : "opacity-0"
-          }`}
-        />
-
-        <aside
-          id="mobile-navigation"
-          className={`absolute right-3 top-3 flex max-h-[calc(100vh-1.5rem)] w-[min(360px,calc(100vw-1.5rem))] flex-col rounded-[2rem] border border-white/80 bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,0.24)] transition-transform duration-300 ${
-            mobileMenuOpen ? "translate-x-0" : "translate-x-[calc(100%+1rem)]"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-4 border-b border-[#E5E7EB] pb-4">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-base font-bold tracking-tight text-[#0B1220]"
-            >
-              Elite Pocket PT
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8] hover:text-[#1157D8]"
-            >
-              Close
-            </button>
-          </div>
-
-          <div className="mt-6 grid gap-2 text-base font-bold text-[#0B1220]">
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              How It Works
-            </a>
-            <a
-              href="#integrated-system"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              System
-            </a>
-            <a
-              href="#pricing"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              Pricing
-            </a>
-            <Link
-              href="/vip-webinars"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              VIP Webinars
-            </Link>
-            <Link
-              href="/newsletter"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              Newsletter
-            </Link>
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-2xl px-4 py-4 transition hover:bg-[#F5F7FB] hover:text-[#1157D8]"
-            >
-              Login
-            </Link>
-          </div>
-        </aside>
-      </div>
+      <PublicHeader home />
 
       <main className="min-h-screen bg-[#F5F7FB] text-[#111827]">
       <section className="bg-[#080A0D] px-5 pb-12 pt-24 text-white lg:pb-16">
@@ -509,10 +379,10 @@ export default function Home() {
               },
               {
                 title: "Nutrition",
-                terms: ["Personalised targets", "Food logging", "Meal planning", "Fuel for performance"],
+                terms: ["Live Nutrition Score", "Personalised targets", "Flexible food logging", "Hydration & recovery"],
                 trace: "right-[14%] top-0 w-12",
-                image: "/ep-nutrition-card.png",
-                alt: "Elite Pocket PT nutrition screen",
+                image: "/hero/nutrition-main.png",
+                alt: "Elite Pocket PT personalised nutrition and Live Nutrition Score",
               },
               {
                 title: "Health & Recovery",
@@ -874,6 +744,98 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <section
+        id="live-nutrition-score"
+        aria-labelledby="live-nutrition-score-heading"
+        className="scroll-mt-24 overflow-hidden bg-[linear-gradient(180deg,#F5F7FB_0%,#FFFFFF_18%,#FFFFFF_82%,#F5F7FB_100%)] px-5 py-20 lg:py-24"
+      >
+        <div className="mx-auto grid max-w-7xl items-center gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-x-16 lg:gap-y-3">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#1157D8]">
+              FEATURE SPOTLIGHT
+            </p>
+            <h2
+              id="live-nutrition-score-heading"
+              className="mt-2 text-3xl font-bold leading-[1.08] tracking-tight text-[#0B1220] sm:text-4xl xl:text-4xl"
+            >
+              YOUR NUTRITION. <span className="block text-[#1157D8] sm:inline">LIVE.</span>
+            </h2>
+            <p className="mt-3 max-w-xl text-sm font-medium leading-6 text-[#4B5563] sm:text-base">
+              Live Nutrition Score turns what you&apos;ve logged — your food, hydration, training and individual nutrition requirements — into one personalised score showing how well your nutrition is supporting you right now.
+            </p>
+            <p className="mt-2 max-w-xl text-base font-semibold leading-6 text-[#0B1220]">
+              It doesn&apos;t just tell you what you&apos;ve eaten. It interprets what your nutrition needs to do next.
+            </p>
+          </div>
+
+          <figure className="relative mx-auto w-full max-w-[240px] sm:max-w-[240px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-w-[240px] xl:max-w-[240px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-12 inset-y-16 rounded-full bg-[#1157D8]/[0.07] blur-3xl"
+            />
+            <div className="relative overflow-hidden rounded-[2rem] border border-[#D7E4FF] bg-white shadow-[0_28px_80px_rgba(15,23,42,0.14),0_8px_24px_rgba(17,87,216,0.08)]">
+              <Image
+                src="/hero/live-nutrition-score.png"
+                alt="Elite Pocket PT Live Nutrition Score showing a personalised score with Going Well and Needs Improving guidance"
+                width={1320}
+                height={2868}
+                sizes="(min-width: 280px) 240px, calc(100vw - 40px)"
+                className="h-auto w-full"
+              />
+            </div>
+            <figcaption className="relative mt-5 text-center text-sm font-semibold tracking-wide text-[#4B5563]">
+              Your personalised 0–100 score, based on what you&apos;ve logged.
+            </figcaption>
+          </figure>
+
+          <div className="grid gap-2 lg:col-start-1 lg:row-start-2">
+            {[
+              {
+                title: "LIVE THROUGHOUT YOUR DAY",
+                copy: "Your score responds as you log food, hydration, activity and training.",
+              },
+              {
+                title: "BUILT AROUND YOU",
+                copy: "Your nutrition is assessed against your own goals and personalised requirements — not generic targets.",
+              },
+              {
+                title: "KNOW WHAT TO DO NEXT",
+                copy: "Going Well and Needs Improving highlight what is working and what deserves your attention next.",
+              },
+            ].map((concept) => (
+              <div
+                key={concept.title}
+                className="rounded-r-2xl border-l-2 border-[#1157D8]/60 bg-[#F5F7FB] px-4 py-2.5"
+              >
+                <h3 className="text-xs font-extrabold tracking-[0.1em] text-[#0B1220]">
+                  {concept.title}
+                </h3>
+                <p className="mt-1 text-sm font-medium leading-5 text-[#4B5563]">
+                  {concept.copy}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="min-w-0 lg:col-start-1 lg:row-start-3">
+            <p className="text-xs font-extrabold leading-5 tracking-[0.08em] text-[#1157D8]">
+              TRACKING → UNDERSTANDING → ACTION
+            </p>
+            <a
+              href={appleFreeTrialHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#8DBBFF]/50 bg-[linear-gradient(180deg,#1D6AE5_0%,#1157D8_100%)] px-5 py-3 text-center text-sm font-extrabold tracking-[0.04em] text-white shadow-[0_12px_30px_rgba(17,87,216,0.24),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:-translate-y-1 hover:brightness-110 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/30 focus-visible:ring-offset-4 sm:w-auto sm:px-6"
+            >
+              SEE YOUR LIVE NUTRITION SCORE
+            </a>
+            <p className="mt-2 max-w-md text-sm font-medium leading-5 text-[#4B5563]">
+              Stop guessing whether you&apos;re on track. Let Elite Pocket PT show you.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section id="how-it-works" className="scroll-mt-24 bg-[linear-gradient(180deg,#F5F7FB_0%,#EEF5FF_52%,#F5F7FB_100%)] px-5 py-20">
         <div className="mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">

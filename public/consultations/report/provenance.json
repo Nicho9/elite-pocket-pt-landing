@@ -1,0 +1,31 @@
+{
+  "source": "output/pdf/elite-pocket-pt-synthetic-assessment.pdf",
+  "sourceSha256": "705e3da8fda401d175da820b1da17cc471bc7cb98623079968dee2d470f033b0",
+  "method": "Complete PDF page rasterisation; no cropping, compositing or image generation",
+  "pages": [
+    {
+      "file": "public/consultations/report/body-composition.png",
+      "page": 3,
+      "heading": "Beyond bodyweight",
+      "width": 1440,
+      "height": 2037,
+      "sha256": "4a685a9ccb089a683a55452feae2e4f45c7547cd9b3dcf805325033edde9aa1d"
+    },
+    {
+      "file": "public/consultations/report/resting-metabolism.png",
+      "page": 5,
+      "heading": "Resting energy, in context",
+      "width": 1440,
+      "height": 2037,
+      "sha256": "5f99d488d25695a8a67f33cfc115c5f54a1c265744a00c3dac3c53c19d934867"
+    },
+    {
+      "file": "public/consultations/report/fuel-utilisation.png",
+      "page": 6,
+      "heading": "A snapshot of resting fuel use",
+      "width": 1440,
+      "height": 2037,
+      "sha256": "3137d0532763c7313dde9f09adb1c626008dd50e14cd1d329b922372d85e1641"
+    }
+  ]
+}

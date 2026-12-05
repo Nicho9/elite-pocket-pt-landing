@@ -1,0 +1,12 @@
+{
+  "status": "owner-review-only",
+  "activeInCalculator": false,
+  "unit": "g/kg/day",
+  "source": "https://www.andeal.org/files/files/Collaborations/Position_Athletic-Performance_2016March.pdf",
+  "ranges": [
+    { "context": "light", "min": 3, "max": 5, "example82kg": [246, 410] },
+    { "context": "moderate", "min": 5, "max": 7, "example82kg": [410, 574] },
+    { "context": "high-endurance", "min": 6, "max": 10, "example82kg": [492, 820] },
+    { "context": "very-high", "min": 8, "max": 12, "example82kg": [656, 984] }
+  ]
+}

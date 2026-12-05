@@ -199,6 +199,7 @@ function homepageHarness() {
     "react/jsx-runtime": require("react/jsx-runtime"),
     "next/image": ({ src, alt, width, height, className }) => React.createElement("img", { src, alt, width, height, className }),
     "next/link": "a",
+    "./_components/PublicHeader": () => null,
     "@/lib/eliteBandPricing": loadSource("src/lib/eliteBandPricing.ts", {}),
   }, {
     window: { location },

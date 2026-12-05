@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PublicHeader from "../_components/PublicHeader";
 import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "../../lib/supabaseClient";
 
@@ -8,6 +9,7 @@ type WebinarRecord = Record<string, unknown>;
 
 const PERFORMANCE_NUTRITION_WEBINAR_SLUG = "an-introduction-to-performance-nutrition";
 const WEBINAR_DISPLAY_PRIORITY: Record<string, number> = {
+  "post-workout-nutrition": -1,
   [PERFORMANCE_NUTRITION_WEBINAR_SLUG]: 0,
   "insulin-resistance-what-it-is-and-what-does-it-affect": 1,
 };
@@ -146,26 +148,15 @@ export default function VipWebinarsPage() {
   });
 
   return (
-    <main className="min-h-screen bg-[#F5F7FB] text-[#111827]">
+    <>
+    <PublicHeader active="VIP Webinars" />
+    <main className="min-h-screen bg-[#F5F7FB] pt-[72px] text-[#111827]">
       <section className="relative overflow-hidden px-5 py-10 sm:py-12">
         <div className="absolute inset-0 bg-[linear-gradient(135deg,#FFFFFF_0%,#EEF4FF_42%,#F7FAFC_100%)]" />
         <div className="absolute inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_18%_10%,rgba(17,87,216,0.15),transparent_34%),radial-gradient(circle_at_82%_0%,rgba(20,83,45,0.12),transparent_30%)]" />
 
         <div className="relative mx-auto w-full max-w-7xl">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/" className="text-base font-bold tracking-tight text-[#0B1220]">
-              Elite Pocket PT
-            </Link>
-
-            <Link
-              href="/login"
-              className="w-fit rounded-full border border-[#D8E1F0] bg-white/90 px-5 py-3 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8] hover:text-[#1157D8]"
-            >
-              Login
-            </Link>
-          </div>
-
-          <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(340px,0.54fr)] lg:items-end">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(340px,0.54fr)] lg:items-end">
             <div>
               <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">
                 VIP Webinars
@@ -350,5 +341,6 @@ export default function VipWebinarsPage() {
         </div>
       </section>
     </main>
+    </>
   );
 }

@@ -1,0 +1,67 @@
+.page { background:#080b10; color:#f5f8ff; font-family:var(--font-geist-sans),Arial,sans-serif; min-height:100vh; color-scheme:dark; }
+.page * { box-sizing:border-box; }
+.page a:focus-visible,.page button:focus-visible,.page summary:focus-visible,.page input:focus-visible,.page select:focus-visible,.page textarea:focus-visible { outline:2px solid #6ae2ed; outline-offset:4px; }
+.container { max-width:1160px; margin:auto; padding:0 28px; }
+.header { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:24px 0; border-bottom:1px solid #233040; }
+.brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:#fff; font-weight:650; font-size:1rem; }
+.brand img { border-radius:12px; }
+.header nav { display:flex; gap:24px; font-size:.875rem; color:#bacbe1; }
+.header nav a { text-decoration:none; }
+.eyebrow { font-size:.875rem; color:#66dbe9; text-transform:uppercase; letter-spacing:.16em; font-weight:600; margin:0 0 18px; }
+.hero { display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:60px; padding:70px 0 64px; }
+.hero h1 { font-size:clamp(2.7rem,4.7vw,4.3rem); letter-spacing:-.055em; line-height:1.06; font-weight:600; margin:0 0 25px; }
+.hero h1 span { color:#88bcff; }
+.lead { color:#afbdd1; font-size:1.1rem; line-height:1.8; max-width:560px; }
+.heroImage { position:relative; min-height:560px; border-radius:22px; overflow:hidden; border:1px solid #2b4159; }
+.heroImage img { object-fit:cover; object-position:50% 42%; }
+.heroImage::after { content:""; position:absolute; inset:40% 0 0; background:linear-gradient(transparent,#080b10ed); }
+.caption { position:absolute; z-index:1; left:28px; bottom:28px; right:24px; }
+.caption strong { display:block; font-size:1.6rem; margin-bottom:7px; font-weight:600; }
+.caption span { color:#c0cee0; font-size:.875rem; }
+.priceLine { display:flex; gap:28px; align-items:center; margin:30px 0; }
+.priceLine strong { display:block; font-size:2rem; font-weight:600; letter-spacing:-.04em; }
+.priceLine span { display:block; font-size:.875rem; color:#9eafc7; margin-top:4px; }
+.priceLine > div + div { border-left:1px solid #2d3c50; padding-left:28px; }
+.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.primary,.secondary { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:13px 20px; border-radius:9px; text-decoration:none; font-size:.9375rem; font-weight:600; cursor:pointer; }
+.primary { background:#155edb; color:white; border:1px solid #397de6; }
+.primary:hover { background:#2271ed; }
+.secondary { color:#c7daef; border:1px solid #364960; background:#111c2b; }
+.secondary:hover { border-color:#6398c6; }
+.secondary:disabled,.primary:disabled { opacity:.55; cursor:not-allowed; }
+.small { color:#9eafc7; font-size:.875rem; line-height:1.65; }
+.section { padding:66px 0; border-top:1px solid #223040; }
+.section h2 { font-size:clamp(1.8rem,3vw,2.6rem); line-height:1.15; letter-spacing:-.04em; font-weight:550; margin:0 0 18px; }
+.section h3 { font-size:1.2rem; font-weight:550; margin:0 0 12px; }
+.split { display:grid; grid-template-columns:.85fr 1.15fr; gap:64px; align-items:start; }
+.list { list-style:none; padding:0; margin:0; }
+.list li { position:relative; padding:19px 0 19px 28px; border-bottom:1px solid #233144; font-size:1rem; line-height:1.6; color:#c8d4e5; }
+.list li::before { content:""; position:absolute; left:0; top:28px; width:7px; height:7px; border-radius:50%; background:#64d4ed; }
+.list li:first-child { padding-top:0; }
+.list li:first-child::before { top:9px; }
+.band { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid #2d4564; border-radius:16px; overflow:hidden; background:linear-gradient(120deg,#10243f,#101923); }
+.band > div { padding:26px; }
+.band > div + div { border-left:1px solid #2d4564; }
+.band strong { display:block; font-size:1.05rem; font-weight:550; line-height:1.5; }
+.band p { font-size:.875rem; color:#acbfd7; line-height:1.65; margin:10px 0 0; }
+.diagram { border:1px solid #293e55; border-radius:15px; background:linear-gradient(140deg,#12243c,#0d131e); padding:24px; margin-top:28px; }
+.diagram svg { width:100%; height:90px; color:#6ad6ec; }
+.diagram p { margin:10px 0 0; font-size:.875rem; color:#aac0d8; }
+.disclosure { padding:22px 0; border-bottom:1px solid #2c394a; }
+.disclosure summary { cursor:pointer; color:#e4efff; font-size:1rem; font-weight:550; }
+.disclosure p { color:#a9b9cf; font-size:1rem; line-height:1.8; margin:18px 0 0; }
+.accessGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.accessCard { border:1px solid #293d57; border-radius:16px; padding:28px; background:#101925; }
+.footer { padding:30px 0; display:flex; justify-content:space-between; gap:20px; color:#94a8c5; font-size:.875rem; border-top:1px solid #233247; }
+.footer a { margin-left:20px; }
+.form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.field { display:flex; flex-direction:column; gap:9px; color:#c3d2e7; font-size:.875rem; }
+.field input,.field select,.field textarea { min-height:46px; width:100%; border:1px solid #34465e; border-radius:8px; background:#101a29; padding:12px; color:#e8f1ff; font-size:1rem; }
+.field textarea { min-height:90px; }
+.field :disabled { opacity:.65; }
+.consent { display:flex; gap:12px; font-size:1rem; color:#c6d3e5; line-height:1.6; margin:18px 0; align-items:flex-start; }
+.consent input { margin-top:6px; width:18px; height:18px; flex-shrink:0; }
+.notice { border:1px solid #385272; padding:18px 22px; background:#122238; border-radius:10px; font-size:.9375rem; line-height:1.7; color:#bcd2ec; margin:24px 0; }
+@media(max-width:850px) { .hero { gap:30px; }.heroImage { min-height:460px; }.split { gap:28px; }.hero h1 { font-size:3rem; } }
+@media(max-width:640px) { .container { padding:0 20px; }.header { flex-wrap:wrap; gap:20px; }.header nav { gap:20px; }.hero { grid-template-columns:1fr; padding:40px 0; gap:30px; }.hero h1 { font-size:2.75rem; }.heroImage { min-height:400px; }.section { padding:42px 0; }.split,.accessGrid,.form { grid-template-columns:1fr; gap:26px; }.band { grid-template-columns:1fr; }.band>div+div { border-left:0; border-top:1px solid #2d4564; }.footer { flex-direction:column; }.footer a { margin:0 20px 0 0; } }
+@media(prefers-reduced-motion:reduce) { .page * { scroll-behavior:auto; transition:none; } }

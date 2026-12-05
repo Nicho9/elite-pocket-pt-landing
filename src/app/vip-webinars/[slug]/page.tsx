@@ -2,14 +2,42 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "../../../lib/supabaseClient";
 import type { PerformanceNutritionAssessmentResult } from "../../../lib/performanceNutritionAssessment";
+import postWorkoutStyles from "../_components/PostWorkoutWebinar.module.css";
+import PostWorkoutProteinRequirements, { isProteinRequirementsBlock } from "../_components/PostWorkoutProteinRequirements";
+import { PostWorkoutProgressStatus, PostWorkoutQuizDialog, PostWorkoutQuizResults, type PostWorkoutQuizResult, type PostWorkoutSaveStatus } from "../_components/PostWorkoutQuizResults";
+import {
+  learnerFacingMediaBody,
+  PostWorkoutDropdown,
+  PostWorkoutInfographicExplanation,
+  PostWorkoutSectionHero,
+  PostWorkoutImage,
+  PostWorkoutTextBody,
+  PostWorkoutVideoPlaceholder,
+  PostWorkoutEditorial,
+  KnowledgeCheck,
+  approvedPracticeExplanation,
+  ScientificFigure,
+  SectionTransition,
+  WebinarProgress,
+} from "../_components/PostWorkoutWebinarContent";
+
+import PostWorkoutSales from "../_components/PostWorkoutSales";
 
 type DatabaseRecord = Record<string, unknown>;
 
 const PERFORMANCE_NUTRITION_WEBINAR_SLUG = "an-introduction-to-performance-nutrition";
+const POST_WORKOUT_WEBINAR_SLUG = "post-workout-nutrition";
+const POST_WORKOUT_CALCULATOR_SECTION_ID = "00805478-28a2-4fc3-9e97-08fbe62cdf10";
+const POST_WORKOUT_MEMBERSHIP_SECTION_ID = "33b4fdd3-ec70-4c67-9e52-fba704bce6a2";
+const POST_WORKOUT_CALCULATOR_HERO = "post-workout-nutrition/post-workout-section-6-hero.png";
+const PostWorkoutNutritionCalculator = dynamic(() => import("../_components/PostWorkoutNutritionCalculator"), {
+  loading: () => <p className="mt-6 text-sm font-semibold text-[#526174]" role="status">Loading your recovery calculator…</p>,
+});
 const FREE_WEBINAR_PROGRESS_STORAGE_PREFIX = "elite-pocket-pt:free-webinar-progress:";
 const automaticallyEmailedAssessmentKeys = new Set<string>();
 
@@ -120,7 +148,7 @@ function contentTitle(block: DatabaseRecord) {
 }
 
 function titlesMatch(left: string, right: string) {
-  return left.trim().replace(/s+/g, " ").toLocaleLowerCase() === right.trim().replace(/s+/g, " ").toLocaleLowerCase();
+  return left.trim().replace(/\s+/g, " ").toLocaleLowerCase() === right.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 function assessmentResultKey(result: PerformanceNutritionAssessmentResult) {
@@ -156,10 +184,18 @@ function saveGuestProgress(slug: string, completedSectionIds: string[]) {
       `${FREE_WEBINAR_PROGRESS_STORAGE_PREFIX}${slug}`,
       JSON.stringify(completedSectionIds),
     );
+    return true;
   } catch {
     // The webinar remains usable when browser storage is unavailable.
+    return false;
   }
 }
+
+function LegacyQuizFrame({ children }: { children: ReactNode }) {
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1220]/55 px-4 py-5 backdrop-blur-[2px] sm:px-6">{children}</div>;
+}
+
+function LegacyCompletionFrame({ children }: { children: ReactNode }) { return <>{children}</>; }
 
 function dropdownItems(block: DatabaseRecord) {
   const value = block.dropdown_items;
@@ -326,26 +362,27 @@ function StructuredTextBody({
   );
 }
 
-function WebinarTextContent({ title, body }: { title: string; body: string }) {
+function WebinarTextContent({ title, body, postWorkout = false }: { title: string; body: string; postWorkout?: boolean }) {
+  if (postWorkout) return <PostWorkoutEditorial title={title} body={body} />;
   return (
-    <article className="rounded-[1.5rem] border border-[#E1E7F0] bg-white p-5 shadow-[0_16px_36px_rgba(15,23,42,0.055)] sm:p-9">
+    <article data-pwn-text={postWorkout || undefined} className="rounded-[1.5rem] border border-[#E1E7F0] bg-white p-5 shadow-[0_16px_36px_rgba(15,23,42,0.055)] sm:p-9">
       {title ? (
         <header className="mb-6 max-w-3xl sm:mb-7">
           <span aria-hidden="true" className="mb-3 block h-1 w-11 rounded-full bg-[#155EDB]" />
           <h3 className="text-xl font-bold tracking-[-0.025em] text-[#101B35] sm:text-2xl">{title}</h3>
         </header>
       ) : null}
-      <StructuredTextBody body={body} />
+      {postWorkout ? <PostWorkoutTextBody body={body} /> : <StructuredTextBody body={body} />}
     </article>
   );
 }
 
-function WebinarAccordion({ id, title, body }: { id: string; title: string; body: string }) {
+function WebinarAccordion({ id, title, body, postWorkout = false }: { id: string; title: string; body: string; postWorkout?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const contentId = `webinar-accordion-${id}`;
 
   return (
-    <section className="overflow-hidden rounded-[1.25rem] border border-[#DEE6F1] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
+    <section data-pwn-accordion={postWorkout || undefined} className="overflow-hidden rounded-[1.25rem] border border-[#DEE6F1] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.04)]">
       <button
         aria-controls={contentId}
         aria-expanded={isOpen}
@@ -368,7 +405,7 @@ function WebinarAccordion({ id, title, body }: { id: string; title: string; body
       </button>
       {isOpen ? (
         <div className="border-t border-[#E4EAF3] bg-[#F8FAFE] px-5 py-5 sm:px-6 sm:py-6" id={contentId}>
-          <StructuredTextBody body={body} />
+          {postWorkout ? <PostWorkoutTextBody body={body} /> : <StructuredTextBody body={body} />}
         </div>
       ) : null}
     </section>
@@ -553,6 +590,11 @@ export default function VipWebinarDetailPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [incorrectQuestionIds, setIncorrectQuestionIds] = useState<string[]>([]);
   const [quizResultMessage, setQuizResultMessage] = useState("");
+  const [postWorkoutResult, setPostWorkoutResult] = useState<PostWorkoutQuizResult | null>(null);
+  const [postWorkoutSaveStatus, setPostWorkoutSaveStatus] = useState<PostWorkoutSaveStatus>("idle");
+  const pendingPostWorkoutProgress = useRef<string[]>([]);
+  const postWorkoutSaveInFlight = useRef(false);
+  const lessonFocus = useRef<{ sectionId: string; membership?: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
@@ -592,6 +634,59 @@ export default function VipWebinarDetailPage() {
       }
 
       const session = sessionData.session;
+      if (slug === POST_WORKOUT_WEBINAR_SLUG) {
+        try {
+          // Guests and signed-in visitors share the same server authorization.
+          // Do not fall back to direct child-table queries if access is denied.
+          const response = await fetch("/api/post-workout-webinar", {
+            cache: "no-store",
+            credentials: "same-origin",
+            headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
+          });
+          const payload = await response.json().catch(() => null) as {
+            webinar?: DatabaseRecord; sections?: DatabaseRecord[];
+            contentBlocks?: DatabaseRecord[]; quizQuestions?: DatabaseRecord[]; error?: string;
+          } | null;
+          if (!isMounted) return;
+          if (response.status === 403) {
+            router.replace(`/vip-webinars/${POST_WORKOUT_WEBINAR_SLUG}/register`);
+            return;
+          }
+          if (!response.ok || payload?.webinar?.slug !== POST_WORKOUT_WEBINAR_SLUG ||
+              payload.webinar.is_published !== true || !Array.isArray(payload.sections) ||
+              !Array.isArray(payload.contentBlocks) || !Array.isArray(payload.quizQuestions)) {
+            setErrorMessage(payload?.error || "This webinar is not currently available.");
+            setIsLoading(false);
+            return;
+          }
+          const loadedSections = sortByPosition(payload.sections);
+          const sectionIds = loadedSections.map(sectionRecordId).filter(Boolean);
+          const progress = session ? await supabase.from("vip_webinar_user_progress").select("*")
+            .eq("user_id", session.user.id).eq("webinar_id", webinarRecordId(payload.webinar)).maybeSingle()
+            : { data: null, error: null };
+          if (!isMounted) return;
+          if (progress.error) {
+            setErrorMessage(progress.error.message);
+            setIsLoading(false);
+            return;
+          }
+          setWebinar(payload.webinar);
+          setSections(loadedSections);
+          setContentBlocks(sortByPosition(payload.contentBlocks));
+          setQuizQuestions(sortByPosition(payload.quizQuestions));
+          setCompletedSectionIds(session
+            ? readArray(progress.data, ["completed_section_ids", "completed_sections", "section_ids"])
+            : readGuestProgress(slug, sectionIds));
+          setIsGuestRegistration(!session);
+          setIsLoading(false);
+        } catch {
+          if (isMounted) {
+            setErrorMessage("Webinar content is temporarily unavailable. Please refresh and try again.");
+            setIsLoading(false);
+          }
+        }
+        return;
+      }
       let hasFreeWebinarRegistration = false;
 
       if (!session) {
@@ -809,17 +904,16 @@ export default function VipWebinarDetailPage() {
     : [];
   const webinarId = webinar ? webinarRecordId(webinar) : "";
 
-  async function persistProgress(nextCompletedIds: string[]) {
+  async function persistProgress(nextCompletedIds: string[], reportOutcome = false): Promise<PostWorkoutSaveStatus> {
     if (isGuestRegistration) {
-      saveGuestProgress(slug, nextCompletedIds);
-      return;
+      return saveGuestProgress(slug, nextCompletedIds) ? "browser" : "failed";
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const userId = sessionData.session?.user.id;
 
-    if (!userId || !webinarId) {
-      return;
+    if (!userId || !webinarId || (reportOutcome && sessionError)) {
+      return "failed";
     }
 
     const { error } = await supabase.from("vip_webinar_user_progress").upsert({
@@ -831,11 +925,35 @@ export default function VipWebinarDetailPage() {
 
     if (error) {
       console.warn("VIP webinar progress save failed:", error.message);
+      return "failed";
+    }
+    return "account";
+  }
+
+  async function savePostWorkoutProgress() {
+    if (postWorkoutSaveInFlight.current || pendingPostWorkoutProgress.current.length === 0) return;
+    postWorkoutSaveInFlight.current = true;
+    setPostWorkoutSaveStatus("saving");
+    try {
+      setPostWorkoutSaveStatus(await persistProgress(pendingPostWorkoutProgress.current, true));
+    } catch {
+      setPostWorkoutSaveStatus("failed");
+    } finally {
+      postWorkoutSaveInFlight.current = false;
     }
   }
 
   function openQuiz(sectionId: string) {
+    if (slug === POST_WORKOUT_WEBINAR_SLUG && postWorkoutSaveInFlight.current) return;
+    setPostWorkoutResult(null);
     const sectionQuestions = quizQuestions.filter((question) => readString(question, ["section_id"]) === sectionId);
+    if (slug === POST_WORKOUT_WEBINAR_SLUG && sectionQuestions.length === 0) {
+      const index = sections.findIndex((section) => sectionRecordId(section) === sectionId);
+      if (index < 0 || postWorkoutSaveInFlight.current ||
+          (index > 0 && !completedSectionIds.includes(sectionRecordId(sections[index - 1])))) return;
+      setActiveQuizSectionId(sectionId);
+      return finishPostWorkoutSection(sectionId, [], []);
+    }
     const nextAnswers = Object.fromEntries(sectionQuestions.map((question) => [recordId(question), ""]));
     setAnswers(nextAnswers);
     setIncorrectQuestionIds([]);
@@ -844,11 +962,31 @@ export default function VipWebinarDetailPage() {
   }
 
   function closeQuiz() {
+    setPostWorkoutResult(null);
     setActiveQuizSectionId(null);
     setAnswers({});
     setIncorrectQuestionIds([]);
     setQuizResultMessage("");
   }
+
+  function leavePostWorkoutResult(continueLesson: boolean) {
+    if (!postWorkoutResult) return;
+    const index = sections.findIndex((section) => sectionRecordId(section) === postWorkoutResult.sectionId);
+    const nextSection = continueLesson && postWorkoutResult.passed ? sections[index + 1] : null;
+    lessonFocus.current = { sectionId: nextSection ? sectionRecordId(nextSection) : postWorkoutResult.sectionId,
+      membership: continueLesson && postWorkoutResult.passed && postWorkoutResult.finalSection };
+    closeQuiz();
+  }
+
+  useEffect(() => {
+    const pending = lessonFocus.current;
+    if (slug !== POST_WORKOUT_WEBINAR_SLUG || !pending || activeQuizSectionId) return;
+    lessonFocus.current = null;
+    const section = document.getElementById(`lesson-${pending.sectionId}`);
+    const target = section?.querySelector<HTMLElement>(pending.membership ? "[data-pwn-membership] a" : "h2");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [slug, activeQuizSectionId]);
 
   function updateAnswer(questionId: string, answer: string) {
     setAnswers((current) => ({
@@ -859,10 +997,30 @@ export default function VipWebinarDetailPage() {
     setQuizResultMessage("");
   }
 
+  async function finishPostWorkoutSection(sectionId: string, responses: PostWorkoutQuizResult["responses"], incorrectIds: string[]) {
+    const passed = incorrectIds.length === 0;
+    const nextCompletedIds = passed && !completedSectionIds.includes(sectionId)
+      ? [...completedSectionIds, sectionId] : completedSectionIds;
+    setIncorrectQuestionIds(incorrectIds);
+    setQuizResultMessage(passed ? "" : "Not quite — review the highlighted answers and try again.");
+    // Both graded and zero-question completion use the same result/save/retry path.
+    setPostWorkoutResult({ sectionId, sectionTitle: readString(sections.find((section) => sectionRecordId(section) === sectionId), ["title", "name"]) || "Section",
+      passed, correct: responses.filter((response) => response.correct === true).length,
+      graded: responses.filter((response) => response.correct !== null).length,
+      finalSection: sectionRecordId(sections[sections.length - 1]) === sectionId,
+      webinarComplete: passed && sections.length > 0 && sections.every((section) => nextCompletedIds.includes(sectionRecordId(section))), responses });
+    if (passed) {
+      setCompletedSectionIds(nextCompletedIds);
+      pendingPostWorkoutProgress.current = nextCompletedIds;
+      await savePostWorkoutProgress();
+    }
+  }
+
   async function completeQuiz() {
     if (!activeQuizSectionId) {
       return;
     }
+    if (slug === POST_WORKOUT_WEBINAR_SLUG && (postWorkoutResult || postWorkoutSaveInFlight.current)) return;
 
     const incorrectIds = activeQuizQuestions.flatMap((question) => {
       const options = readArray(question, ["options", "choices", "answers"]);
@@ -875,6 +1033,21 @@ export default function VipWebinarDetailPage() {
 
       return [recordId(question)];
     });
+
+    if (slug === POST_WORKOUT_WEBINAR_SLUG) {
+      const responses = activeQuizQuestions.map((question) => {
+        const options = readArray(question, ["options", "choices", "answers"]);
+        const correctAnswer = readString(question, ["correct_answer"]);
+        const id = recordId(question);
+        const graded = options.length > 0 && Boolean(correctAnswer);
+        return { id, question: readString(question, ["question_text", "question", "prompt", "title"]),
+          answer: answers[id]?.trim() || "", correctAnswer: graded ? correctAnswer : null,
+          correct: graded ? !incorrectIds.includes(id) : null,
+          explanation: readString(question, ["explanation", "answer_explanation"]) };
+      });
+      await finishPostWorkoutSection(activeQuizSectionId, responses, incorrectIds);
+      return;
+    }
 
     if (incorrectIds.length > 0) {
       setIncorrectQuestionIds(incorrectIds);
@@ -1009,7 +1182,7 @@ export default function VipWebinarDetailPage() {
         setPdfEmailStatus("failed");
       }
     },
-    [supabase],
+    [supabase, setPdfEmailStatus, setPdfEmailAddress],
   );
 
   useEffect(() => {
@@ -1034,13 +1207,20 @@ export default function VipWebinarDetailPage() {
   const canSubmitQuiz =
     activeQuizQuestions.length === 0 ||
     activeQuizQuestions.every((question) => answers[recordId(question)]?.trim());
+  const isPostWorkoutWebinar = slug === POST_WORKOUT_WEBINAR_SLUG;
+  const QuizQuestion = isPostWorkoutWebinar ? "fieldset" : "div";
+  const QuizPrompt = isPostWorkoutWebinar ? "legend" : "p";
+  const QuizFrame = isPostWorkoutWebinar ? PostWorkoutQuizDialog : LegacyQuizFrame;
 
   return (
-    <main className="min-h-screen bg-[#F5F7FB] px-4 py-8 text-[#111827] sm:px-6 sm:py-12">
+    <main data-post-workout={isPostWorkoutWebinar || undefined} className={`${isPostWorkoutWebinar ? `${postWorkoutStyles.masterclass} font-sans ` : ""}min-h-screen bg-[#F5F7FB] px-4 py-8 text-[#111827] sm:px-6 sm:py-12`}>
       <section className="mx-auto w-full max-w-5xl">
         <Link href="/vip-webinars" className="text-sm font-bold text-[#1157D8] transition hover:text-[#0A39A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1157D8]">
           Back to VIP Webinars
         </Link>
+        {isPostWorkoutWebinar && !activeQuizSectionId && ["failed", "saving"].includes(postWorkoutSaveStatus) && (
+          <PostWorkoutProgressStatus status={postWorkoutSaveStatus} onRetry={savePostWorkoutProgress} />
+        )}
 
         {isLoading ? (
           <p className="mt-8 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-6 text-sm font-semibold text-[#4B5563] shadow-sm">
@@ -1062,16 +1242,36 @@ export default function VipWebinarDetailPage() {
           </p>
         ) : webinar ? (
           <>
-            <div className="mt-8 rounded-[2rem] border border-[#E1E7F0] bg-white p-6 shadow-[0_22px_64px_rgba(15,23,42,0.08)] sm:p-10">
-              <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">VIP Webinar</p>
+            <div data-pwn-intro={isPostWorkoutWebinar || undefined} className="mt-8 rounded-[2rem] border border-[#E1E7F0] bg-white p-6 shadow-[0_22px_64px_rgba(15,23,42,0.08)] sm:p-10">
+              <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">{isPostWorkoutWebinar ? "Elite Pocket PT · Nutrition masterclass" : "VIP Webinar"}</p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#0B1220] sm:text-5xl">
                 {readString(webinar, ["title", "name"]) || "VIP Webinar"}
               </h1>
               <p className="mt-4 max-w-3xl text-base font-medium leading-7 text-[#4B5563] sm:text-[1.0625rem] sm:leading-8">
-                {readString(webinar, ["description", "summary", "intro"]) ||
+                {readString(webinar, isPostWorkoutWebinar ? ["short_description", "full_description", "description", "summary", "intro"] : ["description", "summary", "intro"]) ||
                   "Work through each section, complete the quiz, and unlock the full education session."}
               </p>
             </div>
+
+            {isPostWorkoutWebinar && sections.length > 0 && (
+              <WebinarProgress completed={sections.filter((section) => completedSectionIds.includes(sectionRecordId(section))).length} total={sections.length}>
+              <nav data-pwn-navigation aria-label="Webinar sections" onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a")) event.currentTarget.querySelector("details")?.removeAttribute("open");
+              }}>
+                <details>
+                  <summary>Course contents <span>{sections.filter((section) => completedSectionIds.includes(sectionRecordId(section))).length} / {sections.length} complete</span></summary>
+                  <ol>
+                    {sections.map((section, index) => {
+                      const id = sectionRecordId(section);
+                      const unlocked = index === 0 || completedSectionIds.includes(sectionRecordId(sections[index - 1]));
+                      const label = <><span>{String(index + 1).padStart(2, "0")}</span>{readString(section, ["title", "name"]) || `Section ${index + 1}`}</>;
+                      return <li key={id}>{unlocked ? <a href={`#lesson-${id}`} data-complete={completedSectionIds.includes(id) || undefined}>{label}<small>{completedSectionIds.includes(id) ? "Complete" : "Available"}</small></a> : <span aria-disabled="true">{label}<small>Locked</small></span>}</li>;
+                    })}
+                  </ol>
+                </details>
+              </nav>
+              </WebinarProgress>
+            )}
 
             {sections.length === 0 ? (
               <div className="mt-6 rounded-[2rem] border border-[#E5E7EB] bg-white p-8 shadow-sm">
@@ -1081,18 +1281,40 @@ export default function VipWebinarDetailPage() {
                 </p>
               </div>
             ) : (
-              <div className="mt-7 grid gap-7 sm:mt-9 sm:gap-9">
+              <div data-pwn-chapters={isPostWorkoutWebinar || undefined} className="mt-7 grid gap-7 sm:mt-9 sm:gap-9">
                 {sections.map((section, sectionIndex) => {
                   const sectionId = sectionRecordId(section);
                   const sectionTitle = readString(section, ["title", "name"]);
                   const sectionBlocks = contentBlocks.filter((block) => readString(block, ["section_id"]) === sectionId);
+                  const isPostWorkout = slug === POST_WORKOUT_WEBINAR_SLUG;
+                  const isCalculatorSection = isPostWorkout && sectionId === POST_WORKOUT_CALCULATOR_SECTION_ID;
+                  const isMembershipSection = isPostWorkout && sectionId === POST_WORKOUT_MEMBERSHIP_SECTION_ID;
+                  const calculatorHeroBlocks = isCalculatorSection ? sectionBlocks.filter((block) => {
+                    const type = readString(block, ["content_type", "type"]).toLowerCase();
+                    const mediaPath = readString(block, ["media_url", "video_url", "embed_url"]).split(/[?#]/)[0];
+                    return (type === "image" || type === "infographic") &&
+                      (mediaPath === POST_WORKOUT_CALCULATOR_HERO || mediaPath.endsWith(`/${POST_WORKOUT_CALCULATOR_HERO}`));
+                  }) : [];
+                  const existingHero = calculatorHeroBlocks[0];
+                  const existingHeroUrl = readString(existingHero, ["media_url", "video_url", "embed_url"]);
+                  const displayedBlocks = sectionBlocks.filter((block) => !calculatorHeroBlocks.includes(block));
                   const isComplete = completedSectionIds.includes(sectionId);
                   const canOpenSection =
                     sectionIndex === 0 || completedSectionIds.includes(sectionRecordId(sections[sectionIndex - 1]));
+                  const practiceQuestion = isPostWorkout && canOpenSection && !isMembershipSection && !isCalculatorSection
+                    ? quizQuestions.find((question) => readString(question, ["section_id"]) === sectionId && readString(question, ["correct_answer"]) && readArray(question, ["options", "choices", "answers"]).length > 0)
+                    : undefined;
+                  const firstTextId = recordId(sectionBlocks.find((block) => readString(block, ["content_type", "type"]) === "text") || {});
+                  const nextSection = sections[sectionIndex + 1];
+                  const CompletionFrame = isPostWorkout ? SectionTransition : LegacyCompletionFrame;
 
                   return (
                     <article
                       key={sectionId}
+                      id={isPostWorkout ? `lesson-${sectionId}` : undefined}
+                      data-pwn-section={isPostWorkout ? sectionId : undefined}
+                      data-pwn-chapter={isPostWorkout ? sectionIndex + 1 : undefined}
+                      data-pwn-locked={isPostWorkout && !canOpenSection || undefined}
                       className={`relative overflow-hidden rounded-[1.75rem] border p-5 shadow-[0_18px_54px_rgba(15,23,42,0.07)] sm:p-8 ${
                         isComplete
                           ? "border-[#CFE8DA] bg-[#FCFFFD]"
@@ -1106,13 +1328,13 @@ export default function VipWebinarDetailPage() {
                         className={canOpenSection ? "" : "pointer-events-none select-none opacity-50"}
                         inert={!canOpenSection || undefined}
                       >
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div data-pwn-section-heading={isPostWorkout || undefined} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
                             Section {sectionIndex + 1} of {sections.length}
                           </p>
                           <span aria-hidden="true" className="mt-3 block h-1 w-11 rounded-full bg-[#155EDB]" />
-                          <h2 className="mt-4 text-2xl font-bold tracking-[-0.03em] text-[#101B35] sm:text-3xl">
+                          <h2 tabIndex={isPostWorkout ? -1 : undefined} className="mt-4 text-2xl font-bold tracking-[-0.03em] text-[#101B35] sm:text-3xl">
                             {sectionTitle || `Section ${sectionIndex + 1}`}
                           </h2>
                           {readString(section, ["description", "summary"]) && (
@@ -1131,17 +1353,32 @@ export default function VipWebinarDetailPage() {
                           className={`h-full rounded-full ${
                             isComplete ? "bg-[#2E9C64]" : canOpenSection ? "bg-[#155EDB]" : "bg-transparent"
                           }`}
-                          style={{ width: isComplete ? "100%" : canOpenSection ? "44%" : "0%" }}
+                            style={{ width: isComplete ? "100%" : isPostWorkout ? "0%" : canOpenSection ? "44%" : "0%" }}
                         />
                       </div>
 
-                      <div className="mt-7 grid gap-5">
-                        {sectionBlocks.length === 0 ? (
+                      {isCalculatorSection && canOpenSection && (
+                        <PostWorkoutSectionHero
+                          src={/^https?:\/\//i.test(existingHeroUrl)
+                            ? existingHeroUrl
+                            : supabase.storage.from("vip-webinar-thumbnails").getPublicUrl(POST_WORKOUT_CALCULATOR_HERO).data.publicUrl}
+                          alt={existingHero ? contentTitle(existingHero) || sectionTitle : "Personalised post-workout nutrition with Coach Mike"}
+                        />
+                      )}
+
+                      <div data-pwn-content={isPostWorkout || undefined} className="mt-7 grid gap-5">
+                        {isPostWorkout && !canOpenSection ? null : isMembershipSection ? (
+                          <PostWorkoutSales blocks={sectionBlocks.map((block) => ({
+                            id: recordId(block), title: contentTitle(block), body: contentText(block),
+                            type: readString(block, ["content_type", "type"]).toLowerCase(),
+                            mediaUrl: readString(block, ["media_url", "video_url", "embed_url"]),
+                          }))} />
+                        ) : sectionBlocks.length === 0 ? (isCalculatorSection ? null : (
                           <p className="rounded-2xl bg-[#F8FAFC] px-4 py-5 text-sm font-semibold text-[#4B5563]">
                             Content for this section is coming soon.
                           </p>
-                        ) : (
-                          sectionBlocks.map((block) => {
+                        )) : (
+                          displayedBlocks.map((block) => {
                             const blockId = recordId(block);
                             const blockTitle = contentTitle(block);
                             const blockBody = contentText(block);
@@ -1150,31 +1387,47 @@ export default function VipWebinarDetailPage() {
                             const nestedDropdownItems = dropdownItems(block);
                             const showMediaTitle =
                               Boolean(blockTitle) && (contentType !== "image" || !titlesMatch(blockTitle, sectionTitle));
+                            const isApprovedHero = isPostWorkout && contentType === "image" && /post-workout-section-[1-7]-(?:coach-mike-)?hero\.png(?:[?#]|$)/.test(mediaUrl);
 
                             if ((contentType === "image" || contentType === "infographic") && mediaUrl) {
+                              const MediaFrame = isPostWorkout ? ScientificFigure : "div";
                               return (
-                                <div
+                                <MediaFrame
                                   key={blockId}
+                                  data-pwn-block={isPostWorkout ? blockId : undefined}
+                                  data-pwn-media={isPostWorkout ? contentType : undefined}
                                   className="rounded-[1.5rem] border border-[#E1E7F0] bg-white p-4 shadow-[0_16px_36px_rgba(15,23,42,0.055)] sm:p-5"
                                 >
-                                  {showMediaTitle && (
+                                  {showMediaTitle && !isApprovedHero && (
                                     <h3 className="text-base font-bold tracking-[-0.015em] text-[#101B35] sm:text-lg">{blockTitle}</h3>
                                   )}
                                   <div
-                                    className={`relative aspect-[16/9] w-full overflow-hidden rounded-[1.25rem] bg-[#F2F5FA] ${
+                                    data-pwn-frame={isPostWorkout || undefined}
+                                    className={`relative ${isPostWorkout ? "" : "aspect-[16/9]"} w-full overflow-hidden rounded-[1.25rem] bg-[#F2F5FA] ${
                                       showMediaTitle ? "mt-4" : ""
                                     }`}
                                   >
-                                    <Image
+                                    {isPostWorkout ? <PostWorkoutImage key={mediaUrl} src={mediaUrl} alt={blockTitle || "VIP webinar media"}
+                                      priority={sectionIndex === 0 && block === sectionBlocks[0]} /> : <Image
                                       src={mediaUrl}
                                       alt={blockTitle || "VIP webinar media"}
                                       fill
-                                      unoptimized
-                                      sizes="(min-width: 1024px) 896px, calc(100vw - 64px)"
-                                      className={contentType === "infographic" ? "object-contain" : "object-cover"}
-                                    />
+                                      unoptimized={!isPostWorkout}
+                                      loading={isPostWorkout && sectionIndex === 0 && block === sectionBlocks[0] ? "eager" : "lazy"}
+                                      fetchPriority={isPostWorkout && sectionIndex === 0 && block === sectionBlocks[0] ? "high" : undefined}
+                                      sizes={isPostWorkout ? "(min-width: 1200px) 1120px, calc(100vw - 40px)" : "(min-width: 1024px) 896px, calc(100vw - 64px)"}
+                                      className={isPostWorkout || contentType === "infographic" ? "object-contain" : "object-cover"}
+                                    />}
                                   </div>
-                                </div>
+                                  {isPostWorkout && contentType === "infographic" && (
+                                    <a href={mediaUrl} target="_blank" rel="noopener noreferrer" data-pwn-image-link aria-label={`Open full-size infographic: ${blockTitle || "Recovery nutrition"} (opens in a new tab)`}>
+                                      Open full-size infographic <span aria-hidden="true">↗</span>
+                                    </a>
+                                  )}
+                                  {isPostWorkout && contentType === "infographic" && (
+                                    <PostWorkoutInfographicExplanation body={blockBody} title={blockTitle} />
+                                  )}
+                                </MediaFrame>
                               );
                             }
 
@@ -1182,6 +1435,7 @@ export default function VipWebinarDetailPage() {
                               return (
                                 <div
                                   key={blockId}
+                                  data-pwn-media={isPostWorkout ? contentType : undefined}
                                   className="rounded-[1.5rem] border border-[#E1E7F0] bg-white p-4 shadow-[0_16px_36px_rgba(15,23,42,0.055)] sm:p-5"
                                 >
                                   <div className="flex aspect-[16/9] w-full items-center justify-center rounded-[1.25rem] bg-[#070B14] px-5 text-center">
@@ -1192,6 +1446,9 @@ export default function VipWebinarDetailPage() {
                                       {showMediaTitle && <h3 className="mt-2 text-lg font-bold text-white">{blockTitle}</h3>}
                                     </div>
                                   </div>
+                                  {isPostWorkout && contentType === "infographic" && (
+                                    <PostWorkoutInfographicExplanation body={blockBody} title={blockTitle} />
+                                  )}
                                 </div>
                               );
                             }
@@ -1200,6 +1457,7 @@ export default function VipWebinarDetailPage() {
                               return (
                                 <div
                                   key={blockId}
+                                  data-pwn-media={isPostWorkout ? "video" : undefined}
                                   className="rounded-[1.5rem] border border-[#E1E7F0] bg-white p-4 shadow-[0_16px_36px_rgba(15,23,42,0.055)] sm:p-5"
                                 >
                                   {blockTitle && (
@@ -1208,6 +1466,22 @@ export default function VipWebinarDetailPage() {
                                   <div className="mt-4 aspect-[16/9] w-full overflow-hidden rounded-[1.25rem] bg-[#0B1220]">
                                     <video
                                       src={mediaUrl}
+                                      poster={isPostWorkout
+                                        ? (() => {
+                                            const thumbnails: Record<string, string> = {
+                                              "c8d2b1dd-9b26-4d04-99ba-f7eb5ce61eb1": "EPP_Masterclass_Video01_thumbnail_PROPOSED.png",
+                                              "6cfd1616-d24f-4e1a-9627-a357935a50b6": "EPP_Masterclass_Video03_thumbnail_PROPOSED.png",
+                                              "332888a1-4db4-4a39-99d2-9e05bc09e002": "EPP_Masterclass_Video04_thumbnail_PROPOSED.png",
+                                              "60fb6ee0-b4e9-4368-a784-f3696eacf8bb": "EPP_Masterclass_Video05_thumbnail_PROPOSED.png",
+                                              "919d71f6-7143-4d75-b10f-f4ff3f30f5f4": "Video06_Thumbnail.jpg",
+                                              "216803af-c70a-4457-984b-6dc6848502be": "Video-07-Thumbnail.jpg",
+                                            };
+                                            const thumbnail = thumbnails[blockId];
+                                            return thumbnail
+                                              ? supabase.storage.from("vip-webinar-thumbnails").getPublicUrl(thumbnail).data.publicUrl
+                                              : undefined;
+                                          })()
+                                        : undefined}
                                       controls
                                       className="h-full w-full object-cover"
                                     >
@@ -1216,7 +1490,9 @@ export default function VipWebinarDetailPage() {
                                   </div>
                                   {blockBody && (
                                     <div className="pt-5">
-                                      <StructuredTextBody body={blockBody} />
+                                      {isPostWorkout
+                                        ? <PostWorkoutTextBody body={learnerFacingMediaBody(blockBody, blockTitle)} />
+                                        : <StructuredTextBody body={blockBody} />}
                                     </div>
                                   )}
                                 </div>
@@ -1224,6 +1500,7 @@ export default function VipWebinarDetailPage() {
                             }
 
                             if (contentType === "video") {
+                              if (isPostWorkout) return <PostWorkoutVideoPlaceholder key={blockId} />;
                               return (
                                 <div
                                   key={blockId}
@@ -1257,6 +1534,7 @@ export default function VipWebinarDetailPage() {
                                   <div className="grid gap-4" key={blockId}>
                                     {nestedDropdownItems.map((item, itemIndex) => (
                                       <WebinarAccordion
+                                        postWorkout={isPostWorkout}
                                         body={item.body}
                                         id={`${blockId}-${item.id}-${itemIndex}`}
                                         key={`${item.id}-${itemIndex}`}
@@ -1266,6 +1544,8 @@ export default function VipWebinarDetailPage() {
                                   </div>
                                 );
                               }
+
+                              if (isPostWorkout) return <PostWorkoutDropdown key={blockId} title={blockTitle} body={blockBody} />;
 
                               return (
                                 <WebinarAccordion
@@ -1278,7 +1558,18 @@ export default function VipWebinarDetailPage() {
                             }
 
                             if (contentType === "text") {
-                              return <WebinarTextContent key={blockId} title={blockTitle} body={blockBody} />;
+                              if (isProteinRequirementsBlock(slug, sectionId, blockId)) return <PostWorkoutProteinRequirements key={blockId}
+                                title={blockTitle} body={blockBody}
+                                researchReference={sectionBlocks.flatMap((item) => contentText(item).split("\n")).find((line) => line.trim().startsWith("Trommelen J et al."))?.trim()} />;
+                              return <Fragment key={blockId}>
+                                <WebinarTextContent title={blockTitle} body={blockBody} postWorkout={isPostWorkout} />
+                                {practiceQuestion && blockId === firstTextId && <KnowledgeCheck
+                                  question={readString(practiceQuestion, ["question_text", "question", "prompt", "title"])}
+                                  options={readArray(practiceQuestion, ["options", "choices", "answers"])}
+                                  correctAnswer={readString(practiceQuestion, ["correct_answer"])}
+                                  explanation={readString(practiceQuestion, ["explanation", "answer_explanation"]) ||
+                                    approvedPracticeExplanation(recordId(practiceQuestion), sectionBlocks.map(contentText))} />}
+                              </Fragment>;
                             }
 
                             return (
@@ -1295,14 +1586,25 @@ export default function VipWebinarDetailPage() {
                         )}
                       </div>
 
+                      {isCalculatorSection && canOpenSection && (
+                        <PostWorkoutNutritionCalculator key={`${slug}:${sectionId}`} />
+                      )}
+
+                      <CompletionFrame complete={isComplete}
+                        nextTitle={nextSection ? readString(nextSection, ["title", "name"]) : undefined}
+                        nextDescription={nextSection ? readString(nextSection, ["description", "summary"]) : undefined}
+                        nextId={nextSection ? sectionRecordId(nextSection) : undefined}>
                       <button
                         type="button"
+                        data-pwn-completion={isPostWorkout || undefined}
                         onClick={() => openQuiz(sectionId)}
                         disabled={!canOpenSection}
                         className="mt-7 h-12 rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1157D8] disabled:cursor-not-allowed disabled:bg-[#9CA3AF] disabled:shadow-none"
                       >
-                        Take quiz
+                        {isPostWorkout && !quizQuestions.some((question) => readString(question, ["section_id"]) === sectionId)
+                          ? "Complete section and continue" : "Take quiz"}
                       </button>
+                      </CompletionFrame>
                       </div>
                       {!canOpenSection ? (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 p-5 backdrop-blur-[1px]">
@@ -1330,10 +1632,16 @@ export default function VipWebinarDetailPage() {
       </section>
 
       {activeQuizSection && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1220]/55 px-4 py-5 backdrop-blur-[2px] sm:px-6">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-[#D9E4F4] bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,0.24)] sm:p-8">
+        <QuizFrame focusKey={postWorkoutResult && isPostWorkoutWebinar ? "result" : "quiz"} onClose={closeQuiz}>
+          <div data-pwn-quiz={isPostWorkoutWebinar || undefined} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] border border-[#D9E4F4] bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,0.24)] sm:p-8">
+            {isPostWorkoutWebinar && postWorkoutResult ? (
+              <PostWorkoutQuizResults result={postWorkoutResult}
+                saveStatus={postWorkoutResult.passed || ["failed", "saving"].includes(postWorkoutSaveStatus) ? postWorkoutSaveStatus : "idle"}
+                onContinue={() => leavePostWorkoutResult(true)} onClose={() => leavePostWorkoutResult(false)}
+                onReview={() => setPostWorkoutResult(null)} onRetry={savePostWorkoutProgress} />
+            ) : <>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Knowledge check</p>
-            <h2 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#101B35] sm:text-3xl">
+            <h2 id={isPostWorkoutWebinar ? "pwn-quiz-title" : undefined} data-pwn-dialog-focus={isPostWorkoutWebinar || undefined} tabIndex={isPostWorkoutWebinar ? -1 : undefined} className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#101B35] sm:text-3xl">
               {readString(activeQuizSection, ["title", "name"]) || "Section quiz"}
             </h2>
 
@@ -1349,18 +1657,20 @@ export default function VipWebinarDetailPage() {
                   const hasIncorrectAnswer = incorrectQuestionIds.includes(questionId);
 
                   return (
-                    <div
+                    <QuizQuestion
                       key={questionId}
+                      data-pwn-quiz-question={isPostWorkoutWebinar || undefined}
                       className={`rounded-[1.25rem] border p-5 ${
                         hasIncorrectAnswer ? "border-[#F1B6B3] bg-[#FFF7F6]" : "border-[#DDE6F2] bg-[#FAFCFF]"
                       }`}
                     >
-                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#155EDB]">
+                      {!isPostWorkoutWebinar && <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#155EDB]">
                         Question {questionIndex + 1} of {activeQuizQuestions.length}
-                      </p>
-                      <p className="mt-2 text-base font-bold leading-7 text-[#101B35] sm:text-lg">
+                      </p>}
+                      <QuizPrompt className="mt-2 text-base font-bold leading-7 text-[#101B35] sm:text-lg">
+                        {isPostWorkoutWebinar && <span data-pwn-question-number>Question {questionIndex + 1} of {activeQuizQuestions.length}</span>}
                         {readString(question, ["question_text", "question", "prompt", "title"])}
-                      </p>
+                      </QuizPrompt>
 
                       {options.length > 0 ? (
                         <div className="mt-5 grid gap-3">
@@ -1392,13 +1702,14 @@ export default function VipWebinarDetailPage() {
                         </div>
                       ) : (
                         <textarea
+                          aria-label={isPostWorkoutWebinar ? readString(question, ["question_text", "question", "prompt", "title"]) : undefined}
                           value={answers[questionId] || ""}
                           onChange={(event) => updateAnswer(questionId, event.target.value)}
                           className="mt-5 min-h-28 w-full rounded-xl border border-[#DDE5F0] bg-white px-4 py-3 text-sm font-medium text-[#111827] outline-none transition focus:border-[#1157D8] focus:ring-4 focus:ring-[#1157D8]/10"
                           placeholder="Your answer"
                         />
                       )}
-                    </div>
+                    </QuizQuestion>
                   );
                 })}
               </div>
@@ -1421,14 +1732,15 @@ export default function VipWebinarDetailPage() {
               <button
                 type="button"
                 onClick={completeQuiz}
-                disabled={!canSubmitQuiz}
+                disabled={!canSubmitQuiz || (isPostWorkoutWebinar && postWorkoutSaveStatus === "saving")}
                 className="h-12 rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(17,87,216,0.2)] transition hover:bg-[#0A39A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1157D8] disabled:cursor-not-allowed disabled:bg-[#9CA3AF] disabled:shadow-none"
               >
                 Check answers
               </button>
             </div>
+            </>}
           </div>
-        </div>
+        </QuizFrame>
       )}
 
       {showPerformanceNutritionAssessment && (

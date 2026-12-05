@@ -1,0 +1,22 @@
+.header { --nav-bg: #ffffff; --nav-text: #374151; --nav-strong: #0b1220; --nav-line: #e5e7eb; position: fixed; inset: 0 0 auto; z-index: 50; color: var(--nav-text); background: var(--nav-bg); border-bottom: 1px solid var(--nav-line); }
+.dark { --nav-bg: #080a0d; --nav-text: #c5cbd4; --nav-strong: #fff; --nav-line: #222831; }
+.inner { width: min(100% - 64px, 1440px); height: 72px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { color: var(--nav-strong); font-size: 18px; font-weight: 750; letter-spacing: -.6px; white-space: nowrap; }
+.navigation { display: flex; align-items: center; gap: clamp(18px, 1.7vw, 28px); font-size: 14px; font-weight: 650; }
+.navigation a { white-space: nowrap; padding-block: 12px; transition: color .16s, background .16s; }
+.navigation a:hover, .navigation a[aria-current="page"] { color: #1157d8; }
+.dark .navigation a:hover, .dark .navigation a[aria-current="page"] { color: #8bb7ff; }
+.navigation .cta { color: #fff; background: #1157d8; border-radius: 7px; padding: 11px 18px; }
+.navigation .cta:hover { background: #0d46b0; color: #fff; }
+.toggle { display: none; align-items: center; gap: 12px; min-height: 44px; border: 1px solid var(--nav-line); border-radius: 6px; padding: 8px 12px; color: var(--nav-strong); font-size: 14px; font-weight: 650; cursor: pointer; }
+.toggle span { width: 16px; font-size: 18px; line-height: 1; }
+.header a:focus-visible, .header button:focus-visible { outline: 2px solid #55c7e1; outline-offset: 5px; }
+@media (max-width: 1179px) {
+  .toggle { display: inline-flex; }
+  .navigation { display: none; position: absolute; top: 73px; inset-inline: 0; background: var(--nav-bg); border-bottom: 1px solid var(--nav-line); padding: 16px 32px 24px; max-height: calc(100dvh - 73px); overflow-y: auto; box-shadow: 0 18px 26px #0002; }
+  .navigation.open { display: grid; gap: 2px; }
+  .navigation a { display: block; padding: 12px 8px; min-height: 44px; }
+  .navigation .cta { margin-top: 10px; width: fit-content; padding-inline: 18px; }
+}
+@media (max-width: 479px) { .inner { width: calc(100% - 32px); height: 64px; } .brand { font-size: 16px; } .navigation { top: 65px; padding-inline: 16px; max-height: calc(100dvh - 65px); } }
+@media (prefers-reduced-motion: reduce) { .header * { transition: none; } }

@@ -5,6 +5,7 @@ import { errorResponse, jsonResponse } from "../responses";
 import { normalizeNewsletterBodyHtml } from "../../../../../lib/newsletterHtml";
 
 type DraftRequestBody = {
+  draftId?: unknown;
   subject?: unknown;
   previewText?: unknown;
   campaignType?: unknown;
@@ -77,10 +78,13 @@ export async function GET(request: Request) {
     return jsonResponse({ success: true, draft: data }, 200);
   }
 
-  const { data, error } = await adminSupabase
+  const query = adminSupabase
     .from("marketing_email_draft")
     .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
     .order("created_date", { ascending: false });
+  // History retains access to all campaigns; Saved Drafts is draft-only.
+  if (new URL(request.url).searchParams.get("scope") !== "history") query.eq("status", "draft");
+  const { data, error } = await query;
 
   if (error) {
     console.error("Newsletter draft list error:", error);
@@ -105,6 +109,12 @@ export async function POST(request: Request) {
     return errorResponse("Invalid JSON body.", 400);
   }
 
+  const draftId = typeof payload.draftId === "string" ? payload.draftId : "";
+  // Older deployed editors omit draftId and retain server-assigned identities.
+  // Once supplied, an invalid identity must never fall back to a fresh insert.
+  if ("draftId" in payload && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draftId)) {
+    return errorResponse("A permanent UUID draftId is required for safe creation retries.", 428);
+  }
   const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
   const previewText = typeof payload.previewText === "string" ? payload.previewText.trim() : "";
   const body = typeof payload.body === "string" ? normalizeNewsletterBodyHtml(payload.body) : "";
@@ -128,6 +138,7 @@ export async function POST(request: Request) {
   const { data, error } = await adminSupabase
     .from("marketing_email_draft")
     .insert({
+      ...(draftId ? { id: draftId } : {}),
       created_by: admin.adminUserId,
       subject,
       preview_text: previewText,
@@ -140,6 +151,20 @@ export async function POST(request: Request) {
     .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
     .single();
 
+  if (draftId && error?.code === "23505") {
+    // A repeated primary key is a retry, never an upsert. Do not mutate an
+    // existing draft, including one edited or queued since the first request.
+    const { data: existing, error: readError } = await adminSupabase.from("marketing_email_draft")
+      .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
+      .eq("id", draftId).eq("created_by", admin.adminUserId).maybeSingle();
+    if (readError) return errorResponse("Could not confirm the draft. Retry with the same draft identity.", 503);
+    if (existing?.status === "draft" && existing.subject === subject && existing.preview_text === previewText &&
+        existing.body === body && existing.campaign_type === campaignType &&
+        JSON.stringify(existing.target_audience) === JSON.stringify([targetAudience])) {
+      return jsonResponse({ success: true, draft: existing }, 200);
+    }
+    return errorResponse("This draft identity already exists with different content or is locked. Review the latest server copy before saving.", 409);
+  }
   if (error) {
     const safeMessage = readSafeErrorMessage(error);
     console.error("Newsletter draft create error:", {

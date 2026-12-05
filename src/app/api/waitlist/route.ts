@@ -1,10 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { loadPublishedPostWorkoutWebinar, postWorkoutJson } from "../../../lib/postWorkoutWebinarAccess";
+import { createPostWorkoutWebinarSession, POST_WORKOUT_WEBINAR_SLUG, postWorkoutRegistrationResponse } from "../../../lib/postWorkoutWebinarSession";
+
+export const runtime = "nodejs";
 
 type WaitlistRequestBody = {
   name?: unknown;
   email?: unknown;
   referralSource?: unknown;
+  webinarSlug?: unknown;
+  newsletterConsent?: unknown;
 };
 
 function jsonResponse(body: Record<string, unknown>, status: number) {
@@ -24,12 +30,23 @@ function isDuplicateEmailError(error: { code?: string } | null) {
   return error?.code === "23505";
 }
 
+function findWaitlistSignup(client: SupabaseClient, email: string) {
+  // All website writes normalize email. Also recognize case variants imported
+  // previously; escape ILIKE wildcards so an address cannot match other leads.
+  const exactEmailPattern = email.replace(/[\\%_]/g, "\\$&");
+  return client.from("landing_waitlist").select("id").ilike("email", exactEmailPattern).limit(1).maybeSingle();
+}
+
 export async function POST(request: Request) {
   try {
     let body: WaitlistRequestBody;
 
     try {
-      body = await request.json();
+      const parsed: unknown = await request.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return jsonResponse({ success: false, error: "Invalid JSON body." }, 400);
+      }
+      body = parsed;
     } catch {
       return jsonResponse({ success: false, error: "Invalid JSON body." }, 400);
     }
@@ -46,11 +63,37 @@ export async function POST(request: Request) {
       );
     }
 
+    let webinarRegistration: { token: string; client: SupabaseClient } | null = null;
+    if (body.webinarSlug !== undefined) {
+      if (body.webinarSlug !== POST_WORKOUT_WEBINAR_SLUG || referralSource !== "landing_newsletter_signup") {
+        return postWorkoutJson({ success: false, error: "This webinar registration is not available." }, 400);
+      }
+      const origin = request.headers.get("origin");
+      if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site") {
+        return postWorkoutJson({ success: false, error: "Please register on the Elite Pocket PT website." }, 403);
+      }
+      if (name.length > 160 || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return postWorkoutJson({ success: false, error: "Please enter a valid name and email address." }, 400);
+      }
+      if (body.newsletterConsent !== true) {
+        return postWorkoutJson({ success: false, error: "Newsletter consent is required for free webinar registration." }, 400);
+      }
+      const available = await loadPublishedPostWorkoutWebinar();
+      if (available.response) return available.response;
+      const token = createPostWorkoutWebinarSession();
+      if (!token) return postWorkoutJson({ success: false, error: "Webinar registration is temporarily unavailable." }, 503);
+      webinarRegistration = { token, client: available.client };
+      const existing = await findWaitlistSignup(available.client, email);
+      if (existing.error) return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
+      // Keep provenance, names and all existing consent/suppression state intact.
+      if (existing.data) return postWorkoutRegistrationResponse(token);
+    }
+
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    if (!supabaseUrl || !supabaseAnonKey || !resendApiKey) {
+    if (!supabaseUrl || !supabaseAnonKey || (!webinarRegistration && !resendApiKey)) {
       return jsonResponse(
         { success: false, error: "Waitlist service is not configured." },
         500,
@@ -58,13 +101,27 @@ export async function POST(request: Request) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
-    const resend = new Resend(resendApiKey);
 
     const { error: insertError } = await supabase.from("landing_waitlist").insert({
       name,
       email,
       referral_source: referralSource,
     });
+
+    if (webinarRegistration) {
+      if (insertError) {
+        // Concurrent requests can both miss the initial lookup. Only issue a
+        // cookie after the unique conflict is confirmed to refer to this email.
+        const existing = isDuplicateEmailError(insertError)
+          ? await findWaitlistSignup(webinarRegistration.client, email) : null;
+        if (!existing?.data || existing.error) {
+          return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
+        }
+      }
+      // The waitlist has no suppression fields. Do not send additional welcome
+      // or marketing email from this branch, or modify other newsletter tables.
+      return postWorkoutRegistrationResponse(webinarRegistration.token);
+    }
 
     if (isDuplicateEmailError(insertError)) {
       return jsonResponse(
@@ -86,6 +143,7 @@ export async function POST(request: Request) {
     }
 
     const safeName = escapeHtml(name);
+    const resend = new Resend(resendApiKey);
 
     const { error: emailError } = await resend.emails.send({
       from: "Elite Pocket PT <hello@elitepocketpt.com>",

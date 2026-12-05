@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNewsletterDraft } from "../../_components/useNewsletterDraft";
+import { useNewsletterEditor } from "../../_components/useNewsletterEditor";
+import NewsletterRecovery from "../../_components/NewsletterRecovery";
 import { createBrowserSupabaseClient } from "../../../../../lib/supabaseClient";
 import {
-  buildResponsiveImageHtml,
-  buildVideoLinkHtml,
   normalizeNewsletterBodyHtml,
-  sanitizeNewsletterHtml,
 } from "../../../../../lib/newsletterHtml";
 
 type CampaignType = "newsletter" | "launch" | "promotion" | "update";
@@ -163,9 +163,6 @@ const fontSizeOptions = [
   ["Large", "font-size:20px;line-height:1.55;font-weight:700;"],
   ["Feature / Hero", "font-size:26px;line-height:1.25;font-weight:800;"],
 ] as const;
-const defaultFontSizePx = 16;
-const minFontSizePx = 12;
-const maxFontSizePx = 34;
 const analyticsCards: Array<[string, keyof CampaignAnalytics]> = [
   ["Total queued", "total"],
   ["Pending", "pending"],
@@ -186,24 +183,12 @@ function titleCase(value: string) {
     .join(" ");
 }
 
-function toCampaignType(value: string | null): CampaignType {
-  return campaignTypeOptions.includes(value as CampaignType) ? (value as CampaignType) : "newsletter";
-}
-
 function isCanonicalTargetAudience(value: string[] | null): value is [Audience] {
   return (
     Array.isArray(value) &&
     value.length === 1 &&
     audienceOptions.some(([option]) => option === value[0])
   );
-}
-
-function toAudience(value: string[] | null): Audience {
-  if (!isCanonicalTargetAudience(value)) {
-    return "all_newsletter_contacts";
-  }
-
-  return value[0];
 }
 
 function getRecipientEstimate(counts: RecipientCounts | null, audience: Audience) {
@@ -278,6 +263,11 @@ function formatNewsletterSources(value: unknown) {
   return "Not set";
 }
 
+const previewMaxAge = 15 * 60 * 1000;
+const recipientKey = (rows: RecipientPreviewRow[]) => JSON.stringify(
+  [...new Set(rows.map(row => row.email.trim().toLowerCase()))].sort(),
+);
+
 function getStatusBanner(value: string) {
   if (value === "queued") {
     return {
@@ -298,20 +288,26 @@ function getStatusBanner(value: string) {
 
 export default function NewsletterDraftDetailPage() {
   const params = useParams<{ id: string }>();
-  const draftId = params.id;
+  return <NewsletterDraftEditor key={params.id} draftId={params.id} />;
+}
+
+function NewsletterDraftEditor({ draftId }: { draftId: string }) {
   const router = useRouter();
   const supabase = useMemo(() => createBrowserSupabaseClient(), []);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-  const [subject, setSubject] = useState("");
-  const [previewText, setPreviewText] = useState("");
-  const [campaignType, setCampaignType] = useState<CampaignType>("newsletter");
-  const [audience, setAudience] = useState<Audience>("all_newsletter_contacts");
-  const [body, setBody] = useState("");
-  const [testEmail, setTestEmail] = useState("");
-  const [status, setStatus] = useState("draft");
+  const recovery = useNewsletterDraft(draftId);
+  const {open: openRecovery} = recovery;
+  const {subject, previewText, campaignType, audience, body, testEmail} = recovery.fields;
+  const setSubject = (v: string) => recovery.setField("subject", v);
+  const setPreviewText = (v: string) => recovery.setField("previewText", v);
+  const setCampaignType = (v: CampaignType) => recovery.setField("campaignType", v);
+  const setAudience = (v: Audience) => recovery.setField("audience", v);
+  const setTestEmail = (v: string) => recovery.setField("testEmail", v);
+  const [deliveryStatus, setStatus] = useState("draft");
+  const status = deliveryStatus !== "draft" ? deliveryStatus : recovery.state?.record.server?.status || "draft";
   const [createdDate, setCreatedDate] = useState<string | null>(null);
-  const [updatedDate, setUpdatedDate] = useState<string | null>(null);
+  const updatedDate = recovery.state?.record.server?.updated_date || null;
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState("");
   const [saveErrorMessage, setSaveErrorMessage] = useState("");
@@ -324,7 +320,7 @@ export default function NewsletterDraftDetailPage() {
   const [isSendingPending, setIsSendingPending] = useState(false);
   const [sendPendingSuccessMessage, setSendPendingSuccessMessage] = useState("");
   const [sendPendingErrorMessage, setSendPendingErrorMessage] = useState("");
-  const [hasLegacyAudience, setHasLegacyAudience] = useState(false);
+  const hasLegacyAudience = Boolean(recovery.state?.record.server && !isCanonicalTargetAudience(recovery.state.record.server.target_audience));
   const [recipientCounts, setRecipientCounts] = useState<RecipientCounts | null>(null);
   const [isLoadingEstimate, setIsLoadingEstimate] = useState(false);
   const [estimateErrorMessage, setEstimateErrorMessage] = useState("");
@@ -338,7 +334,10 @@ export default function NewsletterDraftDetailPage() {
   const [isLoadingRecipientPreview, setIsLoadingRecipientPreview] = useState(false);
   const [recipientPreviewErrorMessage, setRecipientPreviewErrorMessage] = useState("");
   const [recipientSearchTerm, setRecipientSearchTerm] = useState("");
-  const editorRef = useRef<HTMLDivElement | null>(null);
+  const [previewReview, setPreviewReview] = useState<{ audience: string; recipients: string; loadedAt: number } | null>(null);
+  const [previewAttempt, setPreviewAttempt] = useState(0);
+  const savedAudience = recovery.state?.record.server?.target_audience?.join(",") || "";
+
 
   useEffect(() => {
     let isMounted = true;
@@ -383,6 +382,9 @@ export default function NewsletterDraftDetailPage() {
         return;
       }
 
+      if (!isMounted) return;
+      const editor = openRecovery(session.user.id);
+
       if (isMounted) {
         setIsLoadingEstimate(true);
         setEstimateErrorMessage("");
@@ -419,52 +421,9 @@ export default function NewsletterDraftDetailPage() {
           }
         });
 
-      async function loadRecipientPreview(accessToken: string) {
-        setIsLoadingRecipientPreview(true);
-        setRecipientPreviewErrorMessage("");
-
-        try {
-          const previewResponse = await fetch(
-            `/api/admin/newsletter/recipient-preview?draftId=${encodeURIComponent(draftId)}`,
-            {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-              },
-            },
-          );
-          const previewPayload = (await previewResponse.json()) as RecipientPreviewResponse;
-
-          if (!isMounted) {
-            return;
-          }
-
-          if (!previewResponse.ok || !previewPayload.success) {
-            setRecipientPreview([]);
-            setRecipientSegmentBreakdown({});
-            setRecipientPreviewErrorMessage(
-              previewPayload.success ? "Could not load recipient preview." : previewPayload.error,
-            );
-          } else {
-            setRecipientPreview(previewPayload.recipients);
-            setRecipientSegmentBreakdown(previewPayload.segmentBreakdown);
-          }
-        } catch (previewError) {
-          if (isMounted) {
-            setRecipientPreview([]);
-            setRecipientSegmentBreakdown({});
-            setRecipientPreviewErrorMessage(
-              previewError instanceof Error ? previewError.message : "Could not load recipient preview.",
-            );
-          }
-        } finally {
-          if (isMounted) {
-            setIsLoadingRecipientPreview(false);
-          }
-        }
-      }
-
       try {
         const response = await fetch(`/api/admin/newsletter/drafts?id=${encodeURIComponent(draftId)}`, {
+          cache: "no-store",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
@@ -480,16 +439,9 @@ export default function NewsletterDraftDetailPage() {
           return;
         }
 
-        setSubject(payload.draft.subject || "");
-        setPreviewText(payload.draft.preview_text || "");
-        setCampaignType(toCampaignType(payload.draft.campaign_type));
-        setAudience(toAudience(payload.draft.target_audience));
-        setHasLegacyAudience(!isCanonicalTargetAudience(payload.draft.target_audience));
-        setBody(payload.draft.body || "");
+        editor.receiveServer(payload.draft);
         setStatus(payload.draft.status || "draft");
         setCreatedDate(payload.draft.created_date);
-        setUpdatedDate(payload.draft.updated_date);
-        void loadRecipientPreview(session.access_token);
 
         setIsLoadingAnalytics(true);
         setAnalyticsErrorMessage("");
@@ -544,15 +496,52 @@ export default function NewsletterDraftDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [draftId, router, supabase]);
+  }, [draftId, router, supabase, openRecovery]);
+
+  useEffect(() => {
+    if (!savedAudience) return;
+    let active = true;
+    async function loadPreview() {
+      setIsLoadingRecipientPreview(true); setRecipientPreviewErrorMessage(""); setPreviewReview(null);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error || !data.session) throw new Error("Sign in again to load recipients.");
+        const response = await fetch(`/api/admin/newsletter/recipient-preview?draftId=${encodeURIComponent(draftId)}`, {
+          cache: "no-store", headers: { Authorization: `Bearer ${data.session.access_token}` },
+        });
+        const result = await response.json() as RecipientPreviewResponse;
+        if (!response.ok || !result.success) throw new Error(result.success ? "Could not load recipients." : result.error);
+        if (active) {
+          setRecipientPreview(result.recipients); setRecipientSegmentBreakdown(result.segmentBreakdown);
+          setPreviewReview({ audience: result.targetAudience, recipients: recipientKey(result.recipients), loadedAt: Date.now() });
+        }
+      } catch (error) {
+        if (active) { setRecipientPreview([]); setRecipientPreviewErrorMessage(error instanceof Error ? error.message : "Could not load recipients."); }
+      } finally { if (active) setIsLoadingRecipientPreview(false); }
+    }
+    void loadPreview();
+    return () => { active = false; };
+  }, [draftId, savedAudience, previewAttempt, supabase]);
+
+  useEffect(() => {
+    if (!previewReview) return;
+    const timer = setTimeout(() => {
+      setPreviewReview(null);
+      setRecipientPreviewErrorMessage("Recipient preview expired. Refresh recipients before queueing.");
+    }, Math.max(0, previewReview.loadedAt + previewMaxAge - Date.now()));
+    return () => clearTimeout(timer);
+  }, [previewReview]);
 
   const estimatedRecipients = getRecipientEstimate(recipientCounts, audience);
-  const isLockedCampaign = status === "queued" || status === "sent";
+  const isLockedCampaign = status !== "draft" || isQueueing;
   const statusBanner = getStatusBanner(status);
   const canQueueCampaign =
     status === "draft" &&
     !queueSuccessMessage &&
     !hasLegacyAudience &&
+    Boolean(recovery.state?.record.server) &&
+    !recovery.state?.dirty && !recovery.state?.saving && !recovery.state?.conflict &&
+    previewReview?.audience === audience && savedAudience === audience &&
     !isLoadingRecipientPreview &&
     !recipientPreviewErrorMessage &&
     recipientPreview.length > 0;
@@ -586,288 +575,26 @@ export default function NewsletterDraftDetailPage() {
   });
   const sanitizedPreviewBody = useMemo(() => normalizeNewsletterBodyHtml(body), [body]);
 
-  function syncEditorBody() {
-    const nextHtml = sanitizeNewsletterHtml(editorRef.current?.innerHTML || "");
-
-    setBody(nextHtml);
-  }
-
-  function runEditorCommand(command: string, value?: string) {
-    editorRef.current?.focus();
-    document.execCommand(command, false, value);
-    syncEditorBody();
-  }
-
-  function applyParagraphFormat(tagName: "p" | "h2" | "h3") {
-    runEditorCommand("formatBlock", tagName);
-  }
-
-  function isEditorSelection(selection: Selection) {
-    const editor = editorRef.current;
-
-    if (!editor || !selection.anchorNode || !selection.focusNode) {
-      return false;
-    }
-
-    return editor.contains(selection.anchorNode) && editor.contains(selection.focusNode);
-  }
-
-  function applyFontSizeStyle(style: string) {
-    const selection = window.getSelection();
-
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed || !isEditorSelection(selection)) {
-      editorRef.current?.focus();
-      return;
-    }
-
-    const range = selection.getRangeAt(0);
-    const span = document.createElement("span");
-    span.setAttribute("style", style);
-    span.appendChild(range.extractContents());
-    range.insertNode(span);
-
-    selection.removeAllRanges();
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(span);
-    selection.addRange(nextRange);
-    syncEditorBody();
-  }
-
-  function getSelectedFontSizePx(selection: Selection) {
-    const editor = editorRef.current;
-
-    if (!editor || selection.rangeCount === 0) {
-      return defaultFontSizePx;
-    }
-
-    const range = selection.getRangeAt(0);
-    const startElement =
-      range.startContainer.nodeType === Node.ELEMENT_NODE
-        ? range.startContainer
-        : range.startContainer.parentElement;
-    const styledElement =
-      startElement instanceof Element
-        ? startElement.closest<HTMLElement>('[style*="font-size"]')
-        : null;
-    const selectedStyledElement =
-      range.commonAncestorContainer instanceof Element
-        ? range.commonAncestorContainer.querySelector<HTMLElement>('[style*="font-size"]')
-        : null;
-    const fontSize = styledElement?.style.fontSize || selectedStyledElement?.style.fontSize || "";
-    const parsedSize = Number.parseFloat(fontSize);
-
-    if (!Number.isFinite(parsedSize)) {
-      return defaultFontSizePx;
-    }
-
-    return parsedSize;
-  }
-
-  function getLineHeightForFontSize(fontSizePx: number) {
-    if (fontSizePx <= 16) {
-      return "1.7";
-    }
-
-    if (fontSizePx <= 22) {
-      return "1.55";
-    }
-
-    return "1.3";
-  }
-
-  function buildAdjustedFontSizeStyle(fontSizePx: number) {
-    const lineHeight = getLineHeightForFontSize(fontSizePx);
-    const fontWeight =
-      fontSizePx >= 24 ? "font-weight:800;" : fontSizePx >= 20 ? "font-weight:700;" : "";
-
-    return `font-size:${fontSizePx}px;line-height:${lineHeight};${fontWeight}`;
-  }
-
-  function adjustSelectedFontSize(deltaPx: number) {
-    const selection = window.getSelection();
-
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed || !isEditorSelection(selection)) {
-      editorRef.current?.focus();
-      return;
-    }
-
-    const currentSizePx = getSelectedFontSizePx(selection);
-    const nextSizePx = Math.min(maxFontSizePx, Math.max(minFontSizePx, currentSizePx + deltaPx));
-
-    applyFontSizeStyle(buildAdjustedFontSizeStyle(nextSizePx));
-  }
-
-  function createLink() {
-    const href = window.prompt("Enter link URL");
-
-    if (!href?.trim()) {
-      return;
-    }
-
-    const trimmedHref = href.trim();
-
-    if (!/^(https?:|mailto:)/i.test(trimmedHref)) {
-      window.alert("Links must start with http://, https://, or mailto:");
-      return;
-    }
-
-    runEditorCommand("createLink", trimmedHref);
-  }
-
-  function insertHtmlAtSelection(html: string) {
-    editorRef.current?.focus();
-    document.execCommand("insertHTML", false, html);
-    syncEditorBody();
-  }
-
-  function insertImage() {
-    const imageUrl = window.prompt("Image URL");
-
-    if (!imageUrl?.trim()) {
-      return;
-    }
-
-    if (!/^https?:\/\//i.test(imageUrl.trim())) {
-      window.alert("Image URLs must start with http:// or https://");
-      return;
-    }
-
-    const altText = window.prompt("Alt text for the image", "") || "";
-
-    insertHtmlAtSelection(buildResponsiveImageHtml(imageUrl.trim(), altText.trim()));
-  }
-
-  function insertVideoLink() {
-    const videoUrl = window.prompt("Video URL");
-
-    if (!videoUrl?.trim()) {
-      return;
-    }
-
-    if (!/^https?:\/\//i.test(videoUrl.trim())) {
-      window.alert("Video URLs must start with http:// or https://");
-      return;
-    }
-
-    const thumbnailUrl = window.prompt("Thumbnail image URL");
-
-    if (!thumbnailUrl?.trim()) {
-      return;
-    }
-
-    if (!/^https?:\/\//i.test(thumbnailUrl.trim())) {
-      window.alert("Thumbnail URLs must start with http:// or https://");
-      return;
-    }
-
-    const title = window.prompt("Video title", "Watch the video") || "";
-
-    insertHtmlAtSelection(buildVideoLinkHtml(videoUrl.trim(), thumbnailUrl.trim(), title.trim()));
-  }
-
-  useEffect(() => {
-    if (!editorRef.current || document.activeElement === editorRef.current) {
-      return;
-    }
-
-    if (editorRef.current.innerHTML !== sanitizedPreviewBody) {
-      editorRef.current.innerHTML = sanitizedPreviewBody;
-    }
-  }, [sanitizedPreviewBody]);
+  const { editorRef, editorMessage, syncEditorBody, protectToolbar, onPaste, onDrop, runEditorCommand,
+    applyParagraphFormat, applyFontSizeStyle, adjustSelectedFontSize, createLink, insertImage, insertVideoLink } =
+    useNewsletterEditor(recovery.session, recovery.state?.bodyVersion, isLockedCampaign || isQueueing);
 
   async function handleSaveChanges() {
-    if (isLockedCampaign) {
-      setSaveErrorMessage("Queued and sent campaigns cannot be edited.");
-      return;
-    }
-
-    setIsSaving(true);
-    setSaveSuccessMessage("");
-    setSaveErrorMessage("");
-
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-
-    if (sessionError || !accessToken) {
-      setSaveErrorMessage(sessionError?.message || "You need to sign in again before saving this draft.");
-      setIsSaving(false);
-      return;
-    }
-
+    setSaveSuccessMessage(""); setSaveErrorMessage(""); setIsSaving(true);
     try {
-      const response = await fetch(`/api/admin/newsletter/drafts/${encodeURIComponent(draftId)}`, {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          subject,
-          previewText,
-          campaignType,
-          targetAudience: audience,
-          body,
-        }),
-      });
-      const payload = (await response.json()) as DraftDetailResponse;
-
-      if (!response.ok || !payload.success) {
-        setSaveErrorMessage(payload.success ? "Could not update newsletter draft." : payload.error);
-        return;
-      }
-
-      setSubject(payload.draft.subject || "");
-      setPreviewText(payload.draft.preview_text || "");
-      setCampaignType(toCampaignType(payload.draft.campaign_type));
-      setAudience(toAudience(payload.draft.target_audience));
-      setHasLegacyAudience(false);
-      setBody(payload.draft.body || "");
-      setStatus(payload.draft.status || "draft");
-      setCreatedDate(payload.draft.created_date);
-      setUpdatedDate(payload.draft.updated_date);
-      setIsLoadingRecipientPreview(true);
-      setRecipientPreviewErrorMessage("");
-
-      try {
-        const previewResponse = await fetch(
-          `/api/admin/newsletter/recipient-preview?draftId=${encodeURIComponent(draftId)}`,
-          {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-          },
-        );
-        const previewPayload = (await previewResponse.json()) as RecipientPreviewResponse;
-
-        if (!previewResponse.ok || !previewPayload.success) {
-          setRecipientPreview([]);
-          setRecipientSegmentBreakdown({});
-          setRecipientPreviewErrorMessage(
-            previewPayload.success ? "Could not load recipient preview." : previewPayload.error,
-          );
-        } else {
-          setRecipientPreview(previewPayload.recipients);
-          setRecipientSegmentBreakdown(previewPayload.segmentBreakdown);
-        }
-      } catch (previewError) {
-        setRecipientPreview([]);
-        setRecipientSegmentBreakdown({});
-        setRecipientPreviewErrorMessage(
-          previewError instanceof Error ? previewError.message : "Could not load recipient preview.",
-        );
-      } finally {
-        setIsLoadingRecipientPreview(false);
-      }
-
-      setSaveSuccessMessage("Draft changes saved.");
-    } catch (error) {
-      setSaveErrorMessage(error instanceof Error ? error.message : "Could not update newsletter draft.");
-    } finally {
-      setIsSaving(false);
-    }
+      await recovery.save();
+      setSaveSuccessMessage("All changes saved");
+    } catch (error) { setSaveErrorMessage(error instanceof Error ? error.message : "Save failed - retry"); }
+    finally { setIsSaving(false); }
   }
 
   async function handleQueueCampaign() {
+    const current = recovery.session?.getSnapshot();
+    if (!canQueueCampaign || !current?.record.server || current.dirty || current.saving || current.conflict) {
+      setQueueErrorMessage("Save the latest changes and refresh the matching recipient preview before queueing."); return;
+    }
+    const revision = current.record.revision;
+    const expectedUpdatedDate = current.record.server.updated_date;
     const confirmed = window.confirm(
       "Queue this campaign for the selected audience? This will create pending email records for every matching lead.",
     );
@@ -890,6 +617,30 @@ export default function NewsletterDraftDetailPage() {
     }
 
     try {
+      const assertUnchanged = () => {
+        const latest = recovery.session?.getSnapshot();
+        if (!latest || latest.dirty || latest.saving || latest.conflict || latest.record.revision !== revision || latest.record.server?.updated_date !== expectedUpdatedDate) throw new Error("The campaign changed. Save and review it before queueing.");
+        if (!previewReview || Date.now() - previewReview.loadedAt >= previewMaxAge) throw new Error("Recipient preview expired. Refresh recipients before queueing.");
+      };
+      assertUnchanged();
+      // Client-side preflight only: preserve the deployed queue API contract.
+      // Atomic save/queue exclusion across other clients is a separate backlog item.
+      const headers = { Authorization: `Bearer ${accessToken}` };
+      const draftResponse = await fetch(`/api/admin/newsletter/drafts?id=${encodeURIComponent(draftId)}`, { cache: "no-store", headers });
+      const server = await draftResponse.json() as DraftDetailResponse;
+      if (!draftResponse.ok || !server.success) throw new Error("Could not verify the saved campaign. Reload before queueing.");
+      if (server.draft.status !== "draft" || server.draft.updated_date !== expectedUpdatedDate || server.draft.target_audience?.join(",") !== audience) {
+        recovery.session?.receiveServer(server.draft);
+        throw new Error("The saved campaign changed. Review the latest server copy before queueing.");
+      }
+      const previewResponse = await fetch(`/api/admin/newsletter/recipient-preview?draftId=${encodeURIComponent(draftId)}`, { cache: "no-store", headers });
+      const preview = await previewResponse.json() as RecipientPreviewResponse;
+      if (!previewResponse.ok || !preview.success) throw new Error("Could not verify recipients. Refresh recipients before queueing.");
+      if (preview.targetAudience !== audience || recipientKey(preview.recipients) !== previewReview?.recipients) {
+        setPreviewReview(null);
+        throw new Error("Recipients changed. Refresh recipients and review them before queueing.");
+      }
+      assertUnchanged();
       const response = await fetch("/api/admin/newsletter/queue", {
         method: "POST",
         headers: {
@@ -912,7 +663,6 @@ export default function NewsletterDraftDetailPage() {
       }
 
       setStatus("queued");
-      setUpdatedDate(new Date().toISOString());
       setAnalytics((current) =>
         current
           ? { ...current, pending: payload.queuedCount, total: payload.queuedCount }
@@ -952,6 +702,16 @@ export default function NewsletterDraftDetailPage() {
     }
 
     try {
+      let saved = isLockedCampaign ? recovery.state?.record.server : await recovery.save();
+      if (isLockedCampaign) {
+        const response = await fetch(`/api/admin/newsletter/drafts?id=${encodeURIComponent(draftId)}`, {
+          cache: "no-store", headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const result = await response.json() as DraftDetailResponse;
+        if (!response.ok || !result.success) throw new Error("Could not verify the locked campaign. Retry loading it before testing.");
+        saved = result.draft;
+      }
+      if (!saved) throw new Error("Save this campaign before sending a test.");
       const response = await fetch("/api/admin/newsletter/test-send", {
         method: "POST",
         headers: {
@@ -959,11 +719,8 @@ export default function NewsletterDraftDetailPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          subject,
-          previewText,
-          campaignType,
-          targetAudience: audience,
-          body,
+          draftId: saved.id,
+          expectedUpdatedDate: saved.updated_date,
           testEmail,
         }),
       });
@@ -976,7 +733,7 @@ export default function NewsletterDraftDetailPage() {
 
       setTestSuccessMessage(payload.message || "Test email sent.");
     } catch (error) {
-      setTestErrorMessage(error instanceof Error ? error.message : "Could not send test email.");
+      setTestErrorMessage(error instanceof Error ? `Test not sent: ${error.message} Your content is preserved. Retry saving, then send the test again.` : "Could not send test email.");
     } finally {
       setIsSendingTest(false);
     }
@@ -1048,7 +805,6 @@ export default function NewsletterDraftDetailPage() {
 
       if (payload.campaignCompleted) {
         setStatus("sent");
-        setUpdatedDate(new Date().toISOString());
       }
 
       setSendPendingSuccessMessage(
@@ -1101,7 +857,7 @@ export default function NewsletterDraftDetailPage() {
           </p>
         )}
 
-        {saveSuccessMessage && (
+        {saveSuccessMessage && !recovery.state?.dirty && !recovery.state?.saving && !recovery.state?.conflict && (
           <p className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
             {saveSuccessMessage}
           </p>
@@ -1161,19 +917,22 @@ export default function NewsletterDraftDetailPage() {
           </p>
         )}
 
+        <NewsletterRecovery session={recovery.session} state={recovery.state} onRetry={recovery.save} />
+
         {isLoading ? (
           <p className="mt-8 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-6 text-sm font-semibold text-[#4B5563] shadow-sm">
             Loading newsletter draft...
           </p>
-        ) : !errorMessage ? (
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        ) : (!errorMessage || recovery.state?.record.known) ? (
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="rounded-[1.5rem] border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-              <div className="grid gap-5">
+              <div className="grid min-w-0 grid-cols-1 gap-5">
                 <label className="grid gap-2">
                   <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
                     Campaign subject
                   </span>
                   <input
+                    disabled={isLockedCampaign}
                     value={subject}
                     onChange={(event) => setSubject(event.target.value)}
                     placeholder="Elite Pocket PT early access opens soon"
@@ -1186,6 +945,7 @@ export default function NewsletterDraftDetailPage() {
                     Preview text
                   </span>
                   <input
+                    disabled={isLockedCampaign}
                     value={previewText}
                     onChange={(event) => setPreviewText(event.target.value)}
                     placeholder="A quick launch update from Coach Mike."
@@ -1199,6 +959,7 @@ export default function NewsletterDraftDetailPage() {
                       Campaign type
                     </span>
                     <select
+                      disabled={isLockedCampaign}
                       value={campaignType}
                       onChange={(event) => setCampaignType(event.target.value as CampaignType)}
                       className="h-12 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition focus:border-[#1157D8] focus:bg-white"
@@ -1216,6 +977,7 @@ export default function NewsletterDraftDetailPage() {
                       Audience
                     </span>
                     <select
+                      disabled={isLockedCampaign}
                       value={audience}
                       onChange={(event) => setAudience(event.target.value as Audience)}
                       className="h-12 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition focus:border-[#1157D8] focus:bg-white"
@@ -1239,7 +1001,7 @@ export default function NewsletterDraftDetailPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 rounded-2xl border border-[#E5E7EB] bg-white p-2">
+                  <div onMouseDown={protectToolbar} className="flex flex-wrap gap-2 rounded-2xl border border-[#E5E7EB] bg-white p-2">
                     <button
                       type="button"
                       onClick={() => runEditorCommand("bold")}
@@ -1321,8 +1083,11 @@ export default function NewsletterDraftDetailPage() {
                     </button>
                   </div>
 
+                  {editorMessage && <p role="status" className="text-sm text-amber-800">{editorMessage}</p>}
                   <div
                     ref={editorRef}
+                    onPaste={onPaste}
+                    onDrop={onDrop}
                     contentEditable={!isLockedCampaign}
                     suppressContentEditableWarning
                     onInput={syncEditorBody}
@@ -1468,11 +1233,11 @@ export default function NewsletterDraftDetailPage() {
                   />
                 </label>
 
-                <div className="flex flex-col gap-3 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:justify-end">
+                <div className="flex flex-col gap-3 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
                   <button
                     type="button"
                     onClick={handleSaveChanges}
-                    disabled={isSaving || isLockedCampaign}
+                    disabled={isSaving || isLockedCampaign || recovery.state?.saving || recovery.state?.conflict}
                     className="h-11 rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSaving ? "Saving..." : isLockedCampaign ? "Changes locked" : "Save changes"}
@@ -1480,11 +1245,12 @@ export default function NewsletterDraftDetailPage() {
                   <button
                     type="button"
                     onClick={handleSendTest}
-                    disabled={isSendingTest}
+                    disabled={isSendingTest || isQueueing}
                     className="h-11 rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSendingTest ? "Sending..." : "Send test"}
                   </button>
+                  <button type="button" onClick={() => setPreviewAttempt(v => v + 1)} disabled={isLoadingRecipientPreview || isQueueing} className="h-11 rounded-xl border border-[#E5E7EB] px-5 text-sm font-bold">Refresh recipients</button>
                   <button
                     type="button"
                     onClick={handleQueueCampaign}

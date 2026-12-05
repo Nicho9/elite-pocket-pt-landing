@@ -1,0 +1,899 @@
+{
+  "webinar": {
+    "id": "1851f179-c391-4f11-9eff-cc5069729656",
+    "title": "The Post-Workout Nutrition Blueprint",
+    "slug": "post-workout-nutrition",
+    "short_description": "Discover what to eat after training to optimise recovery, muscle growth and performance.",
+    "full_description": "A free 30-minute interactive masterclass with Coach Mike, M.Sc Sports Nutrition. Learn the science of post-workout nutrition, understand protein, carbohydrates and fats, calculate your personalised recovery targets, and discover the Elite Pocket PT training and nutrition system.",
+    "thumbnail_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-nutrition-webinar-cover.png",
+    "webinar_video_url": null,
+    "scheduled_release_at": "2026-11-23T07:27:59.617256+00:00",
+    "duration_minutes": 30,
+    "is_published": true,
+    "created_at": "2026-11-23T07:27:59.617256+00:00",
+    "updated_at": "2026-11-23T07:27:59.617256+00:00",
+    "access_tier": "free"
+  },
+  "sections": [
+    {
+      "id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "You Were Lied To… Breakfast Is NOT the Most Important Meal of the Day",
+      "description": "Challenge conventional nutrition messaging and introduce the importance of post-workout nutrition.",
+      "sort_order": 1,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "The Basics — What Your Body Needs After Training",
+      "description": "Understand muscle repair, glycogen replenishment, hydration and recovery.",
+      "sort_order": 2,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "Protein — How Much Do You Actually Need?",
+      "description": "Explore protein requirements, quality, timing and muscle protein synthesis.",
+      "sort_order": 3,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "Carbohydrates — Refuelling for Recovery and Performance",
+      "description": "Understand glycogen replenishment and carbohydrate requirements after training.",
+      "sort_order": 4,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "Fats — Why You Do Not Need to Prioritise Them Around Workouts",
+      "description": "Understand the role of dietary fat and why immediate post-workout fat intake is not a recovery priority.",
+      "sort_order": 5,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "00805478-28a2-4fc3-9e97-08fbe62cdf10",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "Your Free Post-Workout Nutrition Calculator",
+      "description": "Calculate personalised post-workout protein and carbohydrate targets.",
+      "sort_order": 6,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    },
+    {
+      "id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "webinar_id": "1851f179-c391-4f11-9eff-cc5069729656",
+      "title": "The Elite Pocket PT App",
+      "description": "Discover the complete training and nutrition system for $29 per month.",
+      "sort_order": 7,
+      "created_at": "2026-11-23T07:27:59.617256+00:00",
+      "updated_at": "2026-11-23T07:27:59.617256+00:00"
+    }
+  ],
+  "contentBlocks": [
+    {
+      "id": "0009f52b-84eb-4249-bda7-59a3c3bd88e3",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "image",
+      "title": "Carbohydrates — Refuelling for Recovery and Performance",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-4-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "7aa98e0f-bcb0-43a3-9379-fa92cbadb32b",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "image",
+      "title": "You Were Lied To…",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-1-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "92b52e5a-d964-4eac-bbd8-4169078b021e",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "text",
+      "title": "You Were Lied To… But What Does the Science Say?",
+      "body": "\nImagine two people.\n\nPerson A wakes up at 7 a.m., eats a carefully planned breakfast, then trains hard in the evening.\n\nPerson B skips breakfast, trains in the morning, and eats a balanced meal afterwards.\n\nWhich person will recover better?\n\nYou might expect an obvious answer.\n\nBut here's the problem: we don't know enough about either person's overall diet, training demands or recovery needs.\n\nFor decades, breakfast has been promoted as the most important meal of the day.\n\nBut nutrition doesn't work according to slogans.\n\nFor someone who trains, I want you to think differently.\n\nInstead of asking, \"What's the most important meal?\"\n\nAsk, \"What does my body need after the work I've just asked it to do?\"\n\nThat question changes everything.\n\nExercise creates a physiological stimulus. Nutrition helps provide the resources required to recover from that stimulus.\n\nThis is why I place particular emphasis on post-workout nutrition in my coaching.\n\nNot because breakfast is bad.\n\nNot because eating immediately after training guarantees muscle growth.\n\nBut because recovery deserves the same attention as training itself.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "2d221ab0-8e45-4ffc-9a81-9837b96c25ed",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "infographic",
+      "title": "What Happens Inside Your Body During Exercise?",
+      "body": "\nThink of training as sending your body a message:\n\n\"Become better equipped to handle this challenge next time.\"\n\nDifferent forms of exercise create different physiological demands.\n\nRESISTANCE TRAINING\n\nLifting weights stimulates muscle protein remodelling.\n\nMuscle protein synthesis (MPS) is the process of building new muscle proteins.\n\nMuscle protein breakdown (MPB) is the process of breaking down existing proteins.\n\nBoth occur naturally throughout the day.\n\nTraining stimulates the processes involved in muscle adaptation, while dietary protein supplies amino acids that support muscle protein synthesis.\n\nImportantly, muscle growth depends on the balance of these processes over time, not on one meal.\n\nGLYCOGEN UTILISATION\n\nGlycogen is carbohydrate stored primarily in skeletal muscle and the liver.\n\nDuring exercise, working muscles can use glycogen to help supply energy.\n\nHow much glycogen you use depends on the intensity, duration and type of exercise.\n\nA short resistance-training session does not create the same glycogen demand as a prolonged endurance session.\n\nFLUID AND ELECTROLYTE LOSSES\n\nSweating helps regulate body temperature.\n\nIt also causes fluid losses and the loss of electrolytes, particularly sodium.\n\nThe amount lost varies substantially between individuals and environments.\n\nThe important principle is that different training sessions create different recovery demands.\n\nYour post-workout nutrition should reflect those demands.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-1-training-response-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "9b4fb992-5da2-4901-9d7d-1123a79a8e41",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "image",
+      "title": "The Basics of Post-Workout Nutrition",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-2-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "f798941a-ca88-4e9c-b3c3-398f368d45df",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "video",
+      "title": "Coach Mike — Video Coming Soon",
+      "body": "Reserved for a 20–30-second explanation of the three pillars of recovery. Filming will be completed after the webinar is built.",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "8b051936-4e1c-4738-89d3-e4e9f0254977",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "text",
+      "title": "Recovery Is Not One-Size-Fits-All",
+      "body": "\nImagine finishing a tough workout.\n\nYour friend immediately reaches for a protein shake. Someone else eats a banana. Another person drinks an electrolyte supplement.\n\nWho has the right idea?\n\nPotentially all three. But none of those choices tells us whether their complete recovery strategy is appropriate.\n\nThe first thing to understand is that exercise creates different demands depending on what you do.\n\nA 45-minute strength session, a 90-minute endurance workout and two demanding training sessions in one day do not necessarily require identical recovery strategies.\n\nIn sports nutrition, we can simplify the immediate priorities into three memorable words:\n\nREPAIR. REFUEL. REHYDRATE.\n\nREPAIR means supplying the amino acids needed for muscle protein remodelling.\n\nREFUEL means replacing carbohydrate stores when training demands make this necessary.\n\nREHYDRATE means replacing meaningful fluid and electrolyte losses.\n\nThese are useful categories, not three compulsory products everyone must consume after every workout.\n\nThe most effective recovery strategy starts with understanding what your training actually demanded.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "332888a1-4db4-4a39-99d2-9e05bc09e002",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "video",
+      "title": "Coach Mike — Why Your Next Workout Changes Your Recovery Nutrition",
+      "body": "\nCOACH MIKE VIDEO — TO BE FILMED\n\nSuggested duration: 45–60 seconds.\n\nTeaching objective:\n\nExplain that carbohydrate recovery requirements are not identical after every workout.\n\nSuggested script:\n\n\"Imagine two people finishing the same demanding training session.\n\nOne isn't training again until Thursday.\n\nThe other has another hard session in three hours.\n\nShould they follow exactly the same post-workout nutrition strategy?\n\nNo.\n\nBoth need to consider their carbohydrate requirements, but the second person has much less time to restore the glycogen used during exercise.\n\nThat's why good sports nutrition isn't about following the same numbers after every workout.\n\nIt's about understanding what you've just done, how much recovery time you have, and what you're preparing your body to do next.\n\nLet's look at the science.\"\n\nFilming note:\n\nCoach Mike speaks directly to camera in a premium training environment.\n\nNo artificial presenter, no generated voice and no fabricated app interface.\n\nReplace the video placeholder with the real uploaded video after filming.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "c8d2b1dd-9b26-4d04-99ba-f7eb5ce61eb1",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "video",
+      "title": "Coach Mike — Video Coming Soon",
+      "body": "Reserved for a 20–30-second introduction from Coach Mike. Video to be added after filming.",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T07:54:34.753339+00:00"
+    },
+    {
+      "id": "f2e2dedf-bc05-4667-b09d-c4f1479368ba",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "text",
+      "title": "The Recovery Equation: Repair, Refuel, Rehydrate",
+      "body": "\nLet's make recovery simple.\n\nThree words:\n\nREPAIR. REFUEL. REHYDRATE.\n\n1. REPAIR — PROTEIN\n\nDietary protein supplies essential amino acids.\n\nThese amino acids support muscle protein synthesis and the remodelling of muscle tissue following training.\n\nResistance exercise increases the muscle's sensitivity to protein feeding, and that response can persist well beyond the immediate post-workout period.\n\nThis is why protein intake after training is useful, but total daily protein intake and its distribution also matter.\n\n2. REFUEL — CARBOHYDRATES\n\nCarbohydrates help replenish muscle glycogen.\n\nThis becomes particularly important when glycogen stores have been substantially reduced or another demanding session is approaching.\n\nImagine two athletes.\n\nOne finishes a workout and will not train again for two days.\n\nThe other finishes a demanding session and must train again that afternoon.\n\nTheir urgency for carbohydrate replenishment is not identical.\n\n3. REHYDRATE — FLUIDS AND ELECTROLYTES\n\nReplacing fluid losses supports recovery and normal physiological function.\n\nSodium replacement can be particularly relevant after prolonged exercise with substantial sweating.\n\nThe objective is not to drink an arbitrary quantity of water after every session.\n\nIt is to replace meaningful losses according to individual circumstances.\n\nTHE IMPORTANT DISTINCTION\n\nPost-workout nutrition is not a magic switch.\n\nIt is one part of a larger recovery process that includes adequate daily nutrition, sleep and appropriately managed training.\n\nAnd that is precisely why we need to understand it rather than simply follow marketing claims.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "1b2a1b77-4281-4df0-b760-5d73e1204e11",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "infographic",
+      "title": "From Training to Adaptation",
+      "body": "\nTRAIN → REFUEL → RECOVER → ADAPT\n\nTRAIN:\nExercise provides a stimulus that challenges the body's current capabilities.\n\nREFUEL:\nNutrition supplies amino acids, carbohydrate, fluids and other nutrients that help meet recovery requirements.\n\nRECOVER:\nPhysiological processes restore function, replenish fuel stores and remodel tissues.\n\nADAPT:\nRepeated training combined with adequate recovery supports improvements in physical capacity over time.\n\nThese stages overlap rather than occurring as four completely separate events.\n\nOne meal does not create adaptation by itself.\n\nThe repeated combination of effective training, adequate nutrition and recovery is what produces long-term results.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-1-recovery-adaptation-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "a99f4afd-d7a6-4c3f-ad72-d6c906539b80",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "dropdown",
+      "title": "Myth vs Science — What Actually Matters?",
+      "body": "\nMYTH 1: \"Breakfast is automatically the most important meal.\"\n\nSCIENCE:\nNo individual meal is universally the most important. Nutritional priorities depend on the individual, their goals and training demands.\n\nMYTH 2: \"You must drink a protein shake within 30 minutes of training.\"\n\nSCIENCE:\nThere is no universal 30-minute deadline. Protein intake around training can support adaptation, but the timing requirement depends partly on previous meals and overall protein intake.\n\nMYTH 3: \"Every workout completely empties your glycogen stores.\"\n\nSCIENCE:\nGlycogen utilisation varies with exercise type, duration and intensity. Rapid replenishment is particularly relevant when recovery time between demanding sessions is limited.\n\nMYTH 4: \"The more water you drink after exercise, the better.\"\n\nSCIENCE:\nHydration should reflect actual fluid losses and individual requirements. Excessive water consumption can also be harmful.\n\nTHE COACHING TAKEAWAY:\n\nStop following arbitrary nutrition rules.\n\nStart matching nutrition to the demands of your training.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "408f3b72-2394-431d-a578-f24079c95302",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "image",
+      "title": "Protein — How Much Do You Actually Need After Training?",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-3-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "6cfd1616-d24f-4e1a-9627-a357935a50b6",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "video",
+      "title": "Coach Mike — Video Coming Soon",
+      "body": "Reserved for a 20–30-second Coach Mike explanation of post-workout protein requirements and timing.",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "b1f56d07-4082-455d-8e90-82596e0bbf01",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "text",
+      "title": "You Have Finished Training. Now What?",
+      "body": "\nImagine completing a demanding resistance-training session.\n\nYou have challenged your muscles, stimulated the processes involved in adaptation, and created an opportunity to support recovery through nutrition.\n\nBut what should you actually eat?\n\nIs a protein shake essential?\n\nIs 20 grams enough?\n\nWould 40 grams be better?\n\nAnd does it matter whether you eat immediately or several hours later?\n\nThese are important questions because protein is not simply another source of calories.\n\nDietary protein supplies amino acids that the body uses to synthesise and remodel proteins throughout its tissues.\n\nFor someone undertaking resistance training, providing sufficient essential amino acids is particularly relevant to the muscle protein synthetic response.\n\nTHE TWO PRIORITIES\n\nFirst, consistently meet your total daily protein requirements.\n\nSecond, deliberately plan protein intake around your training.\n\nThese priorities work together.\n\nAdequate daily intake establishes the nutritional foundation. Purposeful timing helps ensure amino acids are available during the period of increased muscle responsiveness associated with exercise.\n\nHowever, the effectiveness of this strategy also depends on protein quality, serving size, previous meals and individual circumstances.\n\nIn this section, we will examine the physiology and translate it into a practical post-workout protein strategy.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "1aaf3c47-0075-438c-beea-5cf69a638575",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "infographic",
+      "title": "How Protein Supports Muscle Recovery",
+      "body": "\nMUSCLE PROTEIN SYNTHESIS — MPS\n\nMuscle protein synthesis is the process through which the body produces new muscle proteins.\n\nMUSCLE PROTEIN BREAKDOWN — MPB\n\nMuscle protein breakdown is the process through which existing muscle proteins are degraded.\n\nBoth processes occur naturally and continuously.\n\nMuscle protein breakdown is not inherently harmful. It is part of normal tissue turnover and remodelling.\n\nResistance exercise stimulates muscle protein turnover and increases the muscle's responsiveness to amino acid availability.\n\nWhen we consume dietary protein, digestion releases amino acids that can be absorbed and used by the body.\n\nNine amino acids are considered essential because humans cannot synthesise them in sufficient quantities and must obtain them through the diet.\n\nLeucine is particularly relevant because it participates in nutrient-sensitive signalling associated with muscle protein synthesis, including the mTORC1 pathway.\n\nHowever, leucine alone does not provide every amino acid required to construct new muscle proteins.\n\nA sufficient supply of essential amino acids remains necessary.\n\nIMPORTANT DISTINCTION\n\nAn acute increase in muscle protein synthesis is not identical to a measurable increase in muscle size.\n\nLong-term hypertrophy develops through repeated training and recovery cycles.\n\nThe practical objective is therefore to combine effective resistance training with adequate, high-quality protein intake over time.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-3-muscle-protein-synthesis-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "247cf2ec-6c52-49d1-b8b7-a9164305f08c",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "content_type": "text",
+      "title": "Section 1 — What You Need to Remember",
+      "body": "\nTHE THREE THINGS TO REMEMBER\n\n1. Training creates the stimulus. Nutrition helps support recovery and adaptation.\n\n2. Protein, carbohydrates and fluids serve different recovery functions.\n\n3. Your recovery requirements depend on what you did, what you ate beforehand and when you will train again.\n\nYOUR FIRST PRACTICAL ACTION\n\nAfter your next workout, ask yourself:\n\n\"Have I provided my body with the nutrients it needs to recover from this session?\"\n\nThat question is more useful than blindly following the idea that one particular meal is always the most important.\n\nCOMING NEXT:\n\nSection 2 — The Basics: What Your Body Needs After Training.\n\nKEY SCIENTIFIC REFERENCES\n\nThomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016.\n\nJäger R et al. International Society of Sports Nutrition Position Stand: Protein and Exercise. Journal of the International Society of Sports Nutrition. 2017.\n\nKerksick CM et al. International Society of Sports Nutrition Position Stand: Nutrient Timing. Journal of the International Society of Sports Nutrition. 2017.\n\nBurke LM et al. Carbohydrates for Training and Competition. Journal of Sports Sciences. 2011.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 8,
+      "created_at": "2026-11-23T07:49:31.978758+00:00"
+    },
+    {
+      "id": "c94f826d-5099-4303-8a7b-d4aea767deed",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "infographic",
+      "title": "The Three Pillars of Post-Workout Recovery",
+      "body": "\nREPAIR — PROTEIN\n\nMuscle tissue is constantly undergoing protein synthesis and breakdown.\n\nResistance exercise stimulates muscle protein remodelling and increases the muscle's responsiveness to amino acids.\n\nDietary protein provides essential amino acids, including leucine, which helps stimulate the signalling processes involved in muscle protein synthesis.\n\nHowever, stimulating muscle protein synthesis after one meal is not the same as guaranteeing long-term muscle growth.\n\nTraining consistency, adequate total daily protein, energy availability and recovery all matter.\n\nREFUEL — CARBOHYDRATES\n\nMuscle glycogen is stored carbohydrate that contributes to energy production during exercise.\n\nThe amount used depends on exercise intensity, duration, training status and the muscles involved.\n\nCarbohydrate consumption supports glycogen resynthesis after exercise.\n\nWhen another demanding session is approaching within a few hours, prompt carbohydrate intake becomes especially relevant.\n\nWhen recovery time is longer, adequate total carbohydrate intake across subsequent meals may be sufficient.\n\nREHYDRATE — FLUIDS AND ELECTROLYTES\n\nSweating helps regulate body temperature, but it also produces water and electrolyte losses.\n\nSodium is the principal electrolyte lost through sweat.\n\nFluid and sodium replacement needs depend on sweat rate, exercise duration, environmental conditions and individual physiology.\n\nNot everyone needs a commercial electrolyte drink.\n\nFor many recreational workouts, ordinary fluids and normal meals provide an appropriate starting point.\n\nTHE KEY PRINCIPLE\n\nRecovery nutrition should match the demands of the session rather than follow a fixed rule applied to everyone.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-2-three-pillars-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "45d3a792-5036-4c06-97a2-89fa619f06d8",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "text",
+      "title": "Three Questions That Determine Your Recovery Priorities",
+      "body": "\nBefore deciding what to eat after training, ask yourself three questions.\n\nQUESTION 1 — WHAT DID I JUST DO?\n\nExercise type, intensity and duration influence muscle protein turnover, glycogen utilisation and fluid losses.\n\nA heavy strength session and a prolonged endurance session can create different nutritional priorities.\n\nQUESTION 2 — WHEN AM I TRAINING AGAIN?\n\nRecovery time changes the urgency of refuelling.\n\nIf your next demanding session is four hours away, rapid glycogen replenishment may be important.\n\nIf you have 48 hours before your next session, there is generally more flexibility in how you distribute carbohydrate intake.\n\nQUESTION 3 — WHAT HAVE I ALREADY EATEN?\n\nYour previous meals matter.\n\nSomeone who consumed a substantial protein-containing meal shortly before training is not in the same nutritional situation as someone who has trained after a prolonged period without eating.\n\nThis is one reason the popular idea of a rigid 30-minute anabolic window is misleading.\n\nExercise increases muscle sensitivity to protein feeding for an extended period, and the practical importance of immediate feeding depends partly on previous intake.\n\nCOACHING EXAMPLE\n\nTwo people complete the same resistance workout.\n\nOne ate a balanced meal containing protein and carbohydrates an hour before training.\n\nThe other has not eaten since the previous evening.\n\nBoth benefit from meeting their daily nutritional requirements, but their immediate post-workout priorities may differ.\n\nThe lesson is simple: context matters more than arbitrary rules.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "ede630de-e4e7-46a5-8628-43b47b611327",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "infographic",
+      "title": "Why Recovery Nutrition Is Different for Everyone",
+      "body": "\nATHLETE A — STRENGTH TRAINING\n\nA 45-minute resistance workout with 48 hours before the next session.\n\nProtein intake supports muscle protein remodelling.\n\nCarbohydrate requirements depend on overall training demands and daily nutritional intake.\n\nThere is generally less urgency for rapid glycogen replenishment when sufficient recovery time is available.\n\nATHLETE B — HIGH-VOLUME ENDURANCE\n\nA demanding 90-minute endurance session followed by another training session four hours later.\n\nThe shorter recovery period increases the potential importance of prompt carbohydrate intake, particularly if the first session substantially reduced muscle glycogen.\n\nFluid and sodium replacement may also require greater attention if sweating was substantial.\n\nIMPORTANT:\n\nThese are illustrative scenarios, not universal prescriptions.\n\nIndividual body size, previous nutrition, exercise intensity, sweat losses and subsequent training demands influence the appropriate strategy.\n\nThe purpose of individualisation is to meet actual physiological requirements rather than automatically consuming the same recovery meal after every workout.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-2-individual-recovery-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "2343fe06-3a33-4e6d-a0c7-ecd8891e420f",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "dropdown",
+      "title": "Practical Recovery Decisions — What Would You Do?",
+      "body": "\nSCENARIO 1 — THE EVERYDAY GYM USER\n\nYou complete a 50-minute resistance workout and will not train again until the following evening.\n\nA normal balanced meal containing a quality protein source, appropriate carbohydrates and fluids can support recovery.\n\nYou do not automatically require a specialised recovery supplement.\n\nSCENARIO 2 — THE DOUBLE-SESSION ATHLETE\n\nYou complete demanding morning training and have another hard session four hours later.\n\nPrompt carbohydrate intake may help accelerate glycogen replenishment.\n\nProtein and appropriate fluid replacement should also be considered.\n\nThe limited recovery window makes planning more important.\n\nSCENARIO 3 — THE HOT-WEATHER RUNNER\n\nYou finish a prolonged run in hot conditions with substantial sweating.\n\nRehydration becomes a priority.\n\nFluid and sodium replacement should reflect losses rather than an arbitrary universal drinking target.\n\nSCENARIO 4 — THE PERSON WHO TRAINED FASTED\n\nYou complete a morning workout after an overnight fast.\n\nA post-workout meal containing protein and appropriate carbohydrate can be a practical way to begin meeting recovery requirements.\n\nHowever, the exact quantities still depend on body size, training demands and daily nutritional goals.\n\nTHE TAKEAWAY\n\nDo not ask, \"What does everyone eat after training?\"\n\nAsk, \"What does this particular session require from me?\"\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "2b8d6e75-eaec-4a69-9701-ac40192ec03b",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "content_type": "text",
+      "title": "Section 2 — Your Recovery Checklist",
+      "body": "\nAfter training, remember three words:\n\nREPAIR — REFUEL — REHYDRATE.\n\nThen ask:\n\n1. What type of training did I complete?\n\n2. How long until my next demanding session?\n\n3. What have I already eaten and drunk?\n\nProtein, carbohydrates and fluids all contribute to recovery, but their immediate priorities depend on individual circumstances.\n\nYou do not need to buy three separate recovery products.\n\nYou need a nutritional strategy that matches your training.\n\nIn Section 3, we will explore protein in greater detail, including how much to consume after training and what determines a useful serving.\n\nKEY SCIENTIFIC REFERENCES\n\nThomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016.\n\nJäger R et al. International Society of Sports Nutrition Position Stand: Protein and Exercise. Journal of the International Society of Sports Nutrition. 2017.\n\nKerksick CM et al. International Society of Sports Nutrition Position Stand: Nutrient Timing. Journal of the International Society of Sports Nutrition. 2017.\n\nSawka MN et al. Exercise and Fluid Replacement. Medicine & Science in Sports & Exercise. 2007.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 8,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "154f1a98-2cb5-4bdf-9b60-99fafb818ce7",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "text",
+      "title": "How Much Protein Should You Eat After Training?",
+      "body": "\nA useful practical starting point for many healthy exercising adults is approximately:\n\n0.25–0.40 GRAMS OF PROTEIN PER KILOGRAM OF BODY MASS.\n\nThis is a per-feeding reference range, particularly relevant to resistance-training recovery.\n\nIt is not a universal optimum, a minimum requirement for everyone, or a maximum amount the body can use.\n\nLET'S MAKE IT PRACTICAL.\n\nIf you weigh 60 kg:\n\n60 × 0.25 = 15 g\n60 × 0.40 = 24 g\n\nPractical starting range: 15–24 g.\n\nIf you weigh 80 kg:\n\n80 × 0.25 = 20 g\n80 × 0.40 = 32 g\n\nPractical starting range: 20–32 g.\n\nIf you weigh 100 kg:\n\n100 × 0.25 = 25 g\n100 × 0.40 = 40 g\n\nPractical starting range: 25–40 g.\n\nWHY A RANGE?\n\nBecause protein requirements and the response to feeding vary.\n\nAge, body size, training demands, energy availability, protein quality and the amount of muscle exercised can influence the response.\n\nResearch examining whole-body resistance training and larger protein servings also demonstrates why we should not treat 20 or 40 grams as an absolute physiological ceiling.\n\nA recent study examining a large 100-gram protein feeding after exercise demonstrated a prolonged anabolic response compared with a smaller feeding.\n\nThat does not establish 100 grams as the optimal post-workout serving for everyone.\n\nIt does demonstrate that the body does not simply discard protein above a fixed 20-gram threshold.\n\nTHE COACHING APPLICATION\n\nUse body mass to establish a sensible starting range.\n\nThen consider the individual, their training, previous nutrition and overall dietary strategy.\n\nThe calculator later in this webinar will help you apply this principle.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "ccb31cec-e302-4f1c-b3f2-4822ab4352de",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "infographic",
+      "title": "Post-Workout Protein Requirements by Body Mass",
+      "body": "\nPRACTICAL STARTING RANGE:\n\nApproximately 0.25–0.40 g/kg of body mass per serving.\n\n60 kg: 15–24 g\n80 kg: 20–32 g\n100 kg: 25–40 g\n\nThese examples illustrate how protein quantities can scale with body mass.\n\nPROTEIN QUALITY\n\nProtein sources differ in essential amino acid composition and digestibility.\n\nHigh-quality protein sources generally provide sufficient essential amino acids in useful proportions.\n\nBoth animal-derived and appropriately planned plant-based protein strategies can support muscle adaptation.\n\nTOTAL DAILY PROTEIN\n\nDaily intake remains the foundation of an effective protein strategy.\n\nFor many healthy resistance-trained individuals, approximately 1.4–2.0 g/kg/day is a commonly cited evidence-informed range, although individual requirements can vary.\n\nThis is a DAILY reference, not the amount to consume immediately after exercise.\n\nPOST-WORKOUT TIMING\n\nPlan a protein-containing feeding around exercise, taking into account when protein was last consumed.\n\nThe infographic provides a starting framework rather than an individual clinical prescription.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-3-protein-requirements-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "1fd8e887-7453-4056-87b4-723acdcbc753",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "text",
+      "title": "Protein Timing — Why Your Post-Workout Meal Matters",
+      "body": "\nProtein timing is an important component of applied sports nutrition.\n\nResistance exercise increases the muscle's sensitivity to amino acid availability.\n\nThis creates a useful opportunity to support muscle protein synthesis through protein feeding.\n\nBut the response is not controlled by a universal 30-minute countdown.\n\nMuscle remains responsive to protein feeding beyond the immediate post-exercise period.\n\nThe practical importance of timing depends partly on what you ate before training.\n\nEXAMPLE A — YOU ATE BEFORE TRAINING\n\nYou consumed a substantial protein-containing meal shortly before your workout.\n\nDigestion and amino acid absorption may continue during and after the session.\n\nA post-workout protein meal is still useful, but an immediate feeding is not automatically necessary.\n\nEXAMPLE B — YOU TRAINED AFTER A LONG FAST\n\nYou trained in the morning after an overnight fast and have not consumed protein for several hours.\n\nConsuming protein soon after training becomes a sensible practical priority.\n\nYou can provide essential amino acids during a period when the muscles are responsive to feeding.\n\nEXAMPLE C — YOU HAVE ANOTHER SESSION LATER\n\nYou finish demanding training and have another session approaching.\n\nPlanning recovery nutrition becomes more important.\n\nProtein supports muscle remodelling, while carbohydrate and fluid requirements must also be considered according to the session demands.\n\nTHE IMPORTANT MESSAGE\n\nTotal daily protein intake is the foundation.\n\nBut that does not make timing irrelevant.\n\nPurposeful post-workout protein feeding is a valuable strategy, particularly when previous intake has been limited or poorly timed.\n\nThe objective is to optimise your recovery strategy without creating unnecessary anxiety about an arbitrary deadline.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "fe57bf3e-c256-49d4-b3b0-79da9f8a6128",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "infographic",
+      "title": "Protein Timing — Maximising Post-Workout Recovery",
+      "body": "\nPRIORITY 1 — TOTAL DAILY PROTEIN\n\nConsistently consume sufficient protein to support your training and recovery requirements.\n\nPRIORITY 2 — PURPOSEFUL TIMING\n\nPlan protein-containing meals around exercise to support amino acid availability.\n\nPREVIOUS MEALS MATTER\n\nThe timing and protein content of your previous meal influence how urgently another feeding may be useful.\n\nPROTEIN QUALITY MATTERS\n\nAdequate essential amino acid availability supports the muscle protein synthetic response.\n\nTHERE IS NO UNIVERSAL 30-MINUTE DEADLINE.\n\nHowever, the absence of a rigid deadline does not mean that timing is unimportant.\n\nPRACTICAL TAKEAWAY:\n\nMeet your daily protein requirements and deliberately include an appropriate protein source after training.\n\nAdjust the urgency according to your previous intake and individual circumstances.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-3-protein-timing-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 8,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "e8c91ea2-bb9e-47c8-9b63-089b61d7230a",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "dropdown",
+      "title": "Protein Myths — What Does the Evidence Actually Say?",
+      "body": "\nMYTH 1 — \"THE BODY CAN ONLY ABSORB 20 GRAMS OF PROTEIN.\"\n\nSCIENCE:\n\nProtein absorption and the muscle protein synthetic response are different concepts.\n\nThe body can digest and absorb protein quantities greater than 20 grams.\n\nThe amount contributing to muscle protein synthesis at a particular time depends on several factors, and absorbed amino acids can also serve other physiological functions.\n\nMYTH 2 — \"ANY PROTEIN ABOVE 40 GRAMS IS WASTED.\"\n\nSCIENCE:\n\nThere is no universal 40-gram absorption ceiling.\n\nResearch has demonstrated anabolic responses to larger protein servings under certain conditions.\n\nThis does not mean that larger servings are always necessary or superior for every individual.\n\nMYTH 3 — \"PROTEIN TIMING DOES NOT MATTER.\"\n\nSCIENCE:\n\nProtein timing can influence amino acid availability around exercise.\n\nIts practical importance depends on total daily protein intake, previous feeding, training demands and the timing of subsequent meals.\n\nMYTH 4 — \"YOU MUST DRINK A SHAKE IMMEDIATELY.\"\n\nSCIENCE:\n\nProtein shakes are convenient, not compulsory.\n\nA normal meal containing an appropriate quantity of high-quality protein can provide the necessary amino acids.\n\nMYTH 5 — \"MORE PROTEIN ALWAYS MEANS MORE MUSCLE.\"\n\nSCIENCE:\n\nProtein supports adaptation, but increasing intake indefinitely does not guarantee additional hypertrophy.\n\nTraining stimulus, energy availability, recovery and individual physiology also influence outcomes.\n\nTHE COACHING TAKEAWAY\n\nDon't chase arbitrary numbers or rigid rules.\n\nUnderstand your requirements, consume sufficient protein consistently, and use timing strategically.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 9,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "fbfe7d45-5551-4ce3-b8f2-5dc220c40d45",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "content_type": "text",
+      "title": "Section 3 — Your Post-Workout Protein Strategy",
+      "body": "\nFOUR THINGS TO REMEMBER\n\n1. Total daily protein intake provides the foundation for muscle recovery and adaptation.\n\n2. Purposeful post-workout protein timing is a valuable applied sports nutrition strategy.\n\n3. Approximately 0.25–0.40 g/kg per serving provides a practical starting reference for many healthy exercising adults, not a universal ceiling.\n\n4. Protein quality, previous meals and individual circumstances influence the appropriate strategy.\n\nYOUR PRACTICAL ACTION\n\nAfter your next training session, identify a suitable protein source and estimate a serving based on your body mass.\n\nConsider when you last consumed protein.\n\nYou do not need an expensive supplement or a stopwatch.\n\nYou need a consistent, evidence-informed strategy.\n\nCOMING NEXT\n\nSection 4 — Carbohydrates: Refuelling for Recovery and Performance.\n\nKEY SCIENTIFIC REFERENCES\n\nJäger R et al. International Society of Sports Nutrition Position Stand: Protein and Exercise. Journal of the International Society of Sports Nutrition. 2017.\n\nKerksick CM et al. International Society of Sports Nutrition Position Stand: Nutrient Timing. Journal of the International Society of Sports Nutrition. 2017.\n\nMorton RW et al. A Systematic Review, Meta-analysis and Meta-regression of the Effect of Protein Supplementation on Resistance Training-Induced Gains in Muscle Mass and Strength in Healthy Adults. British Journal of Sports Medicine. 2018.\n\nMacnaughton LS et al. The Response of Muscle Protein Synthesis Following Whole-Body Resistance Exercise Is Greater Following 40 g Than 20 g of Ingested Whey Protein. Physiological Reports. 2016.\n\nTrommelen J et al. The Anabolic Response to Protein Ingestion During Recovery from Exercise Has No Upper Limit in Magnitude and Duration In Vivo in Humans. Cell Reports Medicine. 2023.\n\nThomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 10,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "26f7616d-2f60-44fc-aacc-6724d863b8e3",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "text",
+      "title": "Carbohydrates — Recovery Depends on What Comes Next",
+      "body": "\nCarbohydrates are often discussed in terms of energy before training.\n\nBut what happens after exercise?\n\nDuring many forms of exercise, particularly prolonged or high-intensity activity, skeletal muscle uses stored carbohydrate to support ATP production.\n\nThat stored carbohydrate is called glycogen.\n\nWhen exercise reduces muscle glycogen availability, replenishing those stores can become an important part of recovery.\n\nHowever, there is an important distinction:\n\nNOT EVERY WORKOUT CREATES THE SAME CARBOHYDRATE RECOVERY REQUIREMENT.\n\nA short, low-volume resistance-training session does not necessarily create the same glycogen demand as a demanding endurance session, repeated high-intensity intervals or a long competition.\n\nLikewise, an athlete with two demanding sessions on the same day may need a different refuelling strategy from someone who will not train again for another 48 hours.\n\nThe practical question is therefore not simply:\n\n\"How many carbohydrates should I eat after training?\"\n\nIt is:\n\n\"How much carbohydrate did this session require, and how quickly do I need to recover?\"\n\nIn this section, we will explore how carbohydrate metabolism works, why glycogen availability matters and how to match post-workout carbohydrate intake to real training demands.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "b2393939-7206-47fd-b357-f71ef7e181ff",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "infographic",
+      "title": "How Carbohydrates Refuel Your Muscles",
+      "body": "\nFROM DIETARY CARBOHYDRATE TO MUSCLE GLYCOGEN\n\n1. DIGESTION AND ABSORPTION\n\nDigestible dietary carbohydrates are broken down into absorbable sugars.\n\nGlucose can enter the circulation and become available for energy production or storage.\n\nDifferent carbohydrate sources undergo different digestive and metabolic pathways.\n\n2. GLUCOSE TRANSPORT\n\nSkeletal muscle takes up glucose through glucose transporters, including GLUT4.\n\nInsulin stimulates glucose uptake, while muscle contraction can also promote GLUT4 translocation through insulin-independent signalling pathways.\n\nThis is one reason exercise influences glucose handling.\n\n3. GLYCOGEN SYNTHESIS\n\nWithin muscle cells, glucose can be incorporated into glycogen.\n\nGlycogen is a branched polymer of glucose stored in association with intracellular structures.\n\nMuscle glycogen provides a locally available carbohydrate reserve that supports energy production during exercise.\n\n4. GLYCOGEN UTILISATION\n\nMuscle glycogen is broken down during exercise according to the energetic demands of contracting muscle.\n\nIts utilisation is influenced by exercise intensity, duration, muscle recruitment, training status and substrate availability.\n\n5. POST-EXERCISE REPLENISHMENT\n\nCarbohydrate consumption provides substrate for glycogen resynthesis.\n\nAfter exercise, increased glucose transport capacity and glycogen synthase activity can favour glycogen restoration.\n\nHowever, the rate and extent of restoration depend on carbohydrate availability, prior depletion and recovery duration.\n\nIMPORTANT:\n\nA workout does not automatically empty all muscle glycogen stores.\n\nNor does eating carbohydrates immediately restore those stores to their pre-exercise levels.\n\nGlycogen restoration is a physiological process occurring over time.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-4-glycogen-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "2c314c18-8419-40ca-9239-bcda05289d80",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "text",
+      "title": "When Does Glycogen Replenishment Become Important?",
+      "body": "\nGlycogen is not the body's only energy source.\n\nDuring exercise, ATP can be regenerated through several interacting metabolic pathways.\n\nThe relative contribution of carbohydrate and fat oxidation varies according to exercise intensity, duration, training status and substrate availability.\n\nAt higher exercise intensities, carbohydrate metabolism generally becomes increasingly important because it can support high rates of ATP regeneration.\n\nDuring prolonged exercise, glycogen availability can also influence the ability to sustain demanding workloads.\n\nWHY THIS MATTERS FOR RECOVERY\n\nIf a session substantially reduces muscle glycogen, subsequent training performance may be affected when glycogen availability remains insufficient.\n\nThis is particularly relevant when the next session requires repeated high-intensity efforts or prolonged exercise.\n\nBut carbohydrate requirements should not be inferred from exercise duration alone.\n\nFor example:\n\nA 60-minute low-intensity walk and a 60-minute demanding interval session can produce very different carbohydrate demands.\n\nSimilarly, resistance-training glycogen utilisation varies with training volume, muscle groups recruited, rest intervals and overall session design.\n\nTHE ROLE OF POST-WORKOUT NUTRITION\n\nConsuming carbohydrate after exercise provides substrate for glycogen synthesis.\n\nThe urgency of that intake becomes especially important when substantial glycogen depletion is followed by a short recovery window.\n\nWhen recovery time is longer, carbohydrate can be distributed across subsequent meals while still supporting glycogen restoration.\n\nTHE KEY DISTINCTION\n\nCarbohydrate availability influences performance and recovery.\n\nBut that does not mean everyone needs an aggressive carbohydrate-loading strategy after every workout.\n\nThe correct strategy depends on the actual demands of the training programme.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "c58cbe3f-3a70-48f2-a8be-81be5193e1e3",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "infographic",
+      "title": "How Much Carbohydrate Do You Need After Training?",
+      "body": "\nTWO RECOVERY SITUATIONS — TWO DIFFERENT STRATEGIES\n\nSITUATION 1: ROUTINE RECOVERY\n\nYou have completed training, but your next demanding session is tomorrow or later.\n\nWhen recovery time is sufficient, meeting appropriate total carbohydrate requirements across subsequent meals can support glycogen restoration.\n\nAn aggressive hourly carbohydrate protocol is not automatically necessary.\n\nYour overall requirements will depend on training load, goals and energy expenditure.\n\nSITUATION 2: RAPID GLYCOGEN REPLENISHMENT\n\nYou have completed glycogen-depleting exercise and another demanding session is approaching within a few hours.\n\nUnder these conditions, prompt carbohydrate consumption becomes more important.\n\nAn evidence-informed strategy is approximately:\n\n1.0–1.2 GRAMS OF CARBOHYDRATE PER KILOGRAM OF BODY MASS PER HOUR\n\nThis is a short-term rapid-replenishment strategy, not a universal recommendation for all workouts.\n\nPRACTICAL EXAMPLES\n\n60 kg athlete:\n\nApproximately 60–72 g carbohydrate per hour.\n\n80 kg athlete:\n\nApproximately 80–96 g carbohydrate per hour.\n\n100 kg athlete:\n\nApproximately 100–120 g carbohydrate per hour.\n\nThese quantities refer to carbohydrate mass, not the total weight of the food consumed.\n\nThey are hourly targets during an early rapid-recovery period, not instructions to consume all of the carbohydrate in a single meal.\n\nIMPORTANT QUALIFICATION\n\nRapid replenishment protocols are most relevant when the previous session meaningfully reduced glycogen stores and the next session is sufficiently close that recovery time is limited.\n\nThe presence of another session does not automatically mean a maximal carbohydrate strategy is required.\n\nTraining demands and previous nutritional intake still matter.\n\nPRACTICAL TAKEAWAY\n\nRoutine recovery:\n\nPrioritise meeting overall carbohydrate needs.\n\nRapid recovery:\n\nConsider structured, prompt carbohydrate intake when substantial glycogen depletion and a short recovery window justify it.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-4-carbohydrate-requirements-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "4e325a3b-e9a1-4a8f-8460-2cbaf00187db",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "image",
+      "title": "Dietary Fats — When Digestion Speed Matters",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-5-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "60fb6ee0-b4e9-4368-a784-f3696eacf8bb",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "video",
+      "title": "Coach Mike — Why Digestion Speed Can Matter",
+      "body": "Reserved for Coach Mike: maximum 30-second explanation of how dietary fat can slow gastric emptying, why faster nutrient delivery may be useful when recovery time is limited, and why fats do not need to be avoided after every workout. Film and upload after the full webinar is built.",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "4566ce8c-d355-477c-9731-ea00082b2fd4",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "text",
+      "title": "Two Athletes. Same Workout. Different Recovery Plans.",
+      "body": "\nLet's apply the science to a real coaching situation.\n\nATHLETE A — ROUTINE RECOVERY\n\nBody mass: 80 kg.\n\nTraining:\n\nA demanding 75-minute conditioning session involving repeated high-intensity efforts.\n\nNext demanding session:\n\nApproximately 36 hours later.\n\nRecovery strategy:\n\nAthlete A should consume sufficient carbohydrate across their subsequent meals to support glycogen restoration and overall energy requirements.\n\nBecause there is substantial recovery time, a rigid hourly carbohydrate protocol is not automatically necessary.\n\nA normal post-workout meal containing carbohydrate and protein may be a practical starting point.\n\nATHLETE B — RAPID RECOVERY\n\nBody mass: 80 kg.\n\nTraining:\n\nThe same demanding 75-minute conditioning session.\n\nNext demanding session:\n\nThree hours later.\n\nRecovery strategy:\n\nAthlete B has considerably less time available for glycogen replenishment.\n\nIf the first session meaningfully reduced muscle glycogen and the second session is also demanding, a structured rapid-replenishment strategy is appropriate.\n\nUsing approximately 1.0–1.2 g/kg/hour:\n\n80 × 1.0 = 80 g/hour.\n\n80 × 1.2 = 96 g/hour.\n\nA practical target is therefore approximately 80–96 grams of carbohydrate per hour during the early recovery period.\n\nAthlete B should also consider fluid replacement, protein intake and gastrointestinal tolerance.\n\nTHE IMPORTANT LESSON\n\nBoth athletes performed the same workout.\n\nTheir body mass is identical.\n\nBut their recovery strategies differ because the time available before the next demanding session is different.\n\nThis is the difference between following a generic nutrition rule and applying sports nutrition principles to an individual training schedule.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "3bfa201e-3ecb-40d0-ac75-ad05c5988c3e",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "dropdown",
+      "title": "Recovery Decisions — What Would You Recommend?",
+      "body": "\nSCENARIO 1 — THE EVERYDAY GYM USER\n\nAn individual completes a moderate 45-minute resistance-training session.\n\nThey will not train again for approximately 48 hours.\n\nQUESTION:\n\nDo they need an aggressive hourly carbohydrate-replenishment protocol?\n\nCOACHING ANSWER:\n\nNot automatically.\n\nThe session may not have caused substantial glycogen depletion, and the individual has a long recovery window.\n\nAppropriate carbohydrate intake across subsequent meals is generally a more relevant consideration.\n\nSCENARIO 2 — THE TWO-A-DAY ATHLETE\n\nAn 80 kg athlete completes a glycogen-depleting interval session.\n\nAnother demanding session begins three hours later.\n\nQUESTION:\n\nWhat carbohydrate strategy could be appropriate?\n\nCOACHING ANSWER:\n\nA rapid glycogen-replenishment strategy may be justified.\n\nApproximately 1.0–1.2 g/kg/hour corresponds to 80–96 g carbohydrate per hour.\n\nThe athlete should begin refuelling promptly and consider fluid intake, gastrointestinal tolerance and the requirements of the next session.\n\nSCENARIO 3 — THE LONG-DISTANCE ATHLETE\n\nAn endurance athlete completes a prolonged session that substantially reduces glycogen stores.\n\nTheir next demanding workout is approximately 24 hours away.\n\nQUESTION:\n\nIs carbohydrate replenishment still important?\n\nCOACHING ANSWER:\n\nYes.\n\nThe athlete should consume sufficient carbohydrate across the recovery period to restore glycogen and support subsequent training.\n\nHowever, the longer recovery window provides more flexibility than a same-day turnaround.\n\nSCENARIO 4 — THE LOW-CARBOHYDRATE CLAIM\n\nAn athlete says:\n\n\"Carbohydrates are unnecessary after training because protein is all that matters.\"\n\nQUESTION:\n\nIs this scientifically accurate?\n\nCOACHING ANSWER:\n\nNo.\n\nProtein and carbohydrate support different, complementary aspects of recovery.\n\nProtein provides amino acids that support tissue protein synthesis and remodelling.\n\nCarbohydrate supports glycogen replenishment when glycogen has been used during exercise.\n\nThe appropriate quantities depend on the athlete's training and recovery demands.\n\nFINAL COACHING PRINCIPLE\n\nAlways ask:\n\nWhat did the athlete do?\n\nWhat are they doing next?\n\nHow much recovery time is available?\n\nThen choose the appropriate nutritional strategy.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 8,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "cf2c1e5e-89c9-4ece-aea4-787700d009a9",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "content_type": "text",
+      "title": "Section 4 — Your Carbohydrate Recovery Strategy",
+      "body": "\nFIVE KEY PRINCIPLES\n\n1. Muscle glycogen is an important carbohydrate reserve used during exercise.\n\n2. Glycogen utilisation depends on training intensity, duration, muscle recruitment and other individual factors.\n\n3. Post-workout carbohydrate intake supports glycogen replenishment.\n\n4. When substantial glycogen depletion is followed by a short recovery window, rapid carbohydrate replenishment becomes more important.\n\n5. When recovery time is sufficient, meeting overall carbohydrate needs across subsequent meals often provides greater flexibility.\n\nYOUR PRACTICAL ACTION\n\nAfter your next training session, ask yourself:\n\nHow demanding was that workout?\n\nHow likely was it to substantially reduce muscle glycogen?\n\nWhen is my next demanding session?\n\nDo I need rapid replenishment, or do I have sufficient time to recover through normal meals?\n\nYour answers should guide your post-workout carbohydrate strategy.\n\nCOMING NEXT\n\nSection 5 — Fats: Why You Do Not Need to Prioritise Them Around Workouts.\n\nSCIENTIFIC REFERENCES\n\nBurke LM et al. Carbohydrates for Training and Competition. Journal of Sports Sciences. 2011.\n\nThomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016.\n\nKerksick CM et al. International Society of Sports Nutrition Position Stand: Nutrient Timing. Journal of the International Society of Sports Nutrition. 2017.\n\nIvy JL et al. Muscle Glycogen Synthesis After Exercise: Effect of Time of Carbohydrate Ingestion. Journal of Applied Physiology. 1988.\n\nJentjens R, Jeukendrup AE. Determinants of Post-Exercise Glycogen Synthesis During Short-Term Recovery. Sports Medicine. 2003.\n\nBurke LM, van Loon LJC, Hawley JA. Postexercise Muscle Glycogen Resynthesis in Humans. Journal of Applied Physiology. 2017.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 9,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "854dac0f-4e24-4a8d-9cd2-fb39dede9768",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "text",
+      "title": "Fats Are Essential — But Are They Your Post-Workout Priority?",
+      "body": "\nYou have finished training.\n\nYou understand why protein provides amino acids for muscle recovery and why carbohydrate can help replenish glycogen.\n\nBut what about dietary fat?\n\nShould you include it in your post-workout meal?\n\nShould you avoid it?\n\nAnd does eating fat slow down recovery?\n\nThe answer depends on what you are trying to achieve.\n\nDIETARY FAT IS ESSENTIAL\n\nFat contributes to normal cell membrane structure, supplies essential fatty acids, supports absorption of fat-soluble vitamins A, D, E and K, and provides energy.\n\nDietary fat is not an unnecessary nutrient or something that athletes should eliminate.\n\nHowever, the immediate priorities of a post-workout meal are not necessarily identical to the priorities of your overall diet.\n\nWhen an athlete needs rapid carbohydrate replenishment before another demanding session, meal composition becomes particularly relevant.\n\nOne reason is gastric emptying.\n\nGastric emptying describes the movement of stomach contents into the small intestine.\n\nDietary fat can slow this process, depending on the meal and individual circumstances.\n\nThis does not mean fat prevents nutrient absorption.\n\nIt means a higher-fat meal may deliver nutrients into the small intestine more gradually.\n\nFor routine recovery, that may be entirely acceptable.\n\nFor rapid refuelling, a lower-fat meal can sometimes be a more practical option.\n\nThe objective is not to remove fat.\n\nIt is to understand when meal composition and digestion speed matter.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "ec16062c-ef20-4905-83f9-a884098feb3c",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "infographic",
+      "title": "How Dietary Fat Influences Gastric Emptying",
+      "body": "\nGASTRIC EMPTYING VERSUS NUTRIENT ABSORPTION\n\nThese are related but distinct physiological processes.\n\nGastric emptying is the transfer of stomach contents into the duodenum.\n\nNutrient digestion and absorption then occur primarily within the small intestine, although digestion begins earlier.\n\nThe stomach does not simply release every meal into the intestine at the same rate.\n\nEmptying is regulated by the physical and chemical characteristics of its contents and by feedback from the gastrointestinal tract.\n\nWHY FAT CAN SLOW GASTRIC EMPTYING\n\nFat entering the small intestine stimulates gastrointestinal feedback mechanisms, including signalling involving cholecystokinin and other regulatory pathways.\n\nThese responses can reduce the rate at which additional stomach contents are delivered into the intestine.\n\nThe effect is influenced by the amount of fat, total meal energy, meal volume, physical form and other characteristics.\n\nImportantly, this is not a simple rule that every higher-fat meal must empty more slowly than every lower-fat meal.\n\nMEAL A — LOWER-FAT RECOVERY MEAL\n\nA meal containing carbohydrate and protein with relatively little added fat may be convenient when an athlete needs prompt refuelling.\n\nDepending on its overall composition, it may be easier to consume and tolerate in the limited time available.\n\nMEAL B — HIGHER-FAT MIXED MEAL\n\nA balanced meal containing carbohydrate, protein and a meaningful amount of fat can still support recovery.\n\nIts gastric emptying may be slower, particularly when total energy content is also greater.\n\nHowever, slower emptying does not mean the carbohydrate and protein are wasted.\n\nPRACTICAL DISTINCTION\n\nGastric emptying influences nutrient delivery into the small intestine.\n\nIt is not a direct measurement of muscle glycogen synthesis or muscle protein synthesis.\n\nA faster-emptying meal is not automatically a better recovery meal for every person.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-5-fat-digestion-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "9b28222f-f9a7-499c-a008-568693ae8104",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "text",
+      "title": "When Speed Is Your Friend — And When It Is Not Essential",
+      "body": "\nConsider two different recovery situations.\n\nATHLETE A — ROUTINE RECOVERY\n\nAn athlete completes a resistance-training session at 6 PM.\n\nTheir next demanding workout is approximately 36 hours away.\n\nThey eat a balanced dinner containing:\n\nA substantial protein source.\n\nA suitable carbohydrate source.\n\nVegetables.\n\nOlive oil or another dietary fat source.\n\nIs the meal inappropriate because it contains fat?\n\nNo.\n\nThere is sufficient time for digestion and recovery.\n\nThe meal can contribute to overall protein, carbohydrate, energy and essential fatty acid requirements.\n\nThere is no compelling reason to remove dietary fat solely because the meal follows training.\n\nATHLETE B — SHORT RECOVERY WINDOW\n\nAn athlete completes a glycogen-depleting session.\n\nAnother demanding session begins three hours later.\n\nThey need to consume a substantial amount of carbohydrate during the available recovery period.\n\nA very large, high-fat meal may be less convenient because it can increase fullness, influence gastric emptying and make it difficult to achieve the planned carbohydrate intake comfortably.\n\nIn this situation, lower-fat, carbohydrate-rich foods and drinks may be more practical.\n\nProtein can be included according to the athlete's recovery requirements.\n\nThe athlete should also consider hydration and gastrointestinal tolerance.\n\nTHE IMPORTANT DISTINCTION\n\nAthlete B does not need to eliminate all fat.\n\nThe objective is to avoid allowing meal composition to interfere with the more urgent refuelling priorities.\n\nAthlete A has more flexibility because there is no immediate need for rapid glycogen restoration.\n\nWHAT ABOUT MUSCLE PROTEIN SYNTHESIS?\n\nFat should not be presented as automatically preventing the anabolic response to dietary protein.\n\nMixed meals are physiologically complex.\n\nThe presence of dietary fat may change digestion kinetics, but that alone does not demonstrate inferior long-term muscle adaptation.\n\nThe appropriate conclusion is narrower:\n\nWhen rapid nutrient delivery is a practical priority, a lower-fat meal may be useful.\n\nWhen recovery time is sufficient, balanced meals containing fat are entirely compatible with effective sports nutrition.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "f7adb257-62dd-491d-9e73-3a7843de392a",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "text",
+      "title": "Building a Practical Post-Workout Meal",
+      "body": "\nROUTINE RECOVERY\n\nExample:\n\nChicken, rice, vegetables and olive oil.\n\nThis meal provides protein, carbohydrate, dietary fat and micronutrients.\n\nThere is no requirement to remove the olive oil simply because the meal follows training.\n\nRAPID RECOVERY\n\nExample:\n\nRice or another easily tolerated carbohydrate source, a lean protein source and appropriate fluids.\n\nIf rapid glycogen replenishment is required, additional carbohydrate-containing foods or drinks may be needed to achieve the planned intake.\n\nThe meal is deliberately lower in fat, not because fat is harmful, but because the athlete has a limited recovery window.\n\nA PROTEIN SHAKE WITH MILK\n\nThis can also be a useful recovery option.\n\nThe fat content depends on the milk and other ingredients used.\n\nWhole milk is not automatically unsuitable after training.\n\nHowever, an athlete prioritising rapid carbohydrate delivery and gastrointestinal comfort may prefer a different formulation.\n\nA LARGE BURGER AND FRIES\n\nThis meal can provide energy, protein and carbohydrate.\n\nBut it may also contain substantial fat and be difficult to tolerate immediately before another demanding session.\n\nThe issue is not whether the food is morally good or bad.\n\nThe issue is whether its composition supports the athlete's immediate recovery objectives.\n\nCOACHING TAKEAWAY\n\nSelect foods based on:\n\nTraining demands.\n\nRecovery time.\n\nProtein and carbohydrate requirements.\n\nGastrointestinal tolerance.\n\nOverall dietary quality.\n\nThe best post-workout meal is not always the meal with the fastest digestion.\n\nIt is the meal that best supports the individual's recovery requirements.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "b08d7a77-2525-4484-9e42-a09cba20e137",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "image",
+      "title": "Meet Coach Mike — The Expertise Behind Elite Pocket PT",
+      "body": null,
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-7-coach-mike-hero.png",
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "216803af-c70a-4457-984b-6dc6848502be",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "video",
+      "title": "Coach Mike — Your Next Step",
+      "body": "Reserved for a short, direct-to-camera Coach Mike video explaining why he created Elite Pocket PT, how it brings training, nutrition and recovery together, and what subscribers receive for $29/month. Film after the webinar is complete. Do not generate a substitute video.",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 2,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "71af5e2b-5f68-4a98-a286-e0078eb16779",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "dropdown",
+      "title": "Recovery Meal Decisions — Apply the Science",
+      "body": "\nSCENARIO 1 — THE EVERYDAY GYM USER\n\nYou finish resistance training and will not train again for 48 hours.\n\nYour dinner includes salmon, potatoes and vegetables.\n\nQUESTION:\n\nShould you avoid the salmon because it contains fat?\n\nANSWER:\n\nNo.\n\nSalmon provides protein and beneficial fatty acids.\n\nWith a long recovery window, there is no general requirement to avoid dietary fat after exercise.\n\nSCENARIO 2 — THE TWO-A-DAY ATHLETE\n\nYou finish demanding intervals and have another hard session in three hours.\n\nYou need prompt carbohydrate replenishment.\n\nQUESTION:\n\nWould a very large, high-fat meal necessarily be the most practical choice?\n\nANSWER:\n\nNot necessarily.\n\nA lower-fat, carbohydrate-rich meal or snack may be easier to consume and tolerate while supporting the planned refuelling strategy.\n\nThe objective is to prioritise the nutrients and quantities required within the available recovery period.\n\nSCENARIO 3 — THE DIGESTION MYTH\n\nSomeone says:\n\n\"If you eat fat after training, your protein won't be absorbed.\"\n\nQUESTION:\n\nIs this correct?\n\nANSWER:\n\nNo.\n\nFat can influence gastric emptying, but it does not prevent the normal digestion and absorption of dietary protein.\n\nGastric emptying and nutrient absorption are different physiological processes.\n\nSCENARIO 4 — THE PERFORMANCE QUESTION\n\nAn athlete asks:\n\n\"Should I always choose the lowest-fat meal after training?\"\n\nANSWER:\n\nNo.\n\nMeal composition should reflect the individual's requirements.\n\nA lower-fat choice may be practical when rapid refuelling is important.\n\nA balanced meal containing fat can be appropriate when recovery time is sufficient.\n\nFINAL PRINCIPLE\n\nDietary fat is essential.\n\nRapid digestion is sometimes useful.\n\nNeither principle overrides the need to individualise recovery nutrition.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "557d24d9-8197-4ee3-8274-6e8592293cd6",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "content_type": "text",
+      "title": "Section 5 — The Practical Role of Dietary Fat",
+      "body": "\nFOUR KEY TAKEAWAYS\n\n1. Dietary fat is essential for health and normal physiological function.\n\n2. Fat-containing meals can slow gastric emptying, depending on meal composition and individual circumstances.\n\n3. Slower gastric emptying does not mean protein or carbohydrate absorption stops.\n\n4. When rapid refuelling is important, a lower-fat meal may be a practical choice. When recovery time is sufficient, fat-containing balanced meals can support recovery.\n\nYOUR PRACTICAL ACTION\n\nAfter your next workout, consider whether you need rapid refuelling before another demanding session.\n\nIf you do, prioritise appropriate carbohydrate and protein intake using foods you can comfortably digest.\n\nIf you have plenty of recovery time, focus on meeting your overall nutritional requirements through balanced meals.\n\nCOMING NEXT\n\nSection 6 — Your Personalised Post-Workout Nutrition Calculator.\n\nSCIENTIFIC REFERENCES\n\nThomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016.\n\nKerksick CM et al. International Society of Sports Nutrition Position Stand: Nutrient Timing. Journal of the International Society of Sports Nutrition. 2017.\n\nBurke LM, van Loon LJC, Hawley JA. Postexercise Muscle Glycogen Resynthesis in Humans. Journal of Applied Physiology. 2017.\n\nHellström PM et al. The Physiology of Gastric Emptying. Best Practice & Research Clinical Anaesthesiology. 2006.\n\nCamilleri M. Integrated Upper Gastrointestinal Response to Food Intake. Gastroenterology. 2006.\n\nThese references provide background on gastrointestinal physiology and sports nutrition. They should not be interpreted as establishing that every lower-fat post-workout meal produces superior muscle recovery.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 8,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "e617a646-9754-4066-871d-d687df3a089d",
+      "section_id": "00805478-28a2-4fc3-9e97-08fbe62cdf10",
+      "content_type": "text",
+      "title": "Your Personalised Post-Workout Nutrition Calculator",
+      "body": "\nYOU HAVE LEARNED THE SCIENCE. NOW APPLY IT TO YOURSELF.\n\nEffective post-workout nutrition depends on more than a generic protein shake or a fixed carbohydrate target.\n\nYour body mass, training demands, session intensity, recovery window and goals all influence the most practical recovery strategy.\n\nThis interactive calculator combines those factors to provide:\n\n1. An evidence-informed post-workout protein starting range.\n\n2. A carbohydrate recovery strategy matched to your training demands.\n\n3. Practical hydration guidance based on your reported sweating and recovery context.\n\nHOW TO USE IT\n\nEnter your age, height, body weight, training activity, session duration, RPE, perceived sweating, recovery time and primary goal.\n\nYour results will update as you change the inputs.\n\nThe calculator provides practical coaching guidance for generally healthy adults. It does not directly measure muscle glycogen depletion, sweat loss or individual metabolic requirements.\n\nProtein recommendations are starting ranges rather than maximum effective doses.\n\nRapid carbohydrate targets are conditional recommendations for situations where substantial glycogen use and limited recovery time make prompt replenishment appropriate.\n\nUse the results to guide your next post-workout meal and understand the reasoning behind your recommendations.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 1,
+      "created_at": "2026-11-23T09:43:51.168325+00:00"
+    },
+    {
+      "id": "7d6c307a-225d-4fad-bdd5-5724e0cfaec7",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "text",
+      "title": "Meet the Coach Behind the System",
+      "body": "\nYOU HAVE LEARNED THE SCIENCE. NOW MEET THE COACH BEHIND THE SYSTEM.\n\nI'm Coach Mike, creator of Elite Pocket PT.\n\nMy professional background includes:\n\nM.Sc — Sports Nutrition\nBA (Hons) — Sports Performance\nPGCE — Postgraduate Certificate in Education\nSENr — Sport and Exercise Nutrition Register\n\nI bring more than 20 years of experience in coaching, education, training and applied performance nutrition.\n\nMy professional experience includes working with athletes across elite sporting environments, including Olympic sport, Premier League football, UFC and CrossFit Games competition.\n\nBut you do not have to be an elite athlete to benefit from sound coaching principles.\n\nThe same foundations matter whether you're training for performance, improving your strength, managing your nutrition or trying to remain physically capable for decades to come.\n\nGOOD COACHING IS MORE THAN A WORKOUT PLAN.\n\nIt requires understanding training progression, exercise selection, recovery, nutrition, individual circumstances and long-term consistency.\n\nElite Pocket PT was created to bring those elements together into one accessible system.\n\nNot another collection of random workouts.\n\nNot another generic meal plan.\n\nA structured approach to training, nutrition and recovery built around applied coaching principles.\n\nThe aim is simple:\n\nGive more people access to a complete, intelligently designed fitness system without the cost of traditional high-ticket personal coaching.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 3,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "2dde70e3-bdab-4b0c-95d3-0f6368b51674",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "text",
+      "title": "Knowing What to Do Is Only the Beginning",
+      "body": "\nThroughout this webinar, you have learned how to approach post-workout nutrition.\n\nYou now understand why protein quantity and timing matter.\n\nYou understand when carbohydrate replenishment becomes more important.\n\nYou know why dietary fat does not need to be eliminated after training.\n\nAnd you have a practical calculator to help you apply those principles.\n\nBut there is a difference between understanding the science and consistently applying it.\n\nYour results are influenced by what happens across weeks and months of training.\n\nAre your sessions structured appropriately?\n\nAre you progressing rather than simply repeating workouts?\n\nAre your nutrition habits supporting your goals?\n\nAre you paying attention to recovery?\n\nAnd do you have a clear way to monitor your progress?\n\nTHIS IS WHERE ELITE POCKET PT COMES IN.\n\nThe app brings training, nutrition, health information and progress tracking into one connected experience.\n\nInstead of managing everything through disconnected notes, spreadsheets and generic fitness advice, you have a central system designed to help you make more informed decisions.\n\nThe goal is not to make fitness unnecessarily complicated.\n\nIt is to make effective coaching principles easier to apply consistently.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 4,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "949b0f6a-de29-46f9-97a5-9f3ea9ff760c",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "infographic",
+      "title": "Your Complete Coaching System — Inside Elite Pocket PT",
+      "body": "\nFOUR CONNECTED AREAS. ONE APP.\n\nHOME\n\nYour central starting point for accessing the system and navigating your training, nutrition and health information.\n\nWORKOUT\n\nFollow structured training sessions, record completed work and monitor progression.\n\nNUTRITION\n\nTrack food intake and use nutrition feedback to support your individual goals.\n\nHEALTH\n\nReview available health and recovery information to better understand your training context.\n\nThe four screens shown in this infographic are genuine Elite Pocket PT app screenshots.\n\nThey represent four important parts of the experience, not every feature available within the system.\n\nThe wider app also includes additional tools and programming designed to support strength, mobility, functional longevity and consistent progress.\n\nFeatures that depend on compatible devices, permissions or connected health data require the relevant setup.\n\nThe central advantage is that these areas can be considered together rather than treated as completely separate parts of fitness.\n",
+      "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-7-app-infographic.png",
+      "dropdown_items": null,
+      "sort_order": 5,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "e8c44c52-dfdb-4659-9bcb-7e974138416d",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "text",
+      "title": "What Your Elite Pocket PT Membership Gives You",
+      "body": "\nSTRUCTURED TRAINING\n\nTraining should have a purpose.\n\nElite Pocket PT provides organised programming designed to support progression and long-term physical capability.\n\nRather than choosing random exercises every day, you can follow a structured approach and record your work.\n\nNUTRITION SUPPORT\n\nYour nutrition should support your training and goals.\n\nThe app includes nutrition tracking and feedback tools to help you monitor intake and make more informed decisions.\n\nThe principles covered in this webinar are intended to become part of your everyday approach, not something you think about only after completing a course.\n\nHEALTH AND RECOVERY\n\nRecovery information can provide useful context for training decisions.\n\nElite Pocket PT brings relevant health and readiness information into the experience, where supported by the user's connected data and available functionality.\n\nNo single recovery metric should be treated as a complete assessment of physical readiness.\n\nPROGRESS TRACKING\n\nConsistency becomes more meaningful when you can review what you have actually done.\n\nWorkout logging and progress information help you assess training history and identify patterns over time.\n\nFUNCTIONAL LONGEVITY\n\nThe goal of training should extend beyond short-term appearance.\n\nStrength, physical capacity, movement quality and the ability to continue participating in activities you enjoy are important long-term objectives.\n\nElite Pocket PT includes Functional Longevity programming designed around these broader goals.\n\nONE CONNECTED EXPERIENCE\n\nTraining, nutrition and recovery are not independent of one another.\n\nA complete coaching system helps you consider them together.\n\nElite Pocket PT is an app-based coaching system, not an unlimited one-to-one personal coaching subscription.\n\nThat distinction is part of how the system can remain accessible at its standard monthly price.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 6,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "b152cdeb-b1a2-4b2e-bf39-b540a70dbc76",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "content_type": "text",
+      "title": "Ready to Put Everything Into Practice?",
+      "body": "\nYOU'VE LEARNED THE SCIENCE.\n\nNOW PUT IT TO WORK.\n\nYou do not need to spend $1,000 a month on personal coaching to access a structured training and nutrition system.\n\nElite Pocket PT brings together programming, nutrition tools, recovery information and progress tracking in one app.\n\nBuilt by Coach Mike.\n\nBacked by more than 20 years of coaching experience.\n\nDesigned to make effective training and nutrition principles accessible.\n\nELITE POCKET PT\n\n$29 USD PER MONTH\n\nOne app. One complete system.\n\nSTART YOUR ELITE POCKET PT MEMBERSHIP\n\nVisit:\n\nhttps://www.elitepocketpt.com/#pricing\n\nChoose the monthly membership and follow the subscription instructions.\n\nThe $29/month price is the standard monthly subscription, not a webinar-exclusive discount.\n\nThank you for completing The Post-Workout Nutrition Blueprint.\n\nNow you have the knowledge.\n\nThe next step is putting it into practice consistently.\n",
+      "media_url": null,
+      "dropdown_items": null,
+      "sort_order": 7,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    }
+  ],
+  "quizQuestions": [
+    {
+      "id": "5db5a436-4260-4118-96e8-6400de127166",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "question_text": "Two people complete the same resistance-training session. One eats breakfast and the other skips it. What information is most useful when assessing their recovery nutrition?",
+      "options": [
+        "Their total nutrient intake, previous meals and recovery demands",
+        "Whether they ate breakfast before 9 a.m.",
+        "Which person consumed fewer calories at breakfast",
+        "Whether they used a protein shake immediately after training"
+      ],
+      "correct_answer": "Their total nutrient intake, previous meals and recovery demands",
+      "sort_order": 1,
+      "created_at": "2026-11-23T07:50:01.786522+00:00"
+    },
+    {
+      "id": "0df66185-afbe-4326-86a9-dc5767b081f3",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "question_text": "An athlete finishes resistance training and wants to support muscle adaptation. Which nutritional strategy is most appropriate?",
+      "options": [
+        "Consume as much protein as possible immediately after training",
+        "Prioritise adequate daily protein and include protein around training",
+        "Avoid protein until muscle protein breakdown has stopped",
+        "Replace dietary protein with carbohydrates after every session"
+      ],
+      "correct_answer": "Prioritise adequate daily protein and include protein around training",
+      "sort_order": 2,
+      "created_at": "2026-11-23T07:50:01.786522+00:00"
+    },
+    {
+      "id": "24d00cd3-b26a-43f5-b007-a7ea2d9ffa00",
+      "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+      "question_text": "Two athletes complete demanding glycogen-depleting sessions. Athlete A trains again in four hours. Athlete B has 48 hours before the next session. Who has the greater need to prioritise rapid carbohydrate replenishment?",
+      "options": [
+        "Athlete B, because longer recovery periods increase carbohydrate urgency",
+        "Both athletes have exactly the same immediate carbohydrate requirements",
+        "Athlete A, because the recovery window before the next session is shorter",
+        "Neither athlete, because carbohydrates do not influence glycogen recovery"
+      ],
+      "correct_answer": "Athlete A, because the recovery window before the next session is shorter",
+      "sort_order": 3,
+      "created_at": "2026-11-23T07:50:01.786522+00:00"
+    },
+    {
+      "id": "b3e3bcf6-ed03-4382-bdb1-b49373e382bf",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "question_text": "Two athletes finish demanding workouts. One trains again in four hours; the other has 48 hours to recover. Assuming the first sessions substantially reduced muscle glycogen, who has greater urgency for rapid carbohydrate replenishment?",
+      "options": [
+        "The athlete training again in four hours",
+        "The athlete with 48 hours to recover",
+        "Both have identical immediate carbohydrate urgency",
+        "Neither needs carbohydrate to replenish glycogen"
+      ],
+      "correct_answer": "The athlete training again in four hours",
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "8e31f1e2-5bf4-42f0-a215-ba81acecf18e",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "question_text": "A recreational gym user finishes resistance training after eating a protein-containing meal shortly beforehand. Which statement best describes their post-workout protein needs?",
+      "options": [
+        "They must consume another protein serving within 30 minutes",
+        "Their previous meal and total daily protein intake influence timing needs",
+        "Protein becomes unnecessary for the remainder of the day",
+        "Only carbohydrate intake influences muscle protein synthesis"
+      ],
+      "correct_answer": "Their previous meal and total daily protein intake influence timing needs",
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "58da66d6-e0cd-4364-a902-2de9558b959b",
+      "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+      "question_text": "A runner completes prolonged exercise in hot conditions and experiences substantial sweating. Which recovery approach is most appropriate?",
+      "options": [
+        "Drink as much plain water as possible regardless of losses",
+        "Avoid sodium because it interferes with hydration",
+        "Replace fluids and sodium according to individual losses",
+        "Use the same fixed hydration quantity after every workout"
+      ],
+      "correct_answer": "Replace fluids and sodium according to individual losses",
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:12:22.030945+00:00"
+    },
+    {
+      "id": "9fe96c9e-d5b5-42dd-9e9e-c1e29dc9e008",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "question_text": "An 80 kg healthy adult wants a practical starting range for protein intake after resistance training. Using 0.25–0.40 g/kg, which range is correct?",
+      "options": [
+        "10–20 g",
+        "20–32 g",
+        "40–60 g",
+        "64–80 g"
+      ],
+      "correct_answer": "20–32 g",
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "a1b409f1-3309-4bd1-8400-06375a67d891",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "question_text": "Two athletes finish the same resistance-training session. Athlete A consumed a substantial protein-containing meal shortly before training. Athlete B has not eaten since the previous evening. Which statement best reflects the importance of post-workout protein timing?",
+      "options": [
+        "Both must consume protein within exactly 30 minutes",
+        "Athlete A no longer needs protein for the rest of the day",
+        "Athlete B has a stronger practical reason to prioritise prompt protein intake",
+        "Previous meals have no influence on post-workout feeding decisions"
+      ],
+      "correct_answer": "Athlete B has a stronger practical reason to prioritise prompt protein intake",
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "811ecb48-d0fa-4275-afee-92fd16c38909",
+      "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+      "question_text": "A strength athlete believes that consuming more than 40 g of protein in one meal is automatically wasted. Which explanation is most scientifically accurate?",
+      "options": [
+        "The body cannot digest more than 40 g of protein",
+        "All protein above 40 g is immediately excreted unchanged",
+        "A 40 g serving guarantees maximal hypertrophy for everyone",
+        "There is no universal 40 g absorption ceiling, and responses depend on context"
+      ],
+      "correct_answer": "There is no universal 40 g absorption ceiling, and responses depend on context",
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:35:43.309839+00:00"
+    },
+    {
+      "id": "d885ef42-57f6-4fcb-b2ec-f92293ecaf4e",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "question_text": "An 80 kg athlete completes a glycogen-depleting session and has another demanding session three hours later. If a rapid replenishment strategy of 1.0–1.2 g/kg/hour is appropriate, what is the hourly carbohydrate target?",
+      "options": [
+        "40–48 g per hour",
+        "60–72 g per hour",
+        "80–96 g per hour",
+        "120–144 g per hour"
+      ],
+      "correct_answer": "80–96 g per hour",
+      "sort_order": 1,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "b5a06a80-d7dc-4cfa-a641-0bf86b198d7d",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "question_text": "Two athletes complete the same demanding session. One trains again in three hours; the other has 36 hours before their next demanding session. Assuming the first session substantially reduced glycogen, which strategy is most appropriate?",
+      "options": [
+        "Both require identical hourly carbohydrate targets regardless of recovery time",
+        "The athlete with three hours may benefit more from prompt structured carbohydrate replenishment",
+        "The athlete with 36 hours must avoid carbohydrate immediately after training",
+        "Neither athlete needs to consider carbohydrate because protein replaces muscle glycogen"
+      ],
+      "correct_answer": "The athlete with three hours may benefit more from prompt structured carbohydrate replenishment",
+      "sort_order": 2,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "b3c9ad91-0b55-4cb1-ab18-987230ae8a2c",
+      "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+      "question_text": "A recreational gym user completes a moderate resistance-training session and will not train again for 48 hours. Which recommendation is most appropriate?",
+      "options": [
+        "Consume 1.2 g/kg/hour for several hours regardless of training demands",
+        "Avoid all carbohydrates until the next workout",
+        "Assume muscle glycogen was completely depleted",
+        "Meet appropriate carbohydrate requirements across subsequent meals without automatically requiring an aggressive hourly protocol"
+      ],
+      "correct_answer": "Meet appropriate carbohydrate requirements across subsequent meals without automatically requiring an aggressive hourly protocol",
+      "sort_order": 3,
+      "created_at": "2026-11-23T08:51:09.140029+00:00"
+    },
+    {
+      "id": "6e8ef9c6-162f-44df-bf58-a96dd8439499",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "question_text": "An athlete finishes a glycogen-depleting session and has another demanding workout in three hours. Which meal strategy is most practical when rapid carbohydrate replenishment is required?",
+      "options": [
+        "A very high-fat meal with little carbohydrate",
+        "A lower-fat, carbohydrate-rich meal with suitable protein and fluids",
+        "A fat-only meal because fat empties from the stomach fastest",
+        "Avoiding carbohydrate until after the next session"
+      ],
+      "correct_answer": "A lower-fat, carbohydrate-rich meal with suitable protein and fluids",
+      "sort_order": 1,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "8913ac62-7c35-43ba-a408-3f65fd34357d",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "question_text": "A gym user claims that dietary fat prevents protein absorption after training. Which explanation is most accurate?",
+      "options": [
+        "Fat can influence gastric emptying, but it does not prevent normal protein digestion and absorption",
+        "Fat permanently blocks amino acid transport into the bloodstream",
+        "All protein consumed with fat is excreted unchanged",
+        "Protein can only be absorbed when a meal contains no dietary fat"
+      ],
+      "correct_answer": "Fat can influence gastric emptying, but it does not prevent normal protein digestion and absorption",
+      "sort_order": 2,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "2233b2f0-8af2-44eb-9c87-a7a82ff25f39",
+      "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+      "question_text": "A recreational lifter finishes training and has 48 hours before the next demanding session. Their balanced dinner contains protein, carbohydrate and olive oil. What is the most appropriate advice?",
+      "options": [
+        "Remove all dietary fat because it prevents muscle adaptation",
+        "Replace the meal with fat-free carbohydrate only",
+        "Avoid eating until gastric emptying is complete",
+        "The balanced meal can support recovery without requiring dietary fat to be eliminated"
+      ],
+      "correct_answer": "The balanced meal can support recovery without requiring dietary fat to be eliminated",
+      "sort_order": 3,
+      "created_at": "2026-11-23T09:01:39.528232+00:00"
+    },
+    {
+      "id": "5588ea0b-af59-4442-97c9-f4322857a946",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "question_text": "You have calculated your post-workout protein target but want to improve your results over several months. Which approach best applies the principles taught in this webinar?",
+      "options": [
+        "Focus only on the protein consumed immediately after training",
+        "Combine appropriate nutrition with structured training, recovery and progress monitoring",
+        "Change exercises randomly every session",
+        "Use a single recovery metric as proof of complete readiness"
+      ],
+      "correct_answer": "Combine appropriate nutrition with structured training, recovery and progress monitoring",
+      "sort_order": 1,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "2dae0703-b4bc-4dfa-b07a-dedfb1428f63",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "question_text": "An athlete uses nutrition tracking and workout logging. What is the main benefit of considering both together?",
+      "options": [
+        "Nutrition tracking automatically guarantees muscle growth",
+        "Workout logging removes the need for recovery",
+        "Both provide useful information for evaluating habits and training progression",
+        "Recording food intake replaces structured exercise programming"
+      ],
+      "correct_answer": "Both provide useful information for evaluating habits and training progression",
+      "sort_order": 2,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    },
+    {
+      "id": "5f57e464-216c-409a-815b-1a9eb07e7c64",
+      "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+      "question_text": "Which statement best describes the relationship between recovery metrics and training decisions?",
+      "options": [
+        "A single readiness score determines exactly how every session must be performed",
+        "Health metrics eliminate the need to consider individual circumstances",
+        "Training should always be intensified when one metric improves",
+        "Recovery information can help inform decisions alongside training history and individual context"
+      ],
+      "correct_answer": "Recovery information can help inform decisions alongside training history and individual context",
+      "sort_order": 3,
+      "created_at": "2026-11-23T10:14:23.442115+00:00"
+    }
+  ]
+}

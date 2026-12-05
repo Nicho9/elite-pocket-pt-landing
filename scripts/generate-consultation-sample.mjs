@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {loadConsultation} from "./load-consultation-module.mjs";
+const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),"..");
+const {newSyntheticAssessment}=loadConsultation("fixtures"),{buildSyntheticReport}=loadConsultation("report"),{generateSyntheticPdf}=loadConsultation("pdf"),{renderResultsEmail}=loadConsultation("email");
+const report=buildSyntheticReport(newSyntheticAssessment());
+const {reportLogoPath}=loadConsultation("reportPresentation");
+fs.mkdirSync(path.join(root,"output/pdf"),{recursive:true});fs.mkdirSync(path.join(root,"output/email"),{recursive:true});
+const bytes=generateSyntheticPdf(report,{fontBase64:fs.readFileSync(path.join(root,"public/fonts/Geist-Regular.ttf")).toString("base64"),logoDataUrl:`data:image/png;base64,${fs.readFileSync(path.join(root,"public",reportLogoPath)).toString("base64")}`});
+fs.writeFileSync(path.join(root,"output/pdf/elite-pocket-pt-synthetic-assessment.pdf"),bytes);
+fs.writeFileSync(path.join(root,"output/email/consultation-results-preview.html"),renderResultsEmail(report,{sensitiveSummary:true,encryptedAttachment:false,marketing:false},`data:image/png;base64,${fs.readFileSync(path.join(root,"public/elite-pocket-pt-email-logo.png")).toString("base64")}`));
+console.log(`Generated synthetic PDF (${bytes.length} bytes) and email preview. No services called.`);

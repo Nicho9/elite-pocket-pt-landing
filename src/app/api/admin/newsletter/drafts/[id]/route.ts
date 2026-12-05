@@ -12,6 +12,7 @@ type DraftUpdateBody = {
   targetAudience?: unknown;
   target_audience?: unknown;
   body?: unknown;
+  expectedUpdatedDate?: unknown;
 };
 
 type ComposerAudience =
@@ -83,8 +84,16 @@ export async function PATCH(
     );
   }
 
+  // Optimistic concurrency against the existing timestamp; no schema change.
+  if (!("expectedUpdatedDate" in payload) || (payload.expectedUpdatedDate !== null &&
+      (typeof payload.expectedUpdatedDate !== "string" || !Number.isFinite(Date.parse(payload.expectedUpdatedDate))))) {
+    return errorResponse("Reload this draft before saving so its server revision can be checked.", 428);
+  }
+  const expectedUpdatedDate = payload.expectedUpdatedDate as string | null;
+  const updatedDate = new Date(Math.max(Date.now(), expectedUpdatedDate ? Date.parse(expectedUpdatedDate) + 1 : 0)).toISOString();
+
   const adminSupabase = createClient(admin.supabaseUrl, admin.serviceRoleKey);
-  const { data, error } = await adminSupabase
+  let update = adminSupabase
     .from("marketing_email_draft")
     .update({
       subject,
@@ -92,10 +101,13 @@ export async function PATCH(
       body,
       campaign_type: campaignType,
       target_audience: [targetAudience],
-      updated_date: new Date().toISOString(),
+      updated_date: updatedDate,
     })
     .eq("id", draftId)
-    .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count")
+    .eq("status", "draft");
+  update = expectedUpdatedDate === null ? update.is("updated_date", null) : update.eq("updated_date", expectedUpdatedDate);
+  const { data, error } = await update
+    .select("id,created_date,updated_date,created_by,subject,preview_text,body,target_audience,campaign_type,status,sent_count,scheduled_date")
     .maybeSingle();
 
   if (error) {
@@ -104,7 +116,7 @@ export async function PATCH(
   }
 
   if (!data) {
-    return errorResponse("Newsletter draft not found.", 404);
+    return errorResponse("This draft changed or is no longer editable. Your local work is preserved; review the latest server copy before saving.", 409);
   }
 
   return jsonResponse({ success: true, draft: data }, 200);

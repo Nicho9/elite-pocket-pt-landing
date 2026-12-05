@@ -43,6 +43,7 @@ export default function FreeWebinarRegistrationPage() {
   const [submitError, setSubmitError] = useState("");
 
   const slug = params.slug;
+  const isPostWorkout = slug === "post-workout-nutrition";
   const isDevelopmentPreview =
     process.env.NODE_ENV === "development" && slug === PERFORMANCE_NUTRITION_WEBINAR_SLUG;
 
@@ -96,10 +97,12 @@ export default function FreeWebinarRegistrationPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/webinar-registration", {
+      const response = await fetch(isPostWorkout ? "/api/waitlist" : "/api/webinar-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, newsletterConsent, slug }),
+        body: JSON.stringify(isPostWorkout
+          ? { name, email, newsletterConsent, webinarSlug: slug, referralSource: "landing_newsletter_signup" }
+          : { name, email, newsletterConsent, slug }),
       });
       let result: RegistrationResponse = {};
 
@@ -170,7 +173,9 @@ export default function FreeWebinarRegistrationPage() {
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">Get free access</h1>
             <h2 className="mt-4 text-xl font-bold text-[#0B1220]">{title}</h2>
             <p className="mt-4 text-base font-medium leading-7 text-[#4B5563]">
-              Register for free access to this webinar and receive Elite Pocket PT education and updates by email.
+              {isPostWorkout
+                ? "Sign up for Elite Pocket PT education and updates to get free access to The Post-Workout Nutrition Blueprint."
+                : "Register for free access to this webinar and receive Elite Pocket PT education and updates by email."}
             </p>
             {description && <p className="mt-3 text-sm font-medium leading-6 text-[#64748B]">{description}</p>}
             <p className="mt-4 text-sm font-bold text-[#14532D]">No payment is required.</p>
@@ -188,6 +193,7 @@ export default function FreeWebinarRegistrationPage() {
                   type="text"
                   autoComplete="name"
                   required
+                  maxLength={isPostWorkout ? 160 : undefined}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   className="mt-2 h-12 w-full rounded-xl border border-[#D8E1F0] bg-white px-4 text-base text-[#0B1220] outline-none transition placeholder:text-[#94A3B8] focus:border-[#1157D8] focus:ring-2 focus:ring-[#1157D8]/20"
@@ -204,6 +210,7 @@ export default function FreeWebinarRegistrationPage() {
                   type="email"
                   autoComplete="email"
                   required
+                  maxLength={isPostWorkout ? 320 : undefined}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   className="mt-2 h-12 w-full rounded-xl border border-[#D8E1F0] bg-white px-4 text-base text-[#0B1220] outline-none transition placeholder:text-[#94A3B8] focus:border-[#1157D8] focus:ring-2 focus:ring-[#1157D8]/20"
@@ -235,6 +242,14 @@ export default function FreeWebinarRegistrationPage() {
             >
               {isSubmitting ? "Opening your webinar..." : "Get free access"}
             </button>
+            {isPostWorkout && (
+              <p className="mt-5 text-center text-sm text-[#4B5563]">
+                Already a member?{" "}
+                <Link href={`/login?redirect=${encodeURIComponent(`/vip-webinars/${slug}`)}`} className="font-bold text-[#1157D8] underline">
+                  Sign in to check your access
+                </Link>
+              </p>
+            )}
           </form>
         </section>
       </div>

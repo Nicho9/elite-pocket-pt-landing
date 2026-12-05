@@ -31,6 +31,21 @@ const sections = [
     ],
   },
   {
+    title: "Garmin Connect Integration",
+    body: [
+      "This section describes our planned Garmin Connect integration. Garmin synchronization and workout delivery are not currently operational in Elite Pocket PT. These features will be available only when implemented and enabled.",
+      "Connecting your Garmin account will be optional and will require your explicit authorization. We will access only data covered by your authorization and the Garmin APIs available to Elite Pocket PT.",
+      "Depending on the supported APIs and your authorization, Garmin data may include steps, calories, sleep, heart rate, heart rate variability (HRV), recovery information, and recorded activities. Availability of individual metrics will depend on the supported devices and data Garmin makes available.",
+      "Authorized Garmin data may be used for dashboard presentation, training history, and recovery insights. It may also support Elite Readiness and Health Age calculations where the metric, measurement method, and data quality are scientifically compatible with the relevant calculation.",
+      "When implemented and authorized by you, the Garmin Training API may allow Elite Pocket PT to send your structured workouts to your Garmin account for delivery to compatible Garmin devices.",
+      "Garmin-derived data will be processed and stored using Supabase to support these features. The general third-party services listed elsewhere in this policy do not mean that every listed provider receives Garmin-derived data.",
+      "We will not sell Garmin-derived health or activity data. We will not use Garmin-derived data to train, evaluate, or improve AI models.",
+      "Once the integration is available, you will control whether to connect or disconnect Garmin and may withdraw your authorization. Disconnecting will stop future authorized synchronization, but it is not the same as requesting deletion of data already received.",
+      "Retention and deletion of previously received Garmin data will depend on the implemented feature, applicable law, and Garmin requirements. Before synchronization is enabled, we will confirm and explain the applicable retention periods and deletion process. We do not promise immediate erasure or indefinite preservation of historical Garmin data.",
+      "To request access, correction, export, or deletion of your Garmin-derived data, or to ask a privacy question, contact mike@elitepocketpt.com. We will explain the applicable process and any retention requirements when responding to your request.",
+    ],
+  },
+  {
     title: "Data retention",
     body: [
       "We keep personal data for as long as needed to provide the service, maintain records, comply with legal obligations, resolve disputes, improve security, and support legitimate business operations.",
@@ -91,7 +106,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-3 text-sm font-semibold text-[#6B7280]">
-            Last updated: May 18, 2026
+            Last updated: November 16, 2026
           </p>
           </div>
 

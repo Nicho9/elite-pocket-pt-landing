@@ -1,0 +1,65 @@
+[
+  {
+    "id": "c8d2b1dd-9b26-4d04-99ba-f7eb5ce61eb1",
+    "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
+    "content_type": "video",
+    "title": "Why Post-Workout Nutrition Matters",
+    "body": "Reserved for a 20–30-second introduction from Coach Mike. Video to be added after filming.",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Masterclass_Video01_Why_PostWorkout_Nutrition_Matters_v3.mp4",
+    "sort_order": 2
+  },
+  {
+    "id": "f798941a-ca88-4e9c-b3c3-398f368d45df",
+    "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
+    "content_type": "video",
+    "title": "Why Post-Workout Protein Timing Matters",
+    "body": "Reserved for a 20–30-second explanation of the three pillars of recovery. Filming will be completed after the webinar is built.",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Masterclass_Video02_Why_PostWorkout_Protein_Timing_Matters.mp4",
+    "sort_order": 2
+  },
+  {
+    "id": "6cfd1616-d24f-4e1a-9627-a357935a50b6",
+    "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
+    "content_type": "video",
+    "title": "How Much Protein Do You Actually Need After Training?",
+    "body": "Reserved for a 20–30-second Coach Mike explanation of post-workout protein requirements and timing.",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Masterclass_Video03_How_Much_Protein_After_Training.mp4",
+    "sort_order": 2
+  },
+  {
+    "id": "332888a1-4db4-4a39-99d2-9e05bc09e002",
+    "section_id": "a9a7d6b0-7a57-4709-9efd-67bfa452894e",
+    "content_type": "video",
+    "title": "How Much Carbohydrate Do You Need After Training?",
+    "body": "\nCOACH MIKE VIDEO — TO BE FILMED\n\nSuggested duration: 45–60 seconds.\n\nTeaching objective:\n\nExplain that carbohydrate recovery requirements are not identical after every workout.\n\nSuggested script:\n\n\"Imagine two people finishing the same demanding training session.\n\nOne isn't training again until Thursday.\n\nThe other has another hard session in three hours.\n\nShould they follow exactly the same post-workout nutrition strategy?\n\nNo.\n\nBoth need to consider their carbohydrate requirements, but the second person has much less time to restore the glycogen used during exercise.\n\nThat's why good sports nutrition isn't about following the same numbers after every workout.\n\nIt's about understanding what you've just done, how much recovery time you have, and what you're preparing your body to do next.\n\nLet's look at the science.\"\n\nFilming note:\n\nCoach Mike speaks directly to camera in a premium training environment.\n\nNo artificial presenter, no generated voice and no fabricated app interface.\n\nReplace the video placeholder with the real uploaded video after filming.\n",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Masterclass_Video04_How_Much_Carbohydrate_After_Training.mp4",
+    "sort_order": 2
+  },
+  {
+    "id": "60fb6ee0-b4e9-4368-a784-f3696eacf8bb",
+    "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
+    "content_type": "video",
+    "title": "Why We Avoid Fats Around Workouts",
+    "body": "Reserved for Coach Mike: maximum 30-second explanation of how dietary fat can slow gastric emptying, why faster nutrient delivery may be useful when recovery time is limited, and why fats do not need to be avoided after every workout. Film and upload after the full webinar is built.",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Masterclass_Video05_Why_We_Avoid_Fats_Around_Workouts.mp4",
+    "sort_order": 2
+  },
+  {
+    "id": "919d71f6-7143-4d75-b10f-f4ff3f30f5f4",
+    "section_id": "00805478-28a2-4fc3-9e97-08fbe62cdf10",
+    "content_type": "video",
+    "title": "Your Personalised Post-Workout Nutrition Calculator",
+    "body": null,
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/Video06_Personalised_Calculator_1920x1080.mp4",
+    "sort_order": 0
+  },
+  {
+    "id": "216803af-c70a-4457-984b-6dc6848502be",
+    "section_id": "33b4fdd3-ec70-4c67-9e52-fba704bce6a2",
+    "content_type": "video",
+    "title": "Why I Created Elite Pocket PT",
+    "body": "Reserved for a short, direct-to-camera Coach Mike video explaining why he created Elite Pocket PT, how it brings training, nutrition and recovery together, and what subscribers receive for $29/month. Film after the webinar is complete. Do not generate a substitute video.",
+    "media_url": "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/Video-07-Why-I-Created-Elite-Pocket-PT.mp4",
+    "sort_order": 2
+  }
+]

@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 
 import { requireNewsletterAdmin } from "../auth";
@@ -9,6 +10,8 @@ import {
 } from "../../../../../lib/newsletterHtml";
 
 type TestSendBody = {
+  draftId?: unknown;
+  expectedUpdatedDate?: unknown;
   subject?: unknown;
   previewText?: unknown;
   campaignType?: unknown;
@@ -68,14 +71,32 @@ export async function POST(request: Request) {
     return errorResponse("Invalid JSON body.", 400);
   }
 
-  const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
-  const body = typeof payload.body === "string" ? payload.body.trim() : "";
+  // Preserve the content-based contract for already-open deployed editors.
+  // New clients opt into saved-revision enforcement; malformed revision requests
+  // never downgrade to the legacy path.
+  let subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
+  let body = typeof payload.body === "string" ? payload.body.trim() : "";
+  let previewText = typeof payload.previewText === "string" ? payload.previewText.trim() : "";
+  let campaignType = typeof payload.campaignType === "string" ? payload.campaignType.trim() : "";
+  let targetAudience = typeof payload.targetAudience === "string" ? payload.targetAudience.trim() : "";
+  if ("draftId" in payload || "expectedUpdatedDate" in payload) {
+    const draftId = typeof payload.draftId === "string" ? payload.draftId.trim() : "";
+    if (!draftId || !("expectedUpdatedDate" in payload)) return errorResponse("Save the campaign before sending its test email.", 428);
+    if (!admin.serviceRoleKey) return errorResponse("Newsletter draft service is not configured.", 503);
+    const { data: draft, error: draftError } = await createClient(admin.supabaseUrl, admin.serviceRoleKey)
+      .from("marketing_email_draft").select("id,subject,preview_text,body,campaign_type,target_audience,status,updated_date")
+      .eq("id", draftId).maybeSingle();
+    if (draftError) return errorResponse("Could not verify the saved campaign. Retry before sending a test.", 503);
+    if (!draft) return errorResponse("Saved campaign not found.", 404);
+    if (draft.updated_date !== payload.expectedUpdatedDate) return errorResponse("The campaign changed before the test could be sent. Review and save it, then retry.", 409);
+    if (!["draft", "queued", "sent"].includes(draft.status)) return errorResponse("This campaign cannot be tested.", 409);
+    subject = draft.subject?.trim() || "";
+    body = draft.body || "";
+    previewText = draft.preview_text || "";
+    campaignType = draft.campaign_type || "newsletter";
+    targetAudience = Array.isArray(draft.target_audience) ? draft.target_audience.join(", ") : "";
+  }
   const testEmail = typeof payload.testEmail === "string" ? payload.testEmail.trim() : "";
-  const previewText = typeof payload.previewText === "string" ? payload.previewText.trim() : "";
-  const campaignType =
-    typeof payload.campaignType === "string" ? payload.campaignType.trim() : "";
-  const targetAudience =
-    typeof payload.targetAudience === "string" ? payload.targetAudience.trim() : "";
 
   if (!subject) {
     return errorResponse("Subject is required.", 400);
