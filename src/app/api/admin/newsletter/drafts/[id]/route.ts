@@ -1,3 +1,4 @@
+import { isNewsletterAudience } from "@/lib/newsletterAudience";
 import { createClient } from "@supabase/supabase-js";
 
 import { requireNewsletterAdmin } from "../../auth";
@@ -15,21 +16,8 @@ type DraftUpdateBody = {
   expectedUpdatedDate?: unknown;
 };
 
-type ComposerAudience =
-  | "all_newsletter_contacts"
-  | "lead_only"
-  | "active_members"
-  | "unclear_app_users";
-const canonicalAudiences: ComposerAudience[] = [
-  "all_newsletter_contacts",
-  "lead_only",
-  "active_members",
-  "unclear_app_users",
-];
 
-function isCanonicalAudience(value: string): value is ComposerAudience {
-  return canonicalAudiences.includes(value as ComposerAudience);
-}
+
 
 async function requireAdmin(request: Request) {
   return requireNewsletterAdmin(request, {
@@ -77,9 +65,9 @@ export async function PATCH(
     return errorResponse("Subject, body, campaignType and targetAudience are required.", 400);
   }
 
-  if (!isCanonicalAudience(targetAudience)) {
+  if (!isNewsletterAudience(targetAudience)) {
     return errorResponse(
-      "targetAudience must be all_newsletter_contacts, lead_only, active_members, or unclear_app_users.",
+      "Choose an existing newsletter audience or a saved Audience Management selection.",
       400,
     );
   }

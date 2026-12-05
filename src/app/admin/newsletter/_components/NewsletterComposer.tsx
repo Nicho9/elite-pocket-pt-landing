@@ -1,4 +1,6 @@
 "use client";
+import SavedAudienceDetails from "@/app/admin/newsletter/_components/SavedAudienceDetails";
+import { type NewsletterAudience } from "@/lib/newsletterAudience";
 
 import Link from "next/link";
 import NewCampaignLink from "./NewCampaignLink";
@@ -13,11 +15,7 @@ import {
 } from "../../../../lib/newsletterHtml";
 
 type CampaignType = "newsletter" | "launch" | "promotion" | "update";
-type Audience =
-  | "all_newsletter_contacts"
-  | "lead_only"
-  | "active_members"
-  | "unclear_app_users";
+type Audience = NewsletterAudience;
 
 type RecipientCounts = {
   allNewsletterContactsCount: number;
@@ -59,7 +57,7 @@ function titleCase(value: string) {
 }
 
 function getRecipientEstimate(counts: RecipientCounts | null, audience: Audience) {
-  if (!counts) {
+  if (audience.startsWith("segment:") || !counts) {
     return null;
   }
 
@@ -79,16 +77,17 @@ function getRecipientEstimate(counts: RecipientCounts | null, audience: Audience
 }
 
 function formatAudienceLabel(value: Audience) {
-  return audienceOptions.find(([option]) => option === value)?.[1] || titleCase(value);
+  return value.startsWith("segment:") ? "Saved audience filters · review recipients before approval" : audienceOptions.find(([option]) => option === value)?.[1] || titleCase(value);
 }
 
-export default function NewsletterComposer({ compositionId }: { compositionId: string }) {
+export default function NewsletterComposer({ compositionId, initialAudience }: { compositionId: string; initialAudience?: NewsletterAudience }) {
   const router = useRouter();
   const supabase = useMemo(() => createBrowserSupabaseClient(), []);
   const [isCheckingAccess, setIsCheckingAccess] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const recovery = useNewsletterDraft(`new:${compositionId}`);
   const {open: openRecovery} = recovery;
+  const audienceInitialized = useRef(false);
   const savedDraftId = recovery.state?.record.server?.id;
   useEffect(() => {
     // Remember the confirmed database location without navigation or replacing
@@ -164,7 +163,8 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
       }
 
       if (!isMounted) return;
-      openRecovery(session.user.id);
+      const editor = openRecovery(session.user.id);
+      if (!audienceInitialized.current && initialAudience) { editor.setField("audience", initialAudience); audienceInitialized.current = true; }
 
       if (isMounted) {
         setIsCheckingAccess(false);
@@ -207,7 +207,7 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
     return () => {
       isMounted = false;
     };
-  }, [router, supabase, openRecovery]);
+  }, [router, supabase, openRecovery, initialAudience]);
 
   const estimatedRecipients = getRecipientEstimate(recipientCounts, audience);
   const sanitizedPreviewBody = useMemo(() => normalizeNewsletterBodyHtml(body), [body]);
@@ -393,6 +393,7 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
                       onChange={(event) => setAudience(event.target.value as Audience)}
                       className="h-12 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition focus:border-[#1157D8] focus:bg-white"
                     >
+                      {audience.startsWith("segment:") && <option value={audience}>Saved audience filters</option>}
                       {audienceOptions.map(([option, label]) => (
                         <option key={option} value={option}>
                           {label}
@@ -402,6 +403,7 @@ export default function NewsletterComposer({ compositionId }: { compositionId: s
                   </label>
                 </div>
 
+                <SavedAudienceDetails audience={audience} />
                 <section className="grid gap-3">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">

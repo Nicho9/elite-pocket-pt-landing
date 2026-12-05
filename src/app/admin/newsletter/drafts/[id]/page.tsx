@@ -1,4 +1,6 @@
 "use client";
+import SavedAudienceDetails from "@/app/admin/newsletter/_components/SavedAudienceDetails";
+import { isNewsletterAudience, type NewsletterAudience } from "@/lib/newsletterAudience";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -13,11 +15,7 @@ import {
 } from "../../../../../lib/newsletterHtml";
 
 type CampaignType = "newsletter" | "launch" | "promotion" | "update";
-type Audience =
-  | "all_newsletter_contacts"
-  | "lead_only"
-  | "active_members"
-  | "unclear_app_users";
+type Audience = NewsletterAudience;
 
 type RecipientCounts = {
   allNewsletterContactsCount: number;
@@ -120,12 +118,12 @@ function isCanonicalTargetAudience(value: string[] | null): value is [Audience] 
   return (
     Array.isArray(value) &&
     value.length === 1 &&
-    audienceOptions.some(([option]) => option === value[0])
+    isNewsletterAudience(value[0])
   );
 }
 
 function getRecipientEstimate(counts: RecipientCounts | null, audience: Audience) {
-  if (!counts) {
+  if (audience.startsWith("segment:") || !counts) {
     return null;
   }
 
@@ -145,7 +143,7 @@ function getRecipientEstimate(counts: RecipientCounts | null, audience: Audience
 }
 
 function formatAudienceLabel(value: Audience) {
-  return audienceOptions.find(([option]) => option === value)?.[1] || titleCase(value);
+  return value.startsWith("segment:") ? "Saved audience filters · review recipients before approval" : audienceOptions.find(([option]) => option === value)?.[1] || titleCase(value);
 }
 
 function formatDateTime(value: string | null) {
@@ -761,6 +759,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                       onChange={(event) => setAudience(event.target.value as Audience)}
                       className="h-12 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition focus:border-[#1157D8] focus:bg-white"
                     >
+                      {audience.startsWith("segment:") && <option value={audience}>Saved audience filters</option>}
                       {audienceOptions.map(([option, label]) => (
                         <option key={option} value={option}>
                           {label}
@@ -770,6 +769,7 @@ function NewsletterDraftEditor({ draftId }: { draftId: string }) {
                   </label>
                 </div>
 
+                <SavedAudienceDetails audience={audience} />
                 <section className="grid gap-3">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">

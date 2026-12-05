@@ -1,25 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import AudienceManagement from "./_components/AudienceManagement";
 import NewCampaignLink from "./_components/NewCampaignLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "../../../lib/supabaseClient";
 
-type NewsletterLead = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  referral_source: string | null;
-  created_at: string | null;
-};
-
 type NewsletterSummary = {
-  totalLeads: number;
+  totalAudience: number;
   draftCount: number;
   pendingEmailCount: number;
   sentEmailCount: number;
-  latestLeads: NewsletterLead[];
 };
 
 type NewsletterSummaryResponse =
@@ -32,8 +24,8 @@ type NewsletterSummaryResponse =
       error: string;
     };
 
-const kpiCards: Array<[string, keyof Omit<NewsletterSummary, "latestLeads">]> = [
-  ["Total leads", "totalLeads"],
+const kpiCards: Array<[string, keyof NewsletterSummary]> = [
+  ["Active newsletter audience", "totalAudience"],
   ["Draft campaigns", "draftCount"],
   ["Newsletter work remaining", "pendingEmailCount"],
   ["Provider accepted (including legacy)", "sentEmailCount"],
@@ -41,31 +33,6 @@ const kpiCards: Array<[string, keyof Omit<NewsletterSummary, "latestLeads">]> = 
 
 function formatCount(value: number | null | undefined) {
   return typeof value === "number" ? value.toLocaleString() : "Unavailable";
-}
-
-function formatDateTime(value: string | null) {
-  if (!value) {
-    return "Not set";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatValue(value: string | null) {
-  const trimmed = value?.trim();
-  return trimmed || "Not set";
 }
 
 export default function AdminNewsletterPage() {
@@ -167,7 +134,7 @@ export default function AdminNewsletterPage() {
               Newsletter
             </h1>
             <p className="max-w-2xl text-base font-medium text-[#4B5563]">
-              Manage leads, campaigns, queued emails, and launch communications.
+              Manage your newsletter audience, campaigns and delivery results.
             </p>
           </div>
 
@@ -220,50 +187,8 @@ export default function AdminNewsletterPage() {
           ))}
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-[1.5rem] border border-[#E5E7EB] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-          <div className="border-b border-[#E5E7EB] px-5 py-4">
-            <h2 className="text-lg font-bold text-[#0B1220]">Latest leads</h2>
-            <p className="mt-1 text-sm font-medium text-[#6B7280]">
-              The newest signups from the landing page waitlist.
-            </p>
-          </div>
+        <AudienceManagement />
 
-          {isLoading ? (
-            <p className="px-5 py-8 text-sm font-semibold text-[#4B5563]">
-              Loading newsletter summary...
-            </p>
-          ) : summary?.latestLeads.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left">
-                <thead className="bg-[#F8FAFC] text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-                  <tr>
-                    <th className="px-5 py-4">Name</th>
-                    <th className="px-5 py-4">Email</th>
-                    <th className="px-5 py-4">Source</th>
-                    <th className="px-5 py-4">Joined</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
-                  {summary.latestLeads.map((lead) => (
-                    <tr key={lead.id} className="text-sm font-semibold text-[#374151]">
-                      <td className="px-5 py-4 text-[#0B1220]">{formatValue(lead.name)}</td>
-                      <td className="px-5 py-4">{formatValue(lead.email)}</td>
-                      <td className="px-5 py-4">{formatValue(lead.referral_source)}</td>
-                      <td className="px-5 py-4">{formatDateTime(lead.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="px-5 py-10">
-              <h2 className="text-xl font-bold text-[#0B1220]">No leads yet</h2>
-              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#4B5563]">
-                Waitlist signups will appear here once visitors join the early access list.
-              </p>
-            </div>
-          )}
-        </div>
       </section>
     </main>
   );

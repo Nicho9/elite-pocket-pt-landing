@@ -1,3 +1,4 @@
+import { isNewsletterAudience, type NewsletterAudience } from "./newsletterAudience";
 import { normalizeNewsletterBodyHtml } from "./newsletterHtml";
 
 /** Newsletter composition only. Never stores auth tokens, recipients or analytics. */
@@ -6,7 +7,7 @@ export type NewsletterFields = {
   previewText: string;
   body: string;
   campaignType: "newsletter" | "launch" | "promotion" | "update";
-  audience: "all_newsletter_contacts" | "lead_only" | "active_members" | "unclear_app_users";
+  audience: NewsletterAudience;
   testEmail: string;
 };
 export type ServerDraft = {
@@ -23,11 +24,10 @@ export type ServerDraft = {
 };
 export const emptyNewsletter = (): NewsletterFields => ({ subject: "", previewText: "", body: "", campaignType: "newsletter", audience: "all_newsletter_contacts", testEmail: "" });
 const campaignTypes = ["newsletter", "launch", "promotion", "update"];
-const audiences = ["all_newsletter_contacts", "lead_only", "active_members", "unclear_app_users"];
 export function serverFields(d: ServerDraft, testEmail = ""): NewsletterFields {
   return { subject: d.subject || "", previewText: d.preview_text || "", body: d.body || "", testEmail,
     campaignType: (campaignTypes.includes(d.campaign_type || "") ? d.campaign_type : "newsletter") as NewsletterFields["campaignType"],
-    audience: (d.target_audience?.length === 1 && audiences.includes(d.target_audience[0]) ? d.target_audience[0] : "all_newsletter_contacts") as NewsletterFields["audience"] };
+    audience: (d.target_audience?.length === 1 ? d.target_audience[0] : "invalid_saved_audience") as NewsletterFields["audience"] };
 }
 export const isNewComposition = (key: string) => key === "new" || key.startsWith("new:");
 export const hasUnsavedWork = (r: NewsletterRecord) => content(r.fields) !== content(r.baseline);
@@ -64,7 +64,7 @@ export type NewsletterSnapshot = {
 export const newsletterPrefix = (owner: string, draftKey: string) => `elite:newsletter:v1:${encodeURIComponent(owner)}:${encodeURIComponent(draftKey)}:`;
 const recordKey = (r: NewsletterRecord) => newsletterPrefix(r.owner, r.draftKey) + r.branch;
 const pointerKey = (owner: string, key: string) => `elite:newsletter:resume:${encodeURIComponent(owner)}:${encodeURIComponent(key)}`;
-const validFields = (f: NewsletterFields) => f && [f.subject, f.previewText, f.body, f.testEmail].every(v => typeof v === "string") && campaignTypes.includes(f.campaignType) && audiences.includes(f.audience);
+const validFields = (f: NewsletterFields) => f && [f.subject, f.previewText, f.body, f.testEmail].every(v => typeof v === "string") && campaignTypes.includes(f.campaignType) && isNewsletterAudience(f.audience);
 export function parseNewsletterRecord(raw: string | null, owner: string, draftKey: string): NewsletterRecord | null {
   try {
     if (!raw || raw.length > 3000000)
