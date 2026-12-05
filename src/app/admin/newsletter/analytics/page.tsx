@@ -1,731 +1,697 @@
 "use client";
 
 import Link from "next/link";
-import NewCampaignLink from "../_components/NewCampaignLink";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "../../../../lib/supabaseClient";
 
-type NewsletterDraft = {
+type Campaign = {
   id: string;
-  created_date: string | null;
-  updated_date: string | null;
-  subject: string | null;
-  target_audience: string[] | null;
-  campaign_type: string | null;
-  status: string | null;
-  sent_count?: number | null;
-  scheduled_date?: string | null;
+  subject: string;
+  status: string;
+  scheduled_date: string | null;
 };
 
-type DraftsResponse =
-  | {
-      success: true;
-      drafts: NewsletterDraft[];
-    }
-  | {
-      success: false;
-      error: string;
-    };
-
-type CampaignAnalytics = {
-  delivered?: number | null;
-  clickEvents?: number;
-  total: number;
-  pending: number;
-  processing: number;
-  sent: number;
-  failed: number;
-  opened: number;
-  clicked: number;
-  appStoreClicks: number;
-  googlePlayClicks: number;
-  appleFounder20Clicks: number;
+type Click = {
+  destination: string;
+  linkId: string;
+  category: string;
+  clickedAt: string;
 };
 
-type RecipientAnalyticsRow = {
+type Recipient = {
   emailLogId: string;
-  email: string;
   name: string;
+  email: string;
   status: string;
   opened: boolean;
-  openedAt: string | null;
-  openCount: number;
   clicked: boolean;
-  lastClickedAt: string | null;
+  openCount: number;
   clickCount: number;
-  appStoreClicks: number;
-  googlePlayClicks: number;
-  appleFounder20Clicks: number;
+  openedAt?: string;
+  lastClickedAt?: string;
+  acceptedAt?: string;
+  deliveredAt?: string;
+  bouncedAt?: string;
+  failedAt?: string;
+  deferredAt?: string;
+  complainedAt?: string;
+  providerSuppressedAt?: string;
+  unsubscribedAt?: string;
+  failureReason?: string;
+  currentSuppressionReason?: string;
+  attempts?: number;
+  openHistory?: string[];
+  clickedLinks?: Click[];
+  appStoreClicks?: number;
+  googlePlayClicks?: number;
+  appleFounder20Clicks?: number;
 };
 
-type CampaignAnalyticsResponse =
-  | {
-      success: true;
-      analytics: CampaignAnalytics;
-      pageSize?: number;
-      recipientAnalytics: RecipientAnalyticsRow[];
-    }
-  | {
-      success: false;
-      error: string;
-    };
+type Destination = {
+  id: string;
+  destination: string;
+  category: string;
+  events: number;
+  unique_clickers: number;
+};
 
-const kpiCards = [
-  ["Total campaigns", "total"],
-  ["Draft campaigns", "draft"],
-  ["Queued campaigns", "queued"],
-  ["Sent campaigns", "sent"],
+type Report = {
+  success: boolean;
+  legacy?: boolean;
+  analytics: Record<string, number | null>;
+  recipientAnalytics: Recipient[];
+  destinations?: Destination[];
+  limitations?: string;
+  error?: string;
+};
+
+const metrics = [
+  ["total", "Total recipients"],
+  ["accepted", "Provider accepted"],
+  ["delivered", "Confirmed delivered"],
+  ["opened", "Unique openers"],
+  ["clicked", "Unique clickers"],
+  ["failed", "Failed"],
+  ["bounced", "Bounced"],
+  ["suppressed", "Suppressed"],
+  ["unsubscribed", "Unsubscribed"],
+  ["pending", "Pending"],
+  ["processing", "Processing"],
+  ["retrying", "Retrying"],
+  ["deferred", "Deferred"],
+  ["uncertain", "Uncertain"],
+  ["complained", "Complaints"],
+  ["cancelled", "Cancelled"],
 ] as const;
 
-type RecapModalState = {
-  draftId: string;
-  subject: string;
-  type: "opened" | "clicked";
-} | null;
+const panel =
+  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 
-function titleCase(value: string | null) {
-  const trimmed = value?.trim();
+const control =
+  "rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold";
 
-  if (!trimmed) {
-    return "Not set";
-  }
-
-  return trimmed
-    .split("_")
-    .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1)}` : part))
-    .join(" ");
+function date(value?: string | null) {
+  return value
+    ? new Date(value).toLocaleString("en-GB", {
+        timeZone: "Asia/Dubai",
+      })
+    : "Not recorded";
 }
 
-function formatAudienceLabel(value: string | null) {
-  if (value === "all_newsletter_contacts") {
-    return "All newsletter contacts";
-  }
-
-  if (value === "lead_only") {
-    return "Lead only";
-  }
-
-  if (value === "active_members") {
-    return "Active members";
-  }
-
-  if (value === "unclear_app_users") {
-    return "Unclear app users";
-  }
-
-  return titleCase(value);
+function count(value?: number | null) {
+  return typeof value === "number"
+    ? value.toLocaleString()
+    : "Unavailable";
 }
 
-function formatAudience(value: string[] | null) {
-  if (!Array.isArray(value) || value.length === 0) {
-    return "Not set";
-  }
-
-  return value.map(formatAudienceLabel).join(", ");
-}
-
-function formatCount(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString() : "Unavailable";
-}
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) {
-    return "Not set";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function getStatusStyles(value: string | null) {
-  if (value === "queued") {
-    return "border-blue-100 bg-blue-50 text-blue-700";
-  }
-
-  if (value === "sent") {
-    return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  }
-
-  if (value === "failed") {
-    return "border-red-100 bg-red-50 text-red-700";
-  }
-
-  return "border-slate-200 bg-white text-[#1157D8]";
-}
-
-function buildKpis(drafts: NewsletterDraft[]) {
-  return {
-    total: drafts.length,
-    draft: drafts.filter((draft) => draft.status === "draft").length,
-    queued: drafts.filter((draft) => draft.status === "queued").length,
-    sent: drafts.filter((draft) => draft.status === "sent").length,
-  };
+function rate(n?: number | null, d?: number | null) {
+  return typeof n === "number" && typeof d === "number" && d > 0
+    ? `${((n / d) * 100).toFixed(2)}%`
+    : "Unavailable";
 }
 
 export default function NewsletterAnalyticsPage() {
-  const router = useRouter();
-  const supabase = useMemo(() => createBrowserSupabaseClient(), []);
-  const [drafts, setDrafts] = useState<NewsletterDraft[]>([]);
-  const [campaignAnalyticsById, setCampaignAnalyticsById] = useState<Record<string, CampaignAnalytics>>({});
-  const [recipientAnalyticsById, setRecipientAnalyticsById] = useState<Record<string, RecipientAnalyticsRow[]>>({});
-  const [campaignAnalyticsLoadingById, setCampaignAnalyticsLoadingById] = useState<Record<string, boolean>>({});
-  const [campaignAnalyticsErrorById, setCampaignAnalyticsErrorById] = useState<Record<string, string>>({});
-  const [recapModal, setRecapModal] = useState<RecapModalState>(null);
-  const [recapSearchTerm, setRecapSearchTerm] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
+  const supabase = useMemo(
+    () => createBrowserSupabaseClient(),
+    []
+  );
+
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selected, setSelected] = useState("");
+  const [report, setReport] = useState<Report | null>(null);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [filter, setFilter] = useState("total");
+  const [destination, setDestination] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("name");
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
     async function loadCampaigns() {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-
-      if (sessionError) {
-        if (isMounted) {
-          setErrorMessage(sessionError.message);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      const session = sessionData.session;
-
-      if (!session) {
-        router.replace("/login");
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("User")
-        .select("role")
-        .eq("id", session.user.id)
-        .single();
-
-      if (profileError) {
-        if (isMounted) {
-          setErrorMessage(profileError.message);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      if (profile?.role !== "admin") {
-        router.replace("/account");
-        return;
-      }
-
       try {
-        const response = await fetch("/api/admin/newsletter/drafts?scope=history", {
-          cache: "no-store",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-        const payload = (await response.json()) as DraftsResponse;
-
-        if (!isMounted) {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) {
+          window.location.href = "/login";
           return;
         }
 
-        if (!response.ok || !payload.success) {
-          setErrorMessage(payload.success ? "Could not load newsletter campaigns." : payload.error);
-          setDrafts([]);
-          setCampaignAnalyticsById({});
-          setRecipientAnalyticsById({});
-          setCampaignAnalyticsLoadingById({});
-          setCampaignAnalyticsErrorById({});
-        } else {
-          setDrafts(payload.drafts);
-          setCampaignAnalyticsById({});
-          setRecipientAnalyticsById({});
-          setCampaignAnalyticsErrorById({});
-          setCampaignAnalyticsLoadingById(
-            Object.fromEntries(payload.drafts.map((draft) => [draft.id, true])),
-          );
-          setIsLoading(false);
-
-          const analyticsResults = await Promise.all(
-            payload.drafts.map(async (draft) => {
-              try {
-                const analyticsResponse = await fetch(
-                  `/api/admin/newsletter/campaigns/${encodeURIComponent(draft.id)}/analytics`,
-                  {
-                    headers: {
-                      Authorization: `Bearer ${session.access_token}`,
-                    },
-                  },
-                );
-                const analyticsPayload = (await analyticsResponse.json()) as CampaignAnalyticsResponse;
-
-                if (!analyticsResponse.ok || !analyticsPayload.success) {
-                  return {
-                    draftId: draft.id,
-                    analytics: null,
-                    error: analyticsPayload.success
-                      ? "Could not load campaign recap."
-                      : analyticsPayload.error,
-                  };
-                }
-
-                const recipients = [...analyticsPayload.recipientAnalytics];
-                const pageSize = analyticsPayload.pageSize;
-                if (pageSize) {
-                  while (recipients.length < analyticsPayload.analytics.total) {
-                    const next = await fetch(`/api/admin/newsletter/campaigns/${encodeURIComponent(draft.id)}/analytics?offset=${recipients.length}`, { cache: "no-store", headers: { Authorization: `Bearer ${session.access_token}` } });
-                    const page = await next.json() as CampaignAnalyticsResponse;
-                    if (!next.ok || !page.success || !page.recipientAnalytics.length) throw new Error("Recipient recap is incomplete. Retry loading the report.");
-                    recipients.push(...page.recipientAnalytics);
-                  }
-                }
-                return {
-                  draftId: draft.id,
-                  analytics: analyticsPayload.analytics,
-                  recipientAnalytics: recipients,
-                  error: "",
-                };
-              } catch (analyticsError) {
-                return {
-                  draftId: draft.id,
-                  analytics: null,
-                  recipientAnalytics: [],
-                  error:
-                    analyticsError instanceof Error
-                      ? analyticsError.message
-                      : "Could not load campaign recap.",
-                };
-              }
-            }),
-          );
-
-          if (!isMounted) {
-            return;
+        const res = await fetch(
+          "/api/admin/newsletter/drafts?scope=history",
+          {
+            cache: "no-store",
+            signal: controller.signal,
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`,
+            },
           }
+        );
 
-          setCampaignAnalyticsById(
-            Object.fromEntries(
-              analyticsResults
-                .filter((result) => result.analytics)
-                .map((result) => [result.draftId, result.analytics as CampaignAnalytics]),
-            ),
-          );
-          setRecipientAnalyticsById(
-            Object.fromEntries(
-              analyticsResults.map((result) => [result.draftId, result.recipientAnalytics || []]),
-            ),
-          );
-          setCampaignAnalyticsErrorById(
-            Object.fromEntries(
-              analyticsResults
-                .filter((result) => result.error)
-                .map((result) => [result.draftId, result.error]),
-            ),
-          );
-          setCampaignAnalyticsLoadingById(
-            Object.fromEntries(payload.drafts.map((draft) => [draft.id, false])),
-          );
-        }
-      } catch (error) {
-        if (isMounted) {
-          setErrorMessage(error instanceof Error ? error.message : "Could not load newsletter campaigns.");
-          setDrafts([]);
-          setCampaignAnalyticsById({});
-          setRecipientAnalyticsById({});
-          setCampaignAnalyticsLoadingById({});
-          setCampaignAnalyticsErrorById({});
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
+        const result = await res.json();
+
+        if (!res.ok || !result.success)
+          throw new Error(result.error || "Campaigns unavailable.");
+
+        const rows = result.drafts as Campaign[];
+
+        setCampaigns(rows);
+        setSelected(rows[0]?.id || "");
+        if (!rows.length) setLoading(false);
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "Unavailable.");
+          setLoading(false);
         }
       }
     }
 
-    loadCampaigns();
+    void loadCampaigns();
+    return () => controller.abort();
+  }, [supabase]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [router, supabase]);
+  useEffect(() => {
+    if (!selected) return;
 
-  const kpis = buildKpis(drafts);
-  const modalRows = recapModal
-    ? (recipientAnalyticsById[recapModal.draftId] || []).filter((recipient) =>
-        recapModal.type === "opened" ? recipient.opened : recipient.clicked,
-      )
-    : [];
-  const normalizedRecapSearch = recapSearchTerm.trim().toLowerCase();
-  const filteredModalRows = modalRows.filter((recipient) => {
-    if (!normalizedRecapSearch) {
-      return true;
+    const controller = new AbortController();
+
+    async function loadReport() {
+      setLoading(true);
+      setError("");
+      setReport(null);
+      setRecipients([]);
+      setExpanded("");
+
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) throw new Error("Session unavailable.");
+
+        const headers = {
+          Authorization: `Bearer ${data.session.access_token}`,
+        };
+
+        const rows: Recipient[] = [];
+        let first: Report | null = null;
+        let total = 0;
+
+        do {
+          const response = await fetch(
+            `/api/admin/newsletter/campaigns/${encodeURIComponent(selected)}/analytics?offset=${rows.length}`,
+            {
+              cache: "no-store",
+              signal: controller.signal,
+              headers,
+            }
+          );
+
+          const result = (await response.json()) as Report;
+
+          if (!response.ok || !result.success)
+            throw new Error(result.error || "Report unavailable.");
+
+          if (!first) first = result;
+
+          total = first.analytics.total ?? 0;
+
+          if (!result.recipientAnalytics.length && rows.length < total)
+            throw new Error("Incomplete recipient records.");
+
+          rows.push(...result.recipientAnalytics);
+        } while (rows.length < total);
+
+        if (!controller.signal.aborted) {
+          setReport(first);
+          setRecipients(rows);
+          setPage(0);
+        }
+      } catch (e) {
+        if (!controller.signal.aborted)
+          setError(e instanceof Error ? e.message : "Report unavailable.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
 
-    return [recipient.email, recipient.name].some((value) =>
-      (value || "").toLowerCase().includes(normalizedRecapSearch),
-    );
-  });
+    void loadReport();
+    return () => controller.abort();
+  }, [selected, refresh, supabase]);
 
-  function openRecapModal(draft: NewsletterDraft, type: "opened" | "clicked") {
-    setRecapModal({
-      draftId: draft.id,
-      subject: draft.subject?.trim() || "Untitled campaign",
-      type,
-    });
-    setRecapSearchTerm("");
+  const analytics = report?.analytics;
+  const accepted = analytics?.accepted ?? analytics?.sent;
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return recipients
+      .filter((r) => {
+        const matches: Record<string, boolean> = {
+          total: true,
+          accepted:
+            !!r.acceptedAt ||
+            r.status === "accepted" ||
+            r.status === "sent",
+          delivered: !!r.deliveredAt,
+          opened: r.opened,
+          clicked: r.clicked,
+          failed: !!r.failedAt || r.status === "failed",
+          bounced: !!r.bouncedAt,
+          suppressed:
+            !!r.providerSuppressedAt || r.status === "suppressed",
+          unsubscribed: !!r.unsubscribedAt,
+          pending: r.status === "pending",
+          processing: r.status === "processing",
+          retrying: r.status === "retry",
+          uncertain: r.status === "uncertain",
+          complained: !!r.complainedAt,
+          cancelled: r.status === "cancelled",
+          deferred:
+            !!r.deferredAt &&
+            !r.deliveredAt &&
+            !r.bouncedAt &&
+            !r.failedAt &&
+            !r.complainedAt &&
+            !r.providerSuppressedAt,
+          destination: !!r.clickedLinks?.some(
+            (l) => l.linkId === destination
+          ),
+        };
+
+        return (
+          matches[filter] &&
+          `${r.name || ""} ${r.email || ""}`
+            .toLowerCase()
+            .includes(term)
+        );
+      })
+      .sort((a, b) => {
+        if (sort === "opens") return b.openCount - a.openCount;
+        if (sort === "clicks") return b.clickCount - a.clickCount;
+        if (sort === "email")
+          return a.email.localeCompare(b.email);
+
+        return (a.name || a.email).localeCompare(b.name || b.email);
+      });
+  }, [recipients, filter, destination, search, sort]);
+
+  function choose(key: string, link = "") {
+    setFilter(key);
+    setDestination(link);
+    setSearch("");
+    setPage(0);
+    setExpanded("");
   }
 
+  function outcome(r: Recipient) {
+    if (r.bouncedAt) return "Bounced";
+    if (r.failedAt || r.status === "failed") return "Failed";
+    if (r.complainedAt) return "Complaint";
+    if (r.providerSuppressedAt || r.status === "suppressed")
+      return "Suppressed";
+    if (r.deliveredAt) return "Delivered";
+    if (r.deferredAt) return "Deferred";
+    return r.status;
+  }
+
+  const pageSize = 25;
+  const visible = filtered.slice(
+    page * pageSize,
+    (page + 1) * pageSize
+  );
+
   return (
-    <main className="min-h-screen bg-[#F5F7FB] px-5 py-12 text-[#111827]">
-      <section className="mx-auto w-full max-w-7xl">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-3">
-            <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">
+    <main className="min-h-screen bg-[#F5F7FB] px-4 py-10 text-[#0B1220]">
+      <section className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#1157D8]">
               Elite Pocket PT
             </p>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
+            <h1 className="mt-2 text-3xl font-bold">
               Newsletter Analytics
             </h1>
-            <p className="max-w-2xl text-base font-medium text-[#4B5563]">
-              Review campaign status, audience, and delivery totals.
+            <p className="mt-2 text-sm text-slate-600">
+              Campaign performance and individual recipient activity.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/admin/newsletter"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
+          <Link href="/admin/newsletter" className={control}>
+            Back to newsletter
+          </Link>
+        </div>
+
+        <div className={panel}>
+          <label className="block text-sm font-bold">
+            Select campaign
+          </label>
+
+          <div className="mt-3 flex flex-wrap gap-3">
+            <select
+              className={`${control} min-w-0 flex-1`}
+              value={selected}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                choose("total");
+              }}
             >
-              Back to newsletter
-            </Link>
-            <NewCampaignLink
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8]"
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.subject || "Untitled campaign"} — {c.status}
+                </option>
+              ))}
+            </select>
+
+            <button
+              className={control}
+              onClick={() => setRefresh((v) => v + 1)}
+              disabled={loading || !selected}
             >
-              New campaign
-            </NewCampaignLink>
+              Refresh analytics
+            </button>
+
+            {selected && (
+              <Link
+                className={control}
+                href={`/admin/newsletter/drafts/${selected}`}
+              >
+                Open newsletter
+              </Link>
+            )}
           </div>
         </div>
 
-        {errorMessage && (
-          <p className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
-            {errorMessage}
-          </p>
+        {error && (
+          <div className="rounded-xl bg-red-50 p-4 text-red-700">
+            {error}
+          </div>
         )}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpiCards.map(([label, key]) => (
-            <div
-              key={key}
-              className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                {label}
-              </p>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220]">
-                {isLoading ? "..." : formatCount(kpis[key])}
-              </p>
-            </div>
-          ))}
-        </div>
+        {loading && (
+          <div className={panel}>Loading campaign analytics...</div>
+        )}
 
-        <div className="mt-8 overflow-hidden rounded-[1.5rem] border border-[#E5E7EB] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-          <div className="border-b border-[#E5E7EB] px-5 py-4">
-            <h2 className="text-lg font-bold text-[#0B1220]">Campaigns</h2>
-            <p className="mt-1 text-sm font-medium text-[#6B7280]">
-              Saved, queued, and sent newsletter campaigns.
-            </p>
-          </div>
-
-          {isLoading ? (
-            <p className="px-5 py-8 text-sm font-semibold text-[#4B5563]">
-              Loading campaign analytics...
-            </p>
-          ) : drafts.length === 0 ? (
-            <div className="px-5 py-10">
-              <h2 className="text-xl font-bold text-[#0B1220]">No campaigns yet</h2>
-              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#4B5563]">
-                Campaign analytics will appear once drafts are created.
-              </p>
+        {!loading && report && analytics && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                ["Delivery rate", rate(analytics.delivered, accepted)],
+                ["Recorded open rate", rate(analytics.opened, accepted)],
+                ["Recorded click rate", rate(analytics.clicked, accepted)],
+              ].map(([label, value]) => (
+                <div key={label} className={panel}>
+                  <p className="text-sm font-bold text-slate-500">
+                    {label}
+                  </p>
+                  <p className="mt-2 text-3xl font-bold">{value}</p>
+                </div>
+              ))}
             </div>
-          ) : (
-            <div className="grid gap-4 p-4">
-              {drafts.map((draft) => {
-                const analytics = campaignAnalyticsById[draft.id];
-                const isLoadingRecap = campaignAnalyticsLoadingById[draft.id];
-                const recapError = campaignAnalyticsErrorById[draft.id];
-                const recapItems: Array<[string, number | null | undefined, "opened" | "clicked" | null]> = analytics
-                  ? [
-                      ["Provider accepted", analytics.sent, null],
-                      ["Confirmed delivered", analytics.delivered, null],
-                      ["Opened", analytics.opened, "opened"],
-                      [
-                        "Clicks",
-                        analytics.clickEvents,
-                        "clicked",
-                      ],
-                    ]
-                  : [];
+
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {metrics.map(([key, label]) => {
+                const value =
+                  key === "accepted" ? accepted : analytics[key];
 
                 return (
-                <article key={draft.id} className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-5">
-                  <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
-                    <div>
-                      <span
-                        className={`inline-flex w-fit rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] ${getStatusStyles(draft.status)}`}
-                      >
-                        {titleCase(draft.status)}
-                      </span>
-                      <h2 className="mt-2 text-xl font-bold tracking-tight text-[#0B1220]">
-                        {draft.subject?.trim() || "Untitled campaign"}
-                      </h2>
-                      <div className="mt-4 grid gap-3 text-sm font-semibold text-[#4B5563] md:grid-cols-2 xl:grid-cols-5">
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Audience
-                          </p>
-                          <p className="mt-1 text-[#0B1220]">{formatAudience(draft.target_audience)}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Recorded acceptance count
-                          </p>
-                          <p className="mt-1 text-[#0B1220]">{formatCount(draft.sent_count)}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Scheduled date
-                          </p>
-                          <p className="mt-1 text-[#0B1220]">{formatDateTime(draft.scheduled_date)}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Updated date
-                          </p>
-                          <p className="mt-1 text-[#0B1220]">{formatDateTime(draft.updated_date)}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                            Status
-                          </p>
-                          <p className="mt-1 text-[#0B1220]">{titleCase(draft.status)}</p>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                          <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1157D8]">
-                              Live recap
-                            </p>
-                            <p className="mt-1 text-xs font-semibold leading-5 text-[#94A3B8]">
-                              Accepted is not delivered. Historical delivery confirmation is unavailable. Recorded engagement can include scanners and privacy proxies.
-                            </p>
-                          </div>
-                        </div>
-
-                        {isLoadingRecap ? (
-                          <p className="mt-4 text-sm font-semibold text-[#4B5563]">
-                            Loading recap...
-                          </p>
-                        ) : recapError ? (
-                          <p className="mt-4 text-sm font-semibold text-red-600">
-                            Recap unavailable.
-                          </p>
-                        ) : analytics ? (
-                          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            {recapItems.map(([label, value, modalType]) =>
-                              modalType ? (
-                                <button
-                                  key={label}
-                                  type="button"
-                                  onClick={() => openRecapModal(draft, modalType)}
-                                  className="rounded-xl bg-[#F8FAFC] px-4 py-3 text-left transition hover:bg-[#EEF5FF] focus:outline-none focus:ring-2 focus:ring-[#1157D8]/25"
-                                >
-                                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1157D8]">
-                                    {label}
-                                  </p>
-                                  <p className="mt-1 text-xl font-bold text-[#0B1220]">
-                                    {formatCount(value)}
-                                  </p>
-                                </button>
-                              ) : (
-                                <div key={label} className="rounded-xl bg-[#F8FAFC] px-4 py-3">
-                                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
-                                    {label}
-                                  </p>
-                                  <p className="mt-1 text-xl font-bold text-[#0B1220]">
-                                    {formatCount(value)}
-                                  </p>
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        ) : (
-                          <p className="mt-4 text-sm font-semibold text-[#4B5563]">
-                            Recap unavailable.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <Link
-                      href={`/admin/newsletter/drafts/${draft.id}`}
-                      className="inline-flex h-10 items-center justify-center rounded-xl bg-[#1157D8] px-4 text-sm font-bold text-white shadow-[0_12px_28px_rgba(17,87,216,0.20)] transition hover:bg-[#0A39A8]"
-                    >
-                      Open campaign
-                    </Link>
-                  </div>
-                </article>
+                  <button
+                    key={key}
+                    disabled={typeof value !== "number"}
+                    onClick={() => choose(key)}
+                    className={`${panel} text-left transition hover:border-blue-500 ${
+                      filter === key
+                        ? "ring-2 ring-[#1157D8]"
+                        : ""
+                    } disabled:opacity-60`}
+                  >
+                    <p className="text-xs font-bold uppercase text-slate-500">
+                      {label}
+                    </p>
+                    <p className="mt-2 text-2xl font-bold">
+                      {count(value)}
+                    </p>
+                    <p className="mt-2 text-xs text-[#1157D8]">
+                      {typeof value === "number"
+                        ? "View recipients"
+                        : "Evidence unavailable"}
+                    </p>
+                  </button>
                 );
               })}
             </div>
-          )}
-        </div>
-      </section>
 
-      {recapModal && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#05070D]/70 px-5 py-8 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="recap-modal-title"
-        >
-          <button
-            type="button"
-            aria-label="Close recipient recap"
-            onClick={() => setRecapModal(null)}
-            className="absolute inset-0 cursor-default"
-          />
-          <div className="relative max-h-[85vh] w-full max-w-5xl overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-white shadow-[0_28px_90px_rgba(15,23,42,0.24)]">
-            <div className="flex flex-col gap-4 border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                  Live recap
-                </p>
-                <h2 id="recap-modal-title" className="mt-2 text-2xl font-bold tracking-tight text-[#0B1220]">
-                  {recapModal.type === "opened" ? "Opened recipients" : "Clicked recipients"}
-                </h2>
-                <p className="mt-1 text-sm font-semibold text-[#4B5563]">
-                  {recapModal.subject}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRecapModal(null)}
-                className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
-              >
-                Close
-              </button>
-            </div>
+            <section className={panel}>
+              <h2 className="text-xl font-bold">Link performance</h2>
 
-            <div className="p-5">
-              <label className="grid gap-2">
-                <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-                  Search recipients
-                </span>
-                <input
-                  value={recapSearchTerm}
-                  onChange={(event) => setRecapSearchTerm(event.target.value)}
-                  placeholder="Search by email or name"
-                  className="h-11 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0B1220] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#1157D8] focus:bg-white"
-                />
-              </label>
+              <p className="mt-1 text-sm text-slate-500">
+                Select any destination to see who clicked it.
+              </p>
 
-              <div className="mt-4 max-h-[55vh] overflow-auto rounded-2xl border border-[#E5E7EB]">
-                {filteredModalRows.length === 0 ? (
-                  <p className="px-4 py-8 text-sm font-semibold text-[#4B5563]">
-                    No recipients found yet.
+              <div className="mt-4 space-y-3">
+                {report.destinations?.map((l) => (
+                  <button
+                    key={l.id}
+                    onClick={() => choose("destination", l.id)}
+                    className={`block w-full rounded-xl border p-4 text-left hover:bg-blue-50 ${
+                      destination === l.id
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-slate-200"
+                    }`}
+                  >
+                    <p className="break-all font-semibold text-[#1157D8]">
+                      {l.destination}
+                    </p>
+                    <p className="mt-2 text-sm">
+                      {l.events} recorded clicks · {l.unique_clickers} unique clickers
+                    </p>
+                  </button>
+                ))}
+
+                {!report.destinations?.length && (
+                  <p className="text-sm text-slate-500">
+                    Individual destination reporting is unavailable
+                    for this campaign.
                   </p>
-                ) : recapModal.type === "opened" ? (
-                  <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-                    <thead className="sticky top-0 bg-white text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280] shadow-sm">
-                      <tr>
-                        <th className="px-4 py-3">Email</th>
-                        <th className="px-4 py-3">Name</th>
-                        <th className="px-4 py-3">Open count</th>
-                        <th className="px-4 py-3">Opened at</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]">
-                      {filteredModalRows.map((recipient) => (
-                        <tr key={recipient.emailLogId}>
-                          <td className="px-4 py-3 font-semibold text-[#0B1220]">
-                            {recipient.email || "Not set"}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {recipient.name || "Not set"}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatCount(recipient.openCount)}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatDateTime(recipient.openedAt)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-                    <thead className="sticky top-0 bg-white text-xs font-bold uppercase tracking-[0.16em] text-[#6B7280] shadow-sm">
-                      <tr>
-                        <th className="px-4 py-3">Email</th>
-                        <th className="px-4 py-3">Name</th>
-                        <th className="px-4 py-3">Click count</th>
-                        <th className="px-4 py-3">App Store clicks</th>
-                        <th className="px-4 py-3">Google Play clicks</th>
-                        <th className="px-4 py-3">FOUNDER20 clicks</th>
-                        <th className="px-4 py-3">Last clicked</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]">
-                      {filteredModalRows.map((recipient) => (
-                        <tr key={recipient.emailLogId}>
-                          <td className="px-4 py-3 font-semibold text-[#0B1220]">
-                            {recipient.email || "Not set"}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {recipient.name || "Not set"}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatCount(recipient.clickCount)}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatCount(recipient.appStoreClicks)}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatCount(recipient.googlePlayClicks)}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatCount(recipient.appleFounder20Clicks)}
-                          </td>
-                          <td className="px-4 py-3 text-[#4B5563]">
-                            {formatDateTime(recipient.lastClickedAt)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </section>
+
+            <section className={panel}>
+              <h2 className="text-xl font-bold">
+                Recipient analytics
+              </h2>
+
+              <div className="mt-4 flex flex-wrap gap-3">
+                <select
+                  className={control}
+                  value={filter}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  {metrics.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                  {filter === "destination" && (
+                    <option value="destination">
+                      Selected link clickers
+                    </option>
+                  )}
+                </select>
+
+                <input
+                  className={`${control} min-w-0 flex-1`}
+                  placeholder="Search name or email"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(0);
+                  }}
+                />
+
+                <select
+                  className={control}
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="name">Sort by name</option>
+                  <option value="email">Sort by email</option>
+                  <option value="opens">Most opens</option>
+                  <option value="clicks">Most clicks</option>
+                </select>
+              </div>
+
+              <p className="mt-4 text-sm font-bold text-slate-600">
+                {filtered.length} matching recipients
+              </p>
+
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      {["Recipient", "Delivery", "Opens", "Clicks", "Unsubscribed", "Details"].map(
+                        (label) => (
+                          <th key={label} className="p-3">
+                            {label}
+                          </th>
+                        )
+                      )}
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-slate-100">
+                    {visible.map((r) => (
+                      <tr key={r.emailLogId} className="align-top">
+                        <td className="p-3">
+                          <p className="font-bold">{r.name || "Not set"}</p>
+                          <p className="text-xs text-slate-500">{r.email}</p>
+                        </td>
+
+                        <td className="p-3 font-semibold">{outcome(r)}</td>
+                        <td className="p-3">{r.openCount}</td>
+                        <td className="p-3">{r.clickCount}</td>
+                        <td className="p-3">
+                          {r.unsubscribedAt ? "Yes" : report.legacy ? "Unavailable" : "No"}
+                        </td>
+                        <td className="p-3">
+                          <button
+                            className="font-bold text-[#1157D8]"
+                            onClick={() =>
+                              setExpanded(
+                                expanded === r.emailLogId ? "" : r.emailLogId
+                              )
+                            }
+                          >
+                            {expanded === r.emailLogId ? "Close" : "View details"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {!filtered.length && (
+                <p className="py-8 text-sm text-slate-500">
+                  No matching recipient records.
+                </p>
+              )}
+
+              <div className="mt-5 flex items-center justify-between">
+                <button
+                  className={control}
+                  disabled={page === 0}
+                  onClick={() => setPage((v) => v - 1)}
+                >
+                  Previous
+                </button>
+                <span className="text-sm">
+                  Page {page + 1} of {Math.max(1, Math.ceil(filtered.length / pageSize))}
+                </span>
+                <button
+                  className={control}
+                  disabled={(page + 1) * pageSize >= filtered.length}
+                  onClick={() => setPage((v) => v + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </section>
+
+            {expanded && (() => {
+              const r = recipients.find((x) => x.emailLogId === expanded);
+              if (!r) return null;
+
+              return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+                  <section className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white p-6 shadow-xl">
+                    <div className="flex justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold">{r.name || "Recipient"}</h2>
+                        <p className="break-all text-sm text-slate-500">{r.email}</p>
+                      </div>
+                      <button className={control} onClick={() => setExpanded("")}>
+                        Close
+                      </button>
+                    </div>
+
+                    <h3 className="mt-6 font-bold">Delivery evidence</h3>
+
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {[
+                        ["Accepted", r.acceptedAt],
+                        ["Delivered", r.deliveredAt],
+                        ["Bounced", r.bouncedAt],
+                        ["Failed", r.failedAt],
+                        ["Deferred", r.deferredAt],
+                        ["Suppressed", r.providerSuppressedAt],
+                        ["Unsubscribed", r.unsubscribedAt],
+                        ["Complaint", r.complainedAt],
+                      ].map(([label, value]) => (
+                        <div key={label} className="rounded-xl bg-slate-50 p-3">
+                          <p className="text-xs font-bold text-slate-500">{label}</p>
+                          <p className="mt-1 text-sm">{date(value)}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-4 space-y-2 text-sm">
+                      <p>Submission state: {r.status}</p>
+                      <p>Attempts: {count(r.attempts)}</p>
+                      <p>Recorded failure reason: {r.failureReason || "Not recorded"}</p>
+                      <p>Current suppression reason: {r.currentSuppressionReason || "Not recorded"}</p>
+                    </div>
+
+                    <h3 className="mt-6 font-bold">
+                      Open activity — {r.openCount} recorded events
+                    </h3>
+
+                    {(r.openHistory ?? (r.openedAt ? [r.openedAt] : [])).map(
+                      (at, i) => (
+                        <p key={i} className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">
+                          {date(at)}
+                        </p>
+                      )
+                    )}
+
+                    <h3 className="mt-6 font-bold">
+                      Click activity — {r.clickCount} recorded events
+                    </h3>
+
+                    {r.clickedLinks?.map((l, i) => (
+                      <div key={i} className="mt-2 rounded-xl bg-slate-50 p-3">
+                        <p className="break-all text-sm font-bold text-[#1157D8]">
+                          {l.destination}
+                        </p>
+                        <p className="mt-1 text-xs">{date(l.clickedAt)}</p>
+                      </div>
+                    ))}
+
+                    {!r.clickedLinks && r.clicked && (
+                      <div className="mt-3 space-y-1 text-sm">
+                        <p>Historical App Store clicks: {count(r.appStoreClicks)}</p>
+                        <p>Historical Google Play clicks: {count(r.googlePlayClicks)}</p>
+                        <p>Historical offer clicks: {count(r.appleFounder20Clicks)}</p>
+                        <p>Last recorded click: {date(r.lastClickedAt)}</p>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              );
+            })()}
+
+            <p className="text-xs leading-5 text-slate-500">
+              {report.limitations} Timestamps are displayed in Dubai time.
+              Rates use provider-accepted recipients as the denominator.
+            </p>
+          </>
+        )}
+      </section>
     </main>
   );
 }
