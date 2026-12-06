@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import TemplateManager from "./TemplateManager";
+import DeliveryAnalytics from "./DeliveryAnalytics";
 import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabaseClient";
 
@@ -130,6 +131,8 @@ export default function CommunicationsPage() {
         </p>
 
         <TemplateManager />
+
+        <DeliveryAnalytics />
 
         <section className="mt-10">
           <h2 className="text-2xl font-bold">Cancellation feedback</h2>

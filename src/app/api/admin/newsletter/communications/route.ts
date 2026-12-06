@@ -19,7 +19,8 @@ export async function GET(request: Request) {
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
 
-  const [feedback, communications] = await Promise.all([
+  const [analytics, feedback, communications] = await Promise.all([
+    client.rpc("customer_communications_analytics_v1"),
     client.rpc("customer_cancellation_feedback_report_v1"),
     client.rpc("customer_communications_admin_v1", {
       p_action: "list",
@@ -29,7 +30,11 @@ export async function GET(request: Request) {
 
   if (
     feedback.error || !feedback.data ||
-    communications.error || !communications.data
+    communications.error || !communications.data ||
+    analytics.error || !analytics.data ||
+    !Array.isArray(analytics.data.recipients) ||
+    !Array.isArray(communications.data.templates) ||
+    !Array.isArray(feedback.data.responses)
   ) {
     return errorResponse("Communications data is unavailable.", 503);
   }
@@ -38,6 +43,7 @@ export async function GET(request: Request) {
     success: true,
     feedback: feedback.data,
     communications: communications.data,
+    analytics: analytics.data,
   }, 200);
 }
 
