@@ -12,6 +12,12 @@ type Recipient = {
   attempts: number;
   scheduled_at: string;
   accepted_at: string | null;
+  delivered_at: string | null;
+  bounced_at: string | null;
+  deferred_at: string | null;
+  provider_failed_at: string | null;
+  complained_at: string | null;
+  provider_suppressed_at: string | null;
   last_error: string | null;
   opens: number;
   clicks: number;
@@ -100,6 +106,15 @@ export default function DeliveryAnalytics() {
 
   const metrics = [
     ["Provider accepted", accepted],
+    ["Confirmed delivered", selected.filter(r => r.delivered_at).length],
+    ["Bounced", selected.filter(r => r.bounced_at).length],
+    ["Provider failed", selected.filter(r => r.provider_failed_at).length],
+    ["Complaints", selected.filter(r => r.complained_at).length],
+    ["Provider suppressed", selected.filter(r => r.provider_suppressed_at).length],
+    ["Delivery delayed", selected.filter(r =>
+      r.deferred_at && !r.delivered_at && !r.bounced_at &&
+      !r.provider_failed_at && !r.provider_suppressed_at
+    ).length],
     ["Recorded opens", opened],
     ["Recorded clickers", clicked],
     ["Pending", selected.filter(r =>
@@ -237,6 +252,12 @@ export default function DeliveryAnalytics() {
                 <div className="mt-5 space-y-3 border-t pt-5 text-sm">
                   <p>Scheduled: {date(r.scheduled_at)}</p>
                   <p>Provider accepted: {date(r.accepted_at)}</p>
+                  <p>Confirmed delivered: {date(r.delivered_at)}</p>
+                  <p>Bounced: {date(r.bounced_at)}</p>
+                  <p>Delivery delayed: {date(r.deferred_at)}</p>
+                  <p>Provider failed: {date(r.provider_failed_at)}</p>
+                  <p>Complaint received: {date(r.complained_at)}</p>
+                  <p>Provider suppressed: {date(r.provider_suppressed_at)}</p>
                   <p>Last recorded open: {date(r.last_open_at)}</p>
                   <p>Delivery attempts: {r.attempts}</p>
                   <p>Unsubscribed: {r.unsubscribed ? "Yes" : "No"}</p>
