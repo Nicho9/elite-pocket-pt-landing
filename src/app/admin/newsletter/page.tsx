@@ -157,7 +157,14 @@ export default function AdminNewsletterPage() {
             >
               Analytics
             </Link>
-            <NewCampaignLink
+            <Link
+                href="/admin/newsletter/communications"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151]"
+              >
+                Automated Communications
+              </Link>
+
+              <NewCampaignLink
               className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8]"
             >
               New campaign
