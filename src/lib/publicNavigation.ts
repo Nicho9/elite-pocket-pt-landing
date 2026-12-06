@@ -3,6 +3,7 @@ export function publicNavigation(home = false, systemAnchor = "integrated-system
   const anchor = (id: string) => `${home ? "" : "/"}#${id}`;
   return [
     { label: "How It Works", href: anchor("how-it-works") },
+    { label: "App Tutorials", href: "/how-to" },
     { label: "System", href: anchor(systemAnchor) },
     { label: "Pricing", href: anchor("pricing") },
     { label: "VIP Webinars", href: "/vip-webinars" },
