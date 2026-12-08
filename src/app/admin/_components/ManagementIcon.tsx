@@ -8,6 +8,11 @@ export default function ManagementIcon({ area }: { area: ManagementArea }) {
       {area === "newsletter" && <><rect x="3" y="6" width="26" height="20" rx="4" /><path d="m4 9 10 8a3 3 0 0 0 4 0l10-8M4 24l7-7M28 24l-7-7" /></>}
       {area === "webinars" && <><rect x="3" y="4" width="26" height="19" rx="3" /><path d="m13 9 7 4.5-7 4.5V9ZM11 28h10M16 23v5" /></>}
       {area === "consultations" && <><rect x="6" y="5" width="20" height="24" rx="3" /><rect x="11" y="3" width="10" height="5" rx="2" /><path d="M10 18h3l2-5 3 10 2-5h3M11 25h4" /></>}
+      {area === "marketing" && <>
+        <path d="M4 27V5M4 27h24" />
+        <path d="m8 21 7-8 5 4 8-11" />
+        <path d="M21 6h7v7" />
+      </>}
     </svg>
   );
 }

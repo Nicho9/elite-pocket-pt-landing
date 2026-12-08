@@ -34,6 +34,13 @@ export const managementAreas = [
     description: "Body composition, metabolic assessments and personalised reports.",
     action: "Manage consultations",
   },
+  {
+    id: "marketing",
+    title: "Marketing",
+    href: "/admin/marketing",
+    description: "Campaigns, customer acquisition and marketing performance.",
+    action: "Manage marketing",
+  },
 ] as const;
 
 export type ManagementArea = (typeof managementAreas)[number]["id"];

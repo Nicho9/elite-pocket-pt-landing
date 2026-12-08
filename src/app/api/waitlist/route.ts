@@ -1,3 +1,6 @@
+import { after } from "next/server";
+import { createMarketingClient } from "../../../lib/marketing/server";
+import { recordMarketingRegistration } from "../../../lib/marketing/recordRegistration";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { loadPublishedPostWorkoutWebinar, postWorkoutJson } from "../../../lib/postWorkoutWebinarAccess";
@@ -63,6 +66,52 @@ export async function POST(request: Request) {
       );
     }
 
+    function scheduleMarketingRegistration(
+      task: () => Promise<void>
+    ) {
+      if (
+        process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true"
+      ) return;
+
+      try {
+        after(async () => {
+          try {
+            await task();
+          } catch {
+            console.warn("Marketing registration association unavailable");
+          }
+        });
+      } catch {
+        console.warn("Marketing registration scheduling unavailable");
+      }
+    }
+
+    async function recordRegistration(
+      client: SupabaseClient,
+      resource: "newsletter" | "webinar"
+    ) {
+      if (process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true") {
+        return;
+      }
+
+      try {
+        const existing = await findWaitlistSignup(client, email);
+
+        if (!existing.error && existing.data?.id) {
+          await recordMarketingRegistration(
+            request,
+            existing.data.id,
+            resource,
+            resource === "webinar"
+              ? POST_WORKOUT_WEBINAR_SLUG
+              : "newsletter"
+          );
+        }
+      } catch {
+        console.warn("Marketing registration association unavailable");
+      }
+    }
+
     let webinarRegistration: { token: string; client: SupabaseClient } | null = null;
     if (body.webinarSlug !== undefined) {
       if (body.webinarSlug !== POST_WORKOUT_WEBINAR_SLUG || referralSource !== "landing_newsletter_signup") {
@@ -86,7 +135,16 @@ export async function POST(request: Request) {
       const existing = await findWaitlistSignup(available.client, email);
       if (existing.error) return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
       // Keep provenance, names and all existing consent/suppression state intact.
-      if (existing.data) return postWorkoutRegistrationResponse(token);
+      if (existing.data) {
+        const registrationId = existing.data.id;
+        scheduleMarketingRegistration(async () => {
+          await recordMarketingRegistration(
+            request, registrationId,
+            "webinar", POST_WORKOUT_WEBINAR_SLUG
+          );
+        });
+        return postWorkoutRegistrationResponse(token);
+      }
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -120,6 +178,10 @@ export async function POST(request: Request) {
       }
       // The waitlist has no suppression fields. Do not send additional welcome
       // or marketing email from this branch, or modify other newsletter tables.
+      const marketingClient = webinarRegistration.client;
+      scheduleMarketingRegistration(async () => {
+        await recordRegistration(marketingClient, "webinar");
+      });
       return postWorkoutRegistrationResponse(webinarRegistration.token);
     }
 
@@ -140,6 +202,16 @@ export async function POST(request: Request) {
         { success: false, error: "Could not add you to the waitlist." },
         500,
       );
+    }
+
+    if (referralSource === "landing_newsletter_signup") {
+      scheduleMarketingRegistration(async () => {
+        try {
+          await recordRegistration(createMarketingClient(), "newsletter");
+        } catch {
+          console.warn("Marketing registration association unavailable");
+        }
+      });
     }
 
     const safeName = escapeHtml(name);

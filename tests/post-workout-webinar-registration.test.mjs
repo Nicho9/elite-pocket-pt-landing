@@ -125,6 +125,21 @@ function harness(options = {}) {
     emails = { async send(message) { emails.push(message); return { error: options.mailError ? {} : null }; } };
   }
   const waitlist = load("src/app/api/waitlist/route.ts", {
+    "next/server": {
+      after() {
+        assert.fail("Marketing scheduling must remain disabled");
+      }
+    },
+    "../../../lib/marketing/server": {
+      createMarketingClient() {
+        assert.fail("Unexpected marketing database access");
+      }
+    },
+    "../../../lib/marketing/recordRegistration": {
+      recordMarketingRegistration() {
+        assert.fail("Unexpected marketing registration");
+      }
+    },
     "@supabase/supabase-js": sdk, resend: { Resend: FakeResend },
     "../../../lib/postWorkoutWebinarAccess": access, "../../../lib/postWorkoutWebinarSession": session,
   }, env);

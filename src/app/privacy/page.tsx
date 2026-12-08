@@ -46,6 +46,18 @@ const sections = [
     ],
   },
   {
+    title: "Marketing measurement and privacy preferences",
+    body: [
+      "When enabled, we use aggregate campaign link request counts to understand how people discover Elite Pocket PT. These counts do not require individual tracking cookies and are not a measurement of unique visitors.",
+      "Optional individual marketing measurement requires your consent. It may include campaign identifiers, referral sources, landing pages and randomly generated browsing session identifiers.",
+      "Where appropriate, we may associate consented marketing interactions with subsequent registrations and verified subscription purchases to understand campaign performance. Unconfirmed associations are treated separately from confirmed attribution.",
+      "Individual marketing browsing records and unconfirmed identity matches are retained for a maximum of 180 days. Confirmed identifiable commercial attribution is retained for a maximum of 12 months, subject to earlier withdrawal or deletion requirements.",
+      "Anonymised aggregate marketing statistics may be retained for longer-term business analysis.",
+      "You can withdraw optional browser tracking through the privacy preferences on this page. To request withdrawal of account-level marketing attribution, contact mike@elitepocketpt.com.",
+      "Declining or withdrawing optional marketing tracking does not affect your subscription, coaching features, webinar access or ability to use Elite Pocket PT.",
+    ],
+  },
+  {
     title: "Data retention",
     body: [
       "We keep personal data for as long as needed to provide the service, maintain records, comply with legal obligations, resolve disputes, improve security, and support legitimate business operations.",

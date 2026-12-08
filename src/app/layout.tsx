@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import PrivateRouteAnalytics from "./_components/PrivateRouteAnalytics";
+import MarketingConsent from "./_components/MarketingConsent";
+import MarketingCapture from "./_components/MarketingCapture";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -35,6 +37,12 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {children}
         <PrivateRouteAnalytics />
+        <MarketingConsent />
+        <MarketingCapture
+          acquisitionEnabled={
+            process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true"
+          }
+        />
       </body>
     </html>
   );

@@ -1,0 +1,1044 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminAccess } from "../_components/useAdminAccess";
+import ManagementState from "../_components/ManagementState";
+import styles from "../_components/Management.module.css";
+
+const channels = [
+  ["Instagram", "organic", "instagram", "organic_social"],
+  ["Facebook", "organic", "facebook", "organic_social"],
+  ["TikTok", "organic", "tiktok", "organic_social"],
+  ["LinkedIn", "organic", "linkedin", "organic_social"],
+  ["YouTube", "organic", "youtube", "organic_social"],
+  ["Meta Ads", "meta", "meta", "paid_social"],
+  ["Apple Ads", "apple_ads", "apple_ads", "cpc"],
+  ["Google Ads", "google_ads", "google", "cpc"],
+  ["Newsletter", "newsletter", "newsletter", "email"],
+  ["Referral", "referral", "friend", "referral"],
+  ["Affiliate", "affiliate", "affiliate", "affiliate"],
+  ["Partnership", "partnership", "partner", "partnership"],
+];
+
+const destinations = [
+  ["/", "Homepage"],
+  ["/newsletter", "Newsletter"],
+  ["/consultations", "Consultations"],
+  ["/vip-webinars", "Webinar catalogue"],
+  ["/vip-webinars/post-workout-nutrition", "Post-Workout Nutrition Blueprint"],
+  ["/vip-webinars/post-workout-nutrition/register", "Post-Workout webinar registration"],
+  ["/elite-band", "Elite Band"],
+  ["/how-to", "App tutorials"],
+];
+
+type CampaignRecord = {
+  link_id: string;
+  name: string;
+  platform: string;
+  tracking_code: string;
+  destination_path: string;
+  campaign_active: boolean;
+  link_active: boolean;
+};
+
+type CommercialReport = {
+  last_successful_sync: string | null;
+  customer_metrics: {
+    acquisition_classification: string;
+    attribution_status: string;
+    refund_status: string;
+    customers: number;
+    transactions: number;
+  }[];
+  campaign_metrics: {
+    campaign_id: string;
+    attribution_status: string;
+    customers: number;
+  }[];
+  monetary_metrics: {
+    campaign_id: string | null;
+    currency: string;
+    attribution_status: string;
+    transactions: number;
+    verified_purchase_value: string;
+  }[];
+  archived_campaign_metrics: {
+    reporting_month: string;
+    campaign_id: string;
+    currency: string;
+    purchase_count: number;
+    purchase_value_at_archival: string;
+  }[];
+  archived_values_refund_adjusted_after_expiry: boolean;
+  unknown_monetary_values: number;
+  unknown_refund_status: number;
+};
+
+type AcquisitionFunnel = {
+  recorded_touchpoints: number;
+  observed_sessions: number;
+  unique_leads: number;
+  newsletter_leads: number;
+  webinar_leads: number;
+  apple_store_clicks: number;
+  google_play_clicks: number;
+  likely_app_registrations: number;
+  confirmed_paying_customers: number;
+  likely_paying_customers: number;
+  unattributed_paying_customers: number;
+};
+
+type AcquisitionReport = {
+  funnel?: AcquisitionFunnel | null;
+  scheduler_health?: {
+    jobs: {
+      name: string;
+      enabled: boolean;
+      last_run_status: string | null;
+      last_started_at: string | null;
+      last_finished_at: string | null;
+    }[];
+  } | null;
+  operational_health?: {
+    collection_enabled: boolean;
+    commercial_sync_status: string;
+    last_successful_sync: string | null;
+    unknown_payment_values: number;
+    unknown_refund_status: number;
+    checked_at: string;
+  } | null;
+  commercial?: CommercialReport | null;
+  status: {
+    enabled: boolean;
+    acquisition_start_at: string | null;
+  };
+  recorded_touchpoints: number;
+  observed_sessions: number;
+  aggregate_campaign_requests: number;
+  aggregate_campaigns: {
+    campaign_id: string;
+    request_count: number;
+  }[];
+  archived_recorded_touchpoints: number;
+  archived_campaigns: {
+    campaign_key: string;
+    recorded_touchpoints: number;
+  }[];
+  archived_sources: {
+    acquisition_channel: string;
+    acquisition_source: string;
+    evidence_type: string;
+    recorded_touchpoints: number;
+  }[];
+  campaigns: {
+    campaign_id: string;
+    name: string;
+    platform: string;
+    recorded_touchpoints: number;
+    observed_sessions: number;
+  }[];
+  sources: {
+    acquisition_channel: string;
+    acquisition_source: string;
+    evidence_type: string;
+    recorded_touchpoints: number;
+    observed_sessions: number;
+  }[];
+};
+
+export default function MarketingPage() {
+  const access = useAdminAccess();
+  const [name, setName] = useState("");
+  const [channel, setChannel] = useState("0");
+  const [destination, setDestination] = useState("/");
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const submitting = useRef(false);
+  const pendingRequest = useRef<{
+    fingerprint: string;
+    id: string;
+  } | null>(null);
+
+  const [history, setHistory] = useState<CampaignRecord[]>([]);
+  const [historyError, setHistoryError] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [report, setReport] = useState<AcquisitionReport | null>(null);
+  const [reportError, setReportError] = useState(false);
+  const [filterFrom, setFilterFrom] = useState("");
+  const [filterTo, setFilterTo] = useState("");
+  const [filterCampaign, setFilterCampaign] = useState("");
+  const [reportQuery, setReportQuery] = useState("");
+  const [filterError, setFilterError] = useState("");
+
+
+  useEffect(() => {
+    if (access.status !== "authorized" || !access.client) return;
+
+    const client = access.client;
+    const controller = new AbortController();
+
+    async function loadReport() {
+      setReportError(false);
+      setReport(null);
+
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (error || !data.session) throw new Error();
+
+        const response = await fetch(
+          "/api/admin/marketing/report" + reportQuery,
+          {
+            headers: {
+              Authorization: "Bearer " + data.session.access_token,
+            },
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) throw new Error();
+
+        const result = await response.json();
+
+        if (!controller.signal.aborted) setReport(result);
+      } catch {
+        if (!controller.signal.aborted) setReportError(true);
+      }
+    }
+
+    void loadReport();
+    return () => controller.abort();
+  }, [access.status, access.client, revision, reportQuery]);
+
+  useEffect(() => {
+    if (access.status !== "authorized" || !access.client) return;
+
+    const client = access.client;
+    const controller = new AbortController();
+
+    async function load() {
+      setHistoryLoading(true);
+      setHistoryError("");
+      setHistory([]);
+
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (error || !data.session) throw new Error();
+
+        const response = await fetch(
+          "/api/admin/marketing/campaigns?offset=" + offset,
+          {
+            headers: {
+              Authorization: "Bearer " + data.session.access_token,
+            },
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !Array.isArray(result.campaigns)) {
+          throw new Error();
+        }
+
+        if (!controller.signal.aborted) {
+          setHistory(result.campaigns);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setHistoryError("Campaign history unavailable. Please retry.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setHistoryLoading(false);
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [access.status, access.client, revision, offset]);
+
+
+  async function createCampaign(event: FormEvent) {
+    event.preventDefault();
+
+    if (
+      submitting.current ||
+      access.status !== "authorized" ||
+      !access.client
+    ) return;
+
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    setLink("");
+    setCopied(false);
+
+    try {
+      const { data, error: authError } =
+        await access.client.auth.getSession();
+
+      if (authError || !data.session) {
+        throw new Error("Your session has expired.");
+      }
+
+      const selected = channels[Number(channel)];
+
+      const campaign = name.trim().toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 100);
+
+      if (!campaign) {
+        throw new Error("Enter a campaign name using letters or numbers.");
+      }
+
+      const fingerprint = JSON.stringify([
+        name.trim(), channel, destination, campaign
+      ]);
+
+      if (pendingRequest.current?.fingerprint !== fingerprint) {
+        pendingRequest.current = {
+          fingerprint,
+          id: crypto.randomUUID(),
+        };
+      }
+
+      const response = await fetch(
+        "/api/admin/marketing/campaigns",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + data.session.access_token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            requestId: pendingRequest.current.id,
+            name: name.trim(),
+            platform: selected[1],
+            source: selected[2],
+            medium: selected[3],
+            destination,
+            campaign,
+          }),
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Campaign creation failed.");
+      }
+
+      if (
+        typeof result.tracking_code !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(result.tracking_code)
+      ) {
+        throw new Error("Invalid tracking link response.");
+      }
+
+      setLink(
+        "https:" + "//www.elitepocketpt.com/go/" +
+        result.tracking_code
+      );
+      pendingRequest.current = null;
+      setOffset(0);
+      setRevision(value => value + 1);
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Campaign creation failed.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (access.status !== "authorized") {
+    return <ManagementState error={access.error} onRetry={access.retry} />;
+  }
+
+  const fieldStyle = "w-full rounded-lg border border-slate-600 bg-slate-900 px-4 py-3 text-white";
+
+  return (
+    <main className={styles.portal}>
+      <div className={styles.container}>
+        <div className={styles.pageHeading}>
+          <div>
+            <p className={styles.eyebrow}>Customer acquisition</p>
+            <h1>Marketing</h1>
+            <p className={styles.intro}>
+              Create campaigns and measurable marketing links.
+            </p>
+          </div>
+        </div>
+
+        <section className={`${styles.panel} mb-6`}>
+          <h2 className="text-xl font-semibold">Acquisition funnel</h2>
+
+          <p className="mt-2 text-sm text-slate-400">
+            Marketing activity from acquisition to paid conversion.
+          </p>
+
+          <form
+            className="mt-5 grid gap-4 sm:grid-cols-2"
+            onSubmit={event => {
+              event.preventDefault();
+              if (filterFrom && filterTo && filterFrom > filterTo) {
+                setFilterError("Start date must precede the end date.");
+                return;
+              }
+              setFilterError("");
+              const params = new URLSearchParams();
+              if (filterFrom) params.set("from", filterFrom);
+              if (filterTo) params.set("to", filterTo);
+              if (filterCampaign) params.set("campaign", filterCampaign);
+              setReportQuery(params.size ? "?" + params.toString() : "");
+            }}
+          >
+            <label className="grid gap-2">
+              From date
+              <input
+                type="date"
+                value={filterFrom}
+                onChange={event => setFilterFrom(event.target.value)}
+                className={fieldStyle}
+              />
+            </label>
+
+            <label className="grid gap-2">
+              To date
+              <input
+                type="date"
+                value={filterTo}
+                onChange={event => setFilterTo(event.target.value)}
+                className={fieldStyle}
+              />
+            </label>
+
+            <label className="grid gap-2">
+              Campaign
+              <select
+                value={filterCampaign}
+                onChange={event => setFilterCampaign(event.target.value)}
+                className={fieldStyle}
+              >
+                <option value="">All campaigns</option>
+                {report?.campaigns.map(campaign => (
+                  <option
+                    key={campaign.campaign_id}
+                    value={campaign.campaign_id}
+                  >
+                    {campaign.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white"
+              >
+                Apply filters
+              </button>
+              <button
+                type="button"
+                className="rounded-lg border border-slate-500 px-5 py-3"
+                onClick={() => {
+                  setFilterFrom("");
+                  setFilterTo("");
+                  setFilterCampaign("");
+                  setFilterError("");
+                  setReportQuery("");
+                }}
+              >
+                Reset
+              </button>
+            </div>
+
+            {filterError && <p role="alert">{filterError}</p>}
+          </form>
+
+          <p className="mt-3 text-xs text-slate-400">
+            Date filters use Dubai time and apply to this funnel only.
+          </p>
+
+          {!report?.funnel ? (
+            <p className="mt-5" role="status">
+              {!report && !reportError
+                ? "Loading acquisition funnel..."
+                : "Acquisition funnel unavailable."}
+            </p>
+          ) : (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {([
+                ["Observed sessions", "observed_sessions"],
+                ["Marketing touchpoints", "recorded_touchpoints"],
+                ["Unique marketing leads", "unique_leads"],
+                ["Newsletter leads", "newsletter_leads"],
+                ["Webinar leads", "webinar_leads"],
+                ["Apple App Store clicks", "apple_store_clicks"],
+                ["Google Play clicks", "google_play_clicks"],
+                ["Likely app registrations", "likely_app_registrations"],
+                ["Confirmed paying customers", "confirmed_paying_customers"],
+                ["Likely paying customers", "likely_paying_customers"],
+                ["Unknown acquisition source", "unattributed_paying_customers"]
+              ] as [string, keyof AcquisitionFunnel][]).map(([label, key]) => (
+                <div key={key}
+                  className="rounded-xl border border-slate-700 p-4">
+                  <p className="text-sm">{label}</p>
+                  <p className="mt-2 text-3xl font-semibold">
+                    {report.funnel![key].toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <p className="mt-4 text-xs text-slate-400">
+            These are retained-record activity counts, not a single
+            sequential customer cohort. Campaign participation can overlap.
+            Store clicks are not installations. Paying customers represent
+            eligible first observed purchases.
+          </p>
+        </section>
+
+        <section className={`${styles.panel} mb-6`}>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-semibold">Acquisition overview</h2>
+            <button
+              type="button"
+              onClick={() => setRevision(v => v + 1)}
+              className="rounded-lg border border-slate-500 px-4 py-2"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {reportError && (
+            <p role="alert">Acquisition report unavailable. Please retry.</p>
+          )}
+
+          {!report && !reportError && (
+            <p role="status">Loading acquisition report...</p>
+          )}
+
+          {report && (
+            <div className="mt-5 grid gap-6">
+              <div className="rounded-xl border border-slate-700 p-4">
+                <h3 className="font-semibold">System health</h3>
+
+                <div className="mt-3 grid gap-2 text-sm">
+                  {!report.scheduler_health ? (
+                    <p>Scheduler monitoring unavailable</p>
+                  ) : report.scheduler_health.jobs.length === 0 ? (
+                    <p>Marketing schedules not installed</p>
+                  ) : report.scheduler_health.jobs.map(job => (
+                    <div key={job.name}
+                      className="rounded-lg border border-slate-700 p-3">
+                      <p className="font-medium">
+                        {job.name === "eppt-marketing-commercial-sync"
+                          ? "Commercial synchronisation"
+                          : "Daily privacy and retention"}
+                      </p>
+                      <p>
+                        Schedule: {job.enabled ? "Enabled" : "Disabled"}
+                      </p>
+                      <p>
+                        Last execution: {
+                          job.last_run_status ?? "Not yet executed"
+                        }
+                      </p>
+                      {job.last_run_status === "failed" && (
+                        <p role="alert">
+                          Execution failed — investigation required
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {!report.operational_health ? (
+                  <p role="status">Monitoring unavailable</p>
+                ) : (
+                  <div className="mt-2 grid gap-2 text-sm">
+                    <p>
+                      Commercial synchronisation: {
+                        ({
+                          disabled: "Disabled",
+                          awaiting_initial_sync: "Awaiting initial synchronisation",
+                          overdue: "Overdue — investigation required",
+                          recent: "Recently synchronised"
+                        } as Record<string, string>)[
+                          report.operational_health.commercial_sync_status
+                        ] ?? "Unknown"
+                      }
+                    </p>
+                    <p>
+                      Missing payment values: {
+                        report.operational_health.unknown_payment_values
+                      }
+                    </p>
+                    <p>
+                      Unconfirmed refund status: {
+                        report.operational_health.unknown_refund_status
+                      }
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-sm">
+                Collection: {report.status.enabled ? "Active" : "Disabled"}
+              </p>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-700 p-4">
+                  <p>Campaign link requests</p>
+                  <p className="mt-2 text-3xl font-semibold">
+                    {report.aggregate_campaign_requests.toLocaleString()}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Aggregate measurement without individual tracking.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-700 p-4">
+                  <p>Recorded touchpoints</p>
+                  <p className="mt-2 text-3xl font-semibold">
+                    {(
+                      report.recorded_touchpoints +
+                      report.archived_recorded_touchpoints
+                    ).toLocaleString()}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-700 p-4">
+                  <p>Retained-record sessions</p>
+                  <p className="mt-2 text-3xl font-semibold">
+                    {report.observed_sessions.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm text-slate-400">
+                Campaign requests may include bots, previews and repeat visits.
+                They are not unique visitors or verified conversions.
+                Touchpoint totals include retained and archived activity.
+                Session counts exclude archived records and are not unique
+                people. Verified purchase values are reported separately.
+              </p>
+
+              <h3 className="font-semibold">Campaign performance</h3>
+
+              {report.campaigns.length === 0 && <p>No campaigns yet.</p>}
+
+              {report.campaigns.map(item => (
+                <div key={item.campaign_id}
+                  className="rounded-xl border border-slate-700 p-4">
+                  <p className="font-semibold">{item.name}</p>
+                  <p className="text-sm">{item.platform}</p>
+                  <p>{(
+                    report.aggregate_campaigns.find(
+                      row => row.campaign_id === item.campaign_id
+                    )?.request_count ?? 0
+                  ).toLocaleString()} campaign link requests</p>
+                  <p>{(
+                    item.recorded_touchpoints +
+                    (report.archived_campaigns.find(
+                      archived => archived.campaign_key === item.campaign_id
+                    )?.recorded_touchpoints ?? 0)
+                  ).toLocaleString()} lifetime touchpoints</p>
+                  <p>{item.observed_sessions} observed sessions</p>
+                </div>
+              ))}
+
+              <h3 className="font-semibold">Archived acquisition sources</h3>
+
+              {report.archived_sources.length === 0 && (
+                <p>No archived activity.</p>
+              )}
+
+              {report.archived_sources.map(item => (
+                <div
+                  key={JSON.stringify([
+                    item.acquisition_channel,
+                    item.acquisition_source,
+                    item.evidence_type
+                  ])}
+                  className="rounded-xl border border-slate-700 p-4"
+                >
+                  <p className="font-semibold">
+                    {item.acquisition_source}
+                  </p>
+                  <p className="text-sm">
+                    {item.acquisition_channel} · {item.evidence_type}
+                  </p>
+                  <p>{item.recorded_touchpoints.toLocaleString()} archived touchpoints</p>
+                </div>
+              ))}
+
+              <h3 className="font-semibold">Retained acquisition sources</h3>
+
+              {report.sources.length === 0 && (
+                <p>No acquisition activity recorded.</p>
+              )}
+
+              {report.sources.map(item => (
+                <div
+                  key={JSON.stringify([
+                    item.acquisition_channel,
+                    item.acquisition_source,
+                    item.evidence_type
+                  ])}
+                  className="rounded-xl border border-slate-700 p-4"
+                >
+                  <p className="font-semibold">
+                    {item.acquisition_source || "Unknown"}
+                  </p>
+                  <p className="text-sm">
+                    {item.acquisition_channel} · {item.evidence_type}
+                  </p>
+                  <p>{item.recorded_touchpoints} touchpoints</p>
+                  <p>{item.observed_sessions} observed sessions</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className={`${styles.panel} mb-6`}>
+          <h2 className="text-xl font-semibold">
+            Commercial performance
+          </h2>
+
+          {!report?.commercial ? (
+            <p className="mt-4">
+              Commercial reporting is currently unavailable.
+            </p>
+          ) : !report.commercial.last_successful_sync ? (
+            <p className="mt-4">
+              Awaiting initial commercial synchronisation.
+            </p>
+          ) : (
+            <div className="mt-5 grid gap-6">
+              <p className="text-sm text-slate-400">
+                Last synchronised: {
+                  new Date(
+                    report.commercial.last_successful_sync
+                  ).toLocaleString("en-GB", {
+                    timeZone: "Asia/Dubai"
+                  })
+                } Dubai time
+              </p>
+
+              <h3 className="font-semibold">
+                Customer acquisition
+              </h3>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {["confirmed", "candidate", "unattributed"].map(status => (
+                  <div key={status}
+                    className="rounded-xl border border-slate-700 p-4">
+                    <p>{
+                      ({
+                        confirmed: "Confirmed conversions",
+                        candidate: "Likely conversions",
+                        unattributed: "Unknown acquisition source"
+                      } as Record<string, string>)[status]
+                    }</p>
+                    <p className="mt-2 text-3xl font-semibold">
+                      {report.commercial!.customer_metrics
+                        .filter(row =>
+                          row.acquisition_classification ===
+                            "first_observed_purchase" &&
+                          row.attribution_status === status &&
+                          row.refund_status === "not_refunded"
+                        )
+                        .reduce((sum, row) => sum + row.customers, 0)
+                        .toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <h3 className="font-semibold">
+                Returning customer transactions
+              </h3>
+
+              <p className="text-2xl font-semibold">
+                {report.commercial.customer_metrics
+                  .filter(row =>
+                    row.acquisition_classification ===
+                      "returning_customer" &&
+                    row.refund_status === "not_refunded"
+                  )
+                  .reduce((sum, row) => sum + row.transactions, 0)
+                  .toLocaleString()}
+              </p>
+
+              <h3 className="font-semibold">
+                Campaign conversions
+              </h3>
+
+              {report.commercial.campaign_metrics.length === 0 &&
+                <p>No campaign conversions recorded.</p>}
+
+              {report.commercial.campaign_metrics.map(row => (
+                <div
+                  key={row.campaign_id + row.attribution_status}
+                  className="rounded-xl border border-slate-700 p-4"
+                >
+                  <p className="font-semibold">
+                    {report.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Campaign unavailable"}
+                  </p>
+                  <p className="capitalize">
+                    {row.attribution_status}: {row.customers} customers
+                  </p>
+                </div>
+              ))}
+
+              <h3 className="font-semibold">
+                Verified initial purchase values
+              </h3>
+
+              {report.commercial.monetary_metrics.length === 0 &&
+                <p>No eligible purchase values recorded.</p>}
+
+              {report.commercial.monetary_metrics.map(row => (
+                <div
+                  key={JSON.stringify([
+                    row.campaign_id,
+                    row.currency,
+                    row.attribution_status
+                  ])}
+                  className="rounded-xl border border-slate-700 p-4"
+                >
+                  <p className="font-semibold">
+                    {row.currency} {row.verified_purchase_value}
+                  </p>
+                  <p className="capitalize">
+                    {row.attribution_status}
+                  </p>
+                  <p className="text-sm">
+                    {report.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Unassigned campaign"}
+                  </p>
+                  <p>{row.transactions} transactions</p>
+                </div>
+              ))}
+
+              <h3 className="font-semibold">
+                Historical campaign performance
+              </h3>
+
+              {report.commercial.archived_campaign_metrics.length === 0 &&
+                <p>No archived commercial activity.</p>}
+
+              {report.commercial.archived_campaign_metrics.map(row => (
+                <div
+                  key={JSON.stringify([
+                    row.reporting_month,
+                    row.campaign_id,
+                    row.currency
+                  ])}
+                  className="rounded-xl border border-slate-700 p-4"
+                >
+                  <p className="font-semibold">
+                    {report.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Historical campaign"}
+                  </p>
+                  <p className="text-sm">
+                    {row.reporting_month.slice(0, 7)}
+                  </p>
+                  <p>{row.purchase_count} archived purchases</p>
+                  <p>
+                    {row.currency} {row.purchase_value_at_archival}
+                  </p>
+                </div>
+              ))}
+
+              <p className="text-sm text-slate-400">
+                Historical values reflect verified purchase values at
+                archival. Subsequent refunds are not reflected.
+                These values are not current net revenue.
+              </p>
+
+              <div className="text-sm text-slate-400">
+                <p>
+                  Unknown purchase values:
+                  {" "}{report.commercial.unknown_monetary_values}
+                </p>
+                <p>
+                  Unknown refund status:
+                  {" "}{report.commercial.unknown_refund_status}
+                </p>
+                <p className="mt-3">
+                  Acquisition figures represent first observed paid
+                  purchases, not guaranteed first-ever purchases.
+                  Likely conversions are based on matching email addresses and are not independently confirmed.
+                  Purchase values are not net revenue or profit.
+                  Currencies are reported separately.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className="mb-6 text-xl font-semibold">
+            Create campaign link
+          </h2>
+
+          <form onSubmit={createCampaign} className="grid max-w-2xl gap-5">
+            <label className="grid gap-2">
+              Campaign name
+              <input
+                required
+                maxLength={200}
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Post-workout nutrition campaign"
+                className={fieldStyle}
+              />
+            </label>
+
+            <label className="grid gap-2">
+              Marketing channel
+              <select
+                value={channel}
+                onChange={e => setChannel(e.target.value)}
+                className={fieldStyle}
+              >
+                {channels.map((item, index) =>
+                  <option key={index} value={index}>{item[0]}</option>
+                )}
+              </select>
+            </label>
+
+            <label className="grid gap-2">
+              Destination
+              <select
+                value={destination}
+                onChange={e => setDestination(e.target.value)}
+                className={fieldStyle}
+              >
+                {destinations.map(([path, title]) =>
+                  <option key={path} value={path}>{title}</option>
+                )}
+              </select>
+            </label>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
+            >
+              {busy ? "Creating..." : "Generate tracking link"}
+            </button>
+
+            {error && <p role="alert" className="text-red-400">{error}</p>}
+
+            {link && (
+              <div className="grid gap-3 rounded-xl border border-slate-600 p-4">
+                <label htmlFor="tracking-link">Your tracking link</label>
+                <input
+                  id="tracking-link"
+                  readOnly
+                  value={link}
+                  className={fieldStyle}
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(link);
+                      setCopied(true);
+                    } catch {
+                      setError("Copy the link manually from the field.");
+                    }
+                  }}
+                  className="rounded-lg border border-slate-500 px-4 py-2"
+                >
+                  {copied ? "Copied" : "Copy link"}
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+
+        <section className={`${styles.panel} mt-6`}>
+          <h2 className="mb-4 text-xl font-semibold">
+            Campaign history
+          </h2>
+
+          {historyLoading && <p role="status">Loading campaigns...</p>}
+
+          {historyError && (
+            <div role="alert">
+              <p>{historyError}</p>
+              <button onClick={() => setRevision(v => v + 1)}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!historyLoading && !historyError && history.length === 0 && (
+            <p>No campaigns on this page.</p>
+          )}
+
+          {history.map(item => {
+            const url = "https:" + "//www.elitepocketpt.com/go/" +
+              item.tracking_code;
+
+            return (
+              <article key={item.link_id}
+                className="mb-3 grid gap-2 rounded-xl border border-slate-700 p-4">
+                <h3 className="font-semibold">{item.name}</h3>
+                <p className="text-sm">
+                  {item.platform} · {item.destination_path}
+                </p>
+                <p className="text-sm">
+                  {item.campaign_active && item.link_active
+                    ? "Active" : "Disabled"}
+                </p>
+                <input readOnly value={url}
+                  aria-label={`Tracking link for ${item.name}`}
+                  className={fieldStyle} />
+                <button type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(url);
+                    } catch {
+                      setError("Copy the tracking link manually.");
+                    }
+                  }}
+                  className="rounded-lg border border-slate-500 px-4 py-2">
+                  Copy link
+                </button>
+              </article>
+            );
+          })}
+
+          <div className="flex gap-4">
+            <button disabled={offset === 0 || historyLoading}
+              onClick={() => setOffset(v => Math.max(0, v - 100))}>
+              Previous
+            </button>
+            <button disabled={history.length < 100 || historyLoading}
+              onClick={() => setOffset(v => v + 100)}>
+              Next
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

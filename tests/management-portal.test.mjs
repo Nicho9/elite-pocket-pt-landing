@@ -196,8 +196,8 @@ function portal(status = "authorized", continuation = "/admin/newsletter") {
 }
 test("portal cards retain exact order and functioning destinations", () => {
   const cards = nodes(portal(), (node) => node.props["data-area"]);
-  assert.deepEqual(cards.map((node) => node.props.href), ["/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations"]);
-  assert.deepEqual(cards.map((node) => nodes(node, (child) => child.type === "h2")[0].props.children), ["Admin", "VIP Clients", "Newsletter", "Webinars", "Consultations"]);
+  assert.deepEqual(cards.map((node) => node.props.href), ["/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing"]);
+  assert.deepEqual(cards.map((node) => nodes(node, (child) => child.type === "h2")[0].props.children), ["Admin", "VIP Clients", "Newsletter", "Webinars", "Consultations", "Marketing"]);
   const continueLink = nodes(portal(), (node) => node.props.children === "Continue to requested page")[0];
   assert.equal(continueLink.props.href, "/admin/newsletter"); assert.equal(continueLink.props.prefetch, false);
   assert.equal(nodes(portal("authorized", "//outside.test"), (node) => node.props.children === "Continue to requested page").length, 0);
@@ -206,7 +206,10 @@ test("portal never exposes management cards before access is verified", () => {
   for (const status of ["checking", "redirecting", "error"]) assert.equal(nodes(portal(status), (node) => node.props["data-area"]).length, 0);
 });
 test("management navigation matches nested routes without prefix collisions", () => {
-  for (const [path, expected] of [["/admin", "admin"], ["/admin/user/id", "admin"], ["/admin/transformations", "admin"], ["/admin/newsletter/drafts/id", "newsletter"], ["/admin/vip-clients", "vip"], ["/admin/webinars", "webinars"], ["/admin/portal", "portal"], ["/admin/newsletter-other", "admin"]]) assert.equal(navigation.activeManagementArea(path), expected);
+  for (const [path, expected] of [["/admin", "admin"], ["/admin/user/id", "admin"], ["/admin/transformations", "admin"], ["/admin/newsletter/drafts/id", "newsletter"], ["/admin/vip-clients", "vip"], ["/admin/webinars", "webinars"], ["/admin/portal", "portal"], ["/admin/newsletter-other", "admin"],
+    ["/admin/marketing", "marketing"],
+    ["/admin/marketing/campaigns", "marketing"],
+    ["/admin/marketing-other", "admin"]]) assert.equal(navigation.activeManagementArea(path), expected);
 });
 
 function shellFixture({ failure = false, accessStatus = "authorized", consultationStatus = "authorized", path = "/admin/newsletter/drafts/id" } = {}) {
@@ -237,7 +240,7 @@ function shellFixture({ failure = false, accessStatus = "authorized", consultati
 test("shared navigation includes portal return, all areas and current nested section", () => {
   const f = shellFixture(), tree = f.d.render({ children: React.createElement("main", {}, "Existing page") });
   const nav = nodes(tree, (node) => node.type === "nav")[0];
-  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin/portal", "/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations"]);
+  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin/portal", "/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing"]);
   assert.equal(nodes(nav, (node) => node.props["aria-current"] === "page")[0].props.href, "/admin/newsletter");
   assert.equal(nodes(tree, (node) => node.props.children === "Return to portal")[0].props.href, "/admin/portal");
 });
