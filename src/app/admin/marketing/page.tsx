@@ -89,6 +89,8 @@ type AcquisitionFunnel = {
 };
 
 type AcquisitionReport = {
+  historical_funnel?: Record<string, number> | null;
+
   funnel?: AcquisitionFunnel | null;
   scheduler_health?: {
     jobs: {
@@ -379,6 +381,32 @@ export default function MarketingPage() {
 
         <section className={`${styles.panel} mb-6`}>
           <h2 className="text-xl font-semibold">Acquisition funnel</h2>
+
+          {report?.historical_funnel && (
+            <div className="mt-4 rounded-xl border border-slate-700 p-4">
+              <h3 className="font-semibold">Historical acquisition activity</h3>
+              <p className="mt-2 text-xs text-slate-400">
+                Archived lifetime counts outside the identifiable
+                retention period. Date and campaign filters do not apply.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {[
+                  ["Apple Store clicks", "app_store_clicked"],
+                  ["Google Play clicks", "google_play_clicked"],
+                  ["Lead registration observations", "lead_registration_observations"],
+                  ["Likely app registrations", "app_registered"]
+                ].map(([label, key]) => (
+                  <div key={key}>
+                    <p className="text-sm">{label}</p>
+                    <p className="text-2xl font-semibold">
+                      {(report.historical_funnel?.[key] ?? 0).toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
 
           <p className="mt-2 text-sm text-slate-400">
             Marketing activity from acquisition to paid conversion.

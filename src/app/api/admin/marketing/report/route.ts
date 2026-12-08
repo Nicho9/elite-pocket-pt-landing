@@ -142,8 +142,15 @@ export async function GET(request: Request) {
       "marketing_scheduler_health_v1"
     ).abortSignal(AbortSignal.timeout(5000));
 
+    const historical = await client.rpc(
+      "marketing_historical_funnel_v1"
+    ).abortSignal(AbortSignal.timeout(5000));
+
     return reply({
       ...data,
+      historical_funnel: historical.error
+        ? null
+        : historical.data,
       funnel: funnelAvailable ? funnel.data : null,
       scheduler_health:
         !scheduler.error &&
