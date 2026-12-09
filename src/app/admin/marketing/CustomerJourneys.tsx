@@ -172,6 +172,16 @@ export default function CustomerJourneys({
 
   const customer = customers.find(c => c.user_id === selected);
 
+  const firstRecordedInteraction = customer
+    ? customer.interactions
+        .filter(i =>
+          Date.parse(i.occurred_at) <= Date.parse(customer.registered_at)
+        )
+        .sort((a, b) =>
+          Date.parse(a.occurred_at) - Date.parse(b.occurred_at)
+        )[0]
+    : undefined;
+
   const timeline = customer ? [
     ...customer.interactions.map(i => ({
       date: i.occurred_at,
@@ -212,7 +222,7 @@ export default function CustomerJourneys({
             customer.first_purchase ? "Previous purchaser" : "Registered user"}
         </p>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 p-5">
             <p className="text-sm text-slate-500">Reported discovery source</p>
             <p className="mt-2 text-xl font-semibold">
@@ -220,7 +230,21 @@ export default function CustomerJourneys({
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 p-5">
-            <p className="text-sm text-slate-500">Primary acquisition</p>
+            <p className="text-sm text-slate-500">First recorded interaction</p>
+            <p className="mt-2 text-xl font-semibold">
+              {firstRecordedInteraction
+                ? label(firstRecordedInteraction.channel)
+                : "Not recorded"}
+            </p>
+            {firstRecordedInteraction && (
+              <p className="mt-2 text-sm text-slate-500">
+                {firstRecordedInteraction.activity}
+                {" · "}{date(firstRecordedInteraction.occurred_at)}
+              </p>
+            )}
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm text-slate-500">Primary conversion attribution</p>
             <p className="mt-2 text-xl font-semibold">
               {label(customer.primary_acquisition)}
             </p>
@@ -311,7 +335,7 @@ export default function CustomerJourneys({
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              {["Channel", "Discovered", "Primary", "Assisted", "Primary share"].map(text => (
+              {["Channel", "Reported discovery", "Primary", "Assisted", "Primary share"].map(text => (
                 <th key={text} className="p-3">{text}</th>
               ))}
             </tr>
