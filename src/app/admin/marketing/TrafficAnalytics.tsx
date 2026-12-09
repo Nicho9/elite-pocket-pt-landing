@@ -142,14 +142,14 @@ export default function TrafficAnalytics({
   ).join(" ");
 
   return (
-    <section className={`${styles.panel} mb-6`}>
+    <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-blue-400">
+          <p className="text-xs font-medium uppercase tracking-widest text-blue-700">
             Website intelligence
           </p>
           <h2 className="mt-2 text-2xl font-semibold">Traffic & acquisition</h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-slate-500">
             Public website activity from Vercel Analytics
           </p>
         </div>
@@ -163,7 +163,7 @@ export default function TrafficAnalytics({
               className={`rounded-lg px-3 py-2 text-sm ${
                 period === days
                   ? "bg-blue-600 text-white"
-                  : "border border-slate-700 text-slate-300"
+                  : "border border-slate-200 text-slate-700"
               }`}
             >
               {days} days
@@ -171,7 +171,7 @@ export default function TrafficAnalytics({
           ))}
           <button
             onClick={() => setRevision(v => v + 1)}
-            className="rounded-lg border border-slate-700 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
           >
             Refresh
           </button>
@@ -179,13 +179,13 @@ export default function TrafficAnalytics({
       </div>
 
       {loading && (
-        <p className="mt-3 text-sm text-slate-400" role="status">
+        <p className="mt-3 text-sm text-slate-500" role="status">
           {report ? "Updating analytics…" : "Loading website analytics…"}
         </p>
       )}
 
       {failed && (
-        <p className="mt-3 text-sm text-amber-300" role="status">
+        <p className="mt-3 text-sm text-amber-700" role="status">
           {report
             ? "Update unavailable. Showing previous results."
             : "Website analytics currently unavailable."}
@@ -203,19 +203,19 @@ export default function TrafficAnalytics({
                 : "—"],
               ["Average engagement time", "Not measured"],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-slate-700 p-4">
-                <p className="text-sm text-slate-400">{label}</p>
+              <div key={label} className="rounded-xl border border-slate-200 p-4">
+                <p className="text-sm text-slate-500">{label}</p>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p>
               </div>
             ))}
           </div>
 
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-xs text-slate-500">
             {report.totals?.query.since.slice(0, 10)} to {report.totals?.query.until.slice(0, 10)} UTC.
             Current day may be incomplete.
           </p>
 
-          <div className="mt-8 rounded-xl border border-slate-700 p-5">
+          <div className="mt-8 rounded-xl border border-slate-200 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-lg font-semibold">Traffic trend</h3>
               <div className="flex gap-2">
@@ -227,7 +227,7 @@ export default function TrafficAnalytics({
                     className={`rounded-lg px-3 py-2 text-sm ${
                       metric === value
                         ? "bg-blue-600 text-white"
-                        : "border border-slate-700"
+                        : "border border-slate-200"
                     }`}
                   >
                     {value === "visitors" ? "Visitors" : "Page views"}
@@ -244,9 +244,9 @@ export default function TrafficAnalytics({
                     <line x1="55" x2="765"
                       y1={190 - fraction * 155}
                       y2={190 - fraction * 155}
-                      stroke="#334155" strokeDasharray="4 4" />
+                      stroke="#e2e8f0" strokeDasharray="4 4" />
                     <text x="40" y={194 - fraction * 155}
-                      textAnchor="end" fill="#94a3b8" fontSize="12">
+                      textAnchor="end" fill="#64748b" fontSize="12">
                       {Math.round(chartMax * fraction)}
                     </text>
                   </g>
@@ -259,18 +259,18 @@ export default function TrafficAnalytics({
                   />
                 )}
 
-                <path d={path} fill="none" stroke="#60a5fa"
+                <path d={path} fill="none" stroke="#2563eb"
                   strokeWidth="2.5" strokeLinejoin="round" />
 
                 {chartPoints.map((point, index) => (
                   <g key={index}>
-                    <circle cx={point.x} cy={point.y} r="3" fill="#60a5fa">
+                    <circle cx={point.x} cy={point.y} r="3" fill="#2563eb">
                       <title>{point.row.timestamp?.slice(0, 10)}: {point.row[metric]}</title>
                     </circle>
                     {(index === 0 || index === daily.length - 1 ||
                       index % Math.ceil(daily.length / 6) === 0) && (
                       <text x={point.x} y="215" textAnchor="middle"
-                        fontSize="11" fill="#94a3b8">
+                        fontSize="11" fill="#64748b">
                         {point.row.timestamp?.slice(5, 10)}
                       </text>
                     )}
@@ -278,22 +278,22 @@ export default function TrafficAnalytics({
                 ))}
               </svg>
             ) : (
-              <p className="mt-5 text-sm text-slate-400">
+              <p className="mt-5 text-sm text-slate-500">
                 {report.daily ? "No recorded activity." : "Trend data unavailable."}
               </p>
             )}
           </div>
 
           <div className="mt-8 grid gap-6 xl:grid-cols-2">
-            <div className="overflow-x-auto rounded-xl border border-slate-700 p-5">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 p-5">
               <h3 className="text-lg font-semibold">Traffic sources</h3>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-500">
                 Percentage share of recorded page views
               </p>
 
               <table className="mt-5 w-full text-sm">
-                <thead className="text-left text-slate-400">
-                  <tr className="border-b border-slate-700">
+                <thead className="text-left text-slate-500">
+                  <tr className="border-b border-slate-200">
                     <th className="pb-3">Source</th>
                     <th className="pb-3 text-right">Visitors*</th>
                     <th className="pb-3 text-right">Views</th>
@@ -302,7 +302,7 @@ export default function TrafficAnalytics({
                 </thead>
                 <tbody>
                   {sources.map(([name, row]) => (
-                    <tr key={name} className="border-b border-slate-800">
+                    <tr key={name} className="border-b border-slate-100">
                       <td className="py-4 pr-3 font-medium">{name}</td>
                       <td className="text-right tabular-nums">{number(row.visitors)}</td>
                       <td className="text-right tabular-nums">{number(row.pageviews)}</td>
@@ -317,22 +317,22 @@ export default function TrafficAnalytics({
               </table>
 
               {!sources.length && (
-                <p className="mt-4 text-sm text-slate-400">
+                <p className="mt-4 text-sm text-slate-500">
                   {report.referrals ? "No recorded sources." : "Source data unavailable."}
                 </p>
               )}
-              <p className="mt-4 text-xs text-slate-400">
+              <p className="mt-4 text-xs text-slate-500">
                 *Visitor counts across referrers may overlap.
                 Unidentified traffic is not necessarily direct traffic.
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-700 p-5">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 p-5">
               <h3 className="text-lg font-semibold">Most visited pages</h3>
 
               <table className="mt-5 w-full text-sm">
-                <thead className="text-left text-slate-400">
-                  <tr className="border-b border-slate-700">
+                <thead className="text-left text-slate-500">
+                  <tr className="border-b border-slate-200">
                     <th className="pb-3">Page</th>
                     <th className="pb-3 text-right">Visitors</th>
                     <th className="pb-3 text-right">Views</th>
@@ -341,7 +341,7 @@ export default function TrafficAnalytics({
                 </thead>
                 <tbody>
                   {[...pages].sort((a, b) => b.pageviews - a.pageviews).map(row => (
-                    <tr key={row.requestPath} className="border-b border-slate-800">
+                    <tr key={row.requestPath} className="border-b border-slate-100">
                       <td className="py-4 pr-3 font-medium">
                         {pageNames[row.requestPath ?? ""] ?? row.requestPath}
                       </td>
@@ -358,22 +358,22 @@ export default function TrafficAnalytics({
               </table>
 
               {!pages.length && (
-                <p className="mt-4 text-sm text-slate-400">
+                <p className="mt-4 text-sm text-slate-500">
                   {report.pages ? "No recorded page views." : "Page data unavailable."}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="mt-6 rounded-xl border border-slate-700 p-5">
+          <div className="mt-6 rounded-xl border border-slate-200 p-5">
             <h3 className="text-lg font-semibold">Campaign traffic</h3>
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 text-xs text-slate-500">
               Website visits grouped by recorded UTM source.
             </p>
 
             {campaigns.filter(row => row.utmSource).length > 0 ? (
               <table className="mt-4 w-full text-sm">
-                <thead className="text-left text-slate-400">
+                <thead className="text-left text-slate-500">
                   <tr>
                     <th className="pb-3">Campaign source</th>
                     <th className="pb-3 text-right">Visitors</th>
@@ -382,7 +382,7 @@ export default function TrafficAnalytics({
                 </thead>
                 <tbody>
                   {campaigns.filter(row => row.utmSource).map(row => (
-                    <tr key={row.utmSource} className="border-t border-slate-800">
+                    <tr key={row.utmSource} className="border-t border-slate-100">
                       <td className="py-3">{row.utmSource}</td>
                       <td className="text-right">{number(row.visitors)}</td>
                       <td className="text-right">{number(row.pageviews)}</td>
@@ -391,7 +391,7 @@ export default function TrafficAnalytics({
                 </tbody>
               </table>
             ) : (
-              <p className="mt-4 text-sm text-slate-400">
+              <p className="mt-4 text-sm text-slate-500">
                 {report.campaigns
                   ? "No tagged campaign traffic recorded for this period."
                   : "Campaign traffic data unavailable."}
@@ -399,7 +399,7 @@ export default function TrafficAnalytics({
             )}
           </div>
 
-          <p className="mt-5 text-xs text-slate-400">
+          <p className="mt-5 text-xs text-slate-500">
             Private routes are excluded. Internal visits to public pages may
             still be included. Detailed analytics are limited to the latest
             31 days by the current Vercel plan.

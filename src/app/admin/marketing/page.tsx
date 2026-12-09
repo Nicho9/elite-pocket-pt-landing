@@ -389,23 +389,23 @@ export default function MarketingPage() {
     return <ManagementState error={access.error} onRetry={access.retry} />;
   }
 
-  const fieldStyle = "w-full rounded-lg border border-slate-600 bg-slate-900 px-4 py-3 text-white";
+  const fieldStyle = "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900";
 
   return (
-    <main className={styles.portal}>
+    <main className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10">
       <div className={styles.container}>
-        <div className={styles.pageHeading}>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-5">
           <div>
-            <p className={styles.eyebrow}>Customer acquisition</p>
-            <h1>Marketing</h1>
-            <p className={styles.intro}>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700">Customer acquisition</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Marketing</h1>
+            <p className="mt-2 text-sm text-slate-500">
               Understand your leads, customer acquisition and commercial performance.
             </p>
           </div>
         </div>
 
         <nav aria-label="Marketing reports"
-          className="mb-6 flex flex-wrap gap-2 border-b border-slate-700 pb-4">
+          className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
           {marketingSections.map(([key, label]) => (
             <button
               key={key}
@@ -415,7 +415,7 @@ export default function MarketingPage() {
               className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                 activeSection === key
                   ? "bg-blue-600 text-white"
-                  : "bg-slate-800/60 text-slate-300 hover:bg-slate-700"
+                  : "bg-white text-slate-700 hover:bg-slate-700"
               }`}
             >
               {label}
@@ -439,17 +439,17 @@ export default function MarketingPage() {
         <div hidden={activeSection !== "campaigns"}>
 
         <details className="mb-6">
-          <summary className="cursor-pointer rounded-xl border border-slate-700 p-4 font-semibold">
+          <summary className="cursor-pointer rounded-xl border border-slate-200 p-4 font-semibold">
             Campaign tracking and system health
           </summary>
           <div className="mt-4">
-        <section className={`${styles.panel} mb-6`}>
+        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
           <h2 className="text-xl font-semibold">Tracked campaign activity</h2>
 
           {report?.historical_funnel && (
-            <div className="mt-4 rounded-xl border border-slate-700 p-4">
+            <div className="mt-4 rounded-xl border border-slate-200 p-4">
               <h3 className="font-semibold">Archived campaign tracking activity</h3>
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-500">
                 Archived lifetime counts outside the identifiable
                 retention period. Date and campaign filters do not apply.
               </p>
@@ -472,7 +472,7 @@ export default function MarketingPage() {
           )}
 
 
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-slate-500">
             Marketing activity from acquisition to paid conversion.
           </p>
 
@@ -540,7 +540,7 @@ export default function MarketingPage() {
               </button>
               <button
                 type="button"
-                className="rounded-lg border border-slate-500 px-5 py-3"
+                className="rounded-lg border border-slate-300 px-5 py-3"
                 onClick={() => {
                   setFilterFrom("");
                   setFilterTo("");
@@ -556,7 +556,7 @@ export default function MarketingPage() {
             {filterError && <p role="alert">{filterError}</p>}
           </form>
 
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-xs text-slate-500">
             Date filters use Dubai time and apply to this funnel only.
           </p>
 
@@ -582,7 +582,7 @@ export default function MarketingPage() {
                 ["Unknown acquisition source", "unattributed_paying_customers"]
               ] as [string, keyof AcquisitionFunnel][]).map(([label, key]) => (
                 <div key={key}
-                  className="rounded-xl border border-slate-700 p-4">
+                  className="rounded-xl border border-slate-200 p-4">
                   <p className="text-sm">{label}</p>
                   <p className="mt-2 text-3xl font-semibold">
                     {report.funnel![key].toLocaleString()}
@@ -592,7 +592,7 @@ export default function MarketingPage() {
             </div>
           )}
 
-          <p className="mt-4 text-xs text-slate-400">
+          <p className="mt-4 text-xs text-slate-500">
             These are retained-record activity counts, not a single
             sequential customer cohort. Campaign participation can overlap.
             Store clicks are not installations. Paying customers represent
@@ -600,13 +600,13 @@ export default function MarketingPage() {
           </p>
         </section>
 
-        <section className={`${styles.panel} mb-6`}>
+        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-xl font-semibold">Acquisition overview</h2>
             <button
               type="button"
               onClick={() => setRevision(v => v + 1)}
-              className="rounded-lg border border-slate-500 px-4 py-2"
+              className="rounded-lg border border-slate-300 px-4 py-2"
             >
               Refresh
             </button>
@@ -622,7 +622,7 @@ export default function MarketingPage() {
 
           {report && (
             <div className="mt-5 grid gap-6">
-              <div className="rounded-xl border border-slate-700 p-4">
+              <div className="rounded-xl border border-slate-200 p-4">
                 <h3 className="font-semibold">System health</h3>
 
                 <div className="mt-3 grid gap-2 text-sm">
@@ -632,7 +632,7 @@ export default function MarketingPage() {
                     <p>Marketing schedules not installed</p>
                   ) : report.scheduler_health.jobs.map(job => (
                     <div key={job.name}
-                      className="rounded-lg border border-slate-700 p-3">
+                      className="rounded-lg border border-slate-200 p-3">
                       <p className="font-medium">
                         {job.name === "eppt-marketing-commercial-sync"
                           ? "Commercial synchronisation"
@@ -690,16 +690,16 @@ export default function MarketingPage() {
               </p>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-xl border border-slate-700 p-4">
+                <div className="rounded-xl border border-slate-200 p-4">
                   <p>Campaign link requests</p>
                   <p className="mt-2 text-3xl font-semibold">
                     {report.aggregate_campaign_requests.toLocaleString()}
                   </p>
-                  <p className="mt-2 text-xs text-slate-400">
+                  <p className="mt-2 text-xs text-slate-500">
                     Aggregate measurement without individual tracking.
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-700 p-4">
+                <div className="rounded-xl border border-slate-200 p-4">
                   <p>Recorded touchpoints</p>
                   <p className="mt-2 text-3xl font-semibold">
                     {(
@@ -708,7 +708,7 @@ export default function MarketingPage() {
                     ).toLocaleString()}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-700 p-4">
+                <div className="rounded-xl border border-slate-200 p-4">
                   <p>Retained-record sessions</p>
                   <p className="mt-2 text-3xl font-semibold">
                     {report.observed_sessions.toLocaleString()}
@@ -716,7 +716,7 @@ export default function MarketingPage() {
                 </div>
               </div>
 
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 Campaign requests may include bots, previews and repeat visits.
                 They are not unique visitors or verified conversions.
                 Touchpoint totals include retained and archived activity.
@@ -730,7 +730,7 @@ export default function MarketingPage() {
 
               {report.campaigns.map(item => (
                 <div key={item.campaign_id}
-                  className="rounded-xl border border-slate-700 p-4">
+                  className="rounded-xl border border-slate-200 p-4">
                   <p className="font-semibold">{item.name}</p>
                   <p className="text-sm">{item.platform}</p>
                   <p>{(
@@ -761,7 +761,7 @@ export default function MarketingPage() {
                     item.acquisition_source,
                     item.evidence_type
                   ])}
-                  className="rounded-xl border border-slate-700 p-4"
+                  className="rounded-xl border border-slate-200 p-4"
                 >
                   <p className="font-semibold">
                     {item.acquisition_source}
@@ -786,7 +786,7 @@ export default function MarketingPage() {
                     item.acquisition_source,
                     item.evidence_type
                   ])}
-                  className="rounded-xl border border-slate-700 p-4"
+                  className="rounded-xl border border-slate-200 p-4"
                 >
                   <p className="font-semibold">
                     {item.acquisition_source || "Unknown"}
@@ -802,7 +802,7 @@ export default function MarketingPage() {
           )}
         </section>
 
-        <section className={`${styles.panel} mb-6`}>
+        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
           <h2 className="text-xl font-semibold">
             Commercial performance
           </h2>
@@ -817,7 +817,7 @@ export default function MarketingPage() {
             </p>
           ) : (
             <div className="mt-5 grid gap-6">
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 Last synchronised: {
                   new Date(
                     report.commercial.last_successful_sync
@@ -834,7 +834,7 @@ export default function MarketingPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 {["confirmed", "candidate", "unattributed"].map(status => (
                   <div key={status}
-                    className="rounded-xl border border-slate-700 p-4">
+                    className="rounded-xl border border-slate-200 p-4">
                     <p>{
                       ({
                         confirmed: "Confirmed conversions",
@@ -882,7 +882,7 @@ export default function MarketingPage() {
               {report.commercial.campaign_metrics.map(row => (
                 <div
                   key={row.campaign_id + row.attribution_status}
-                  className="rounded-xl border border-slate-700 p-4"
+                  className="rounded-xl border border-slate-200 p-4"
                 >
                   <p className="font-semibold">
                     {report.campaigns.find(c =>
@@ -909,7 +909,7 @@ export default function MarketingPage() {
                     row.currency,
                     row.attribution_status
                   ])}
-                  className="rounded-xl border border-slate-700 p-4"
+                  className="rounded-xl border border-slate-200 p-4"
                 >
                   <p className="font-semibold">
                     {row.currency} {row.verified_purchase_value}
@@ -940,7 +940,7 @@ export default function MarketingPage() {
                     row.campaign_id,
                     row.currency
                   ])}
-                  className="rounded-xl border border-slate-700 p-4"
+                  className="rounded-xl border border-slate-200 p-4"
                 >
                   <p className="font-semibold">
                     {report.campaigns.find(c =>
@@ -957,13 +957,13 @@ export default function MarketingPage() {
                 </div>
               ))}
 
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 Historical values reflect verified purchase values at
                 archival. Subsequent refunds are not reflected.
                 These values are not current net revenue.
               </p>
 
-              <div className="text-sm text-slate-400">
+              <div className="text-sm text-slate-500">
                 <p>
                   Unknown purchase values:
                   {" "}{report.commercial.unknown_monetary_values}
@@ -987,7 +987,7 @@ export default function MarketingPage() {
           </div>
         </details>
 
-        <section className={styles.panel}>
+        <section className="rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm">
           <h2 className="mb-6 text-xl font-semibold">
             Create campaign link
           </h2>
@@ -1039,10 +1039,10 @@ export default function MarketingPage() {
               {busy ? "Creating..." : "Generate tracking link"}
             </button>
 
-            {error && <p role="alert" className="text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-red-700">{error}</p>}
 
             {link && (
-              <div className="grid gap-3 rounded-xl border border-slate-600 p-4">
+              <div className="grid gap-3 rounded-xl border border-slate-300 p-4">
                 <label htmlFor="tracking-link">Your tracking link</label>
                 <input
                   id="tracking-link"
@@ -1060,7 +1060,7 @@ export default function MarketingPage() {
                       setError("Copy the link manually from the field.");
                     }
                   }}
-                  className="rounded-lg border border-slate-500 px-4 py-2"
+                  className="rounded-lg border border-slate-300 px-4 py-2"
                 >
                   {copied ? "Copied" : "Copy link"}
                 </button>
@@ -1069,7 +1069,7 @@ export default function MarketingPage() {
           </form>
         </section>
 
-        <section className={`${styles.panel} mt-6`}>
+        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mt-6`}>
           <h2 className="mb-4 text-xl font-semibold">
             Campaign history
           </h2>
@@ -1095,7 +1095,7 @@ export default function MarketingPage() {
 
             return (
               <article key={item.link_id}
-                className="mb-3 grid gap-2 rounded-xl border border-slate-700 p-4">
+                className="mb-3 grid gap-2 rounded-xl border border-slate-200 p-4">
                 <h3 className="font-semibold">{item.name}</h3>
                 <p className="text-sm">
                   {item.platform} · {item.destination_path}
@@ -1115,7 +1115,7 @@ export default function MarketingPage() {
                       setError("Copy the tracking link manually.");
                     }
                   }}
-                  className="rounded-lg border border-slate-500 px-4 py-2">
+                  className="rounded-lg border border-slate-300 px-4 py-2">
                   Copy link
                 </button>
               </article>
