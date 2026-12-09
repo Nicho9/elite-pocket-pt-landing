@@ -1,0 +1,366 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Interaction = {
+  channel: string;
+  activity: string;
+  occurred_at: string;
+  evidence: string;
+};
+
+type CommercialEvent = {
+  event_type: string;
+  occurred_at: string;
+  provider: string;
+  payment_status: string;
+  refunded: boolean | null;
+  money: {
+    amount?: string;
+    currency?: string;
+    status?: string;
+  } | null;
+};
+
+type Customer = {
+  user_id: string;
+  name: string | null;
+  discovery_source: string;
+  primary_acquisition: string | null;
+  registered_at: string;
+  first_purchase: string | null;
+  currently_paying: boolean;
+  assisted_channels: string[];
+  interactions: Interaction[];
+  commercial_history: CommercialEvent[];
+};
+
+const labels: Record<string, string> = {
+  instagram_mike_nicholson: "Mike Nicholson Instagram",
+  instagram_pocket_pt: "Elite Pocket PT Instagram",
+  instagram: "Instagram",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  linkedin: "LinkedIn",
+  youtube: "YouTube",
+  friend_referral: "Personal referral",
+  consultation: "Consultation",
+  webinar: "Webinar",
+  newsletter: "Newsletter",
+  paid_advertising: "Paid advertising",
+  unknown: "Unknown",
+  other: "Other",
+  recorded_email_click: "Recorded email click",
+  matched_registration: "Matching registration",
+  matched_assessment: "Recorded assessment",
+  recorded_completion: "Recorded completion",
+  consented_matching_email: "Consented email match",
+};
+
+const label = (value: string | null) =>
+  value ? labels[value] ?? value.replaceAll("_", " ") : "Unavailable";
+
+const date = (value: string) =>
+  new Date(value).toLocaleDateString("en-GB", {
+    timeZone: "Asia/Dubai",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+export default function CustomerJourneys({
+  getToken,
+}: {
+  getToken: () => Promise<string>;
+}) {
+  const [customers, setCustomers] = useState<Customer[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [scope, setScope] = useState("paying");
+  const [search, setSearch] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setFailed(false);
+
+    async function load() {
+      try {
+        const token = await getToken();
+        const response = await fetch("/api/admin/marketing/journeys", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error();
+
+        const result = await response.json();
+        if (!Array.isArray(result.customers)) throw new Error();
+
+        if (!controller.signal.aborted) {
+          setCustomers(result.customers);
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [getToken, revision]);
+
+  const panel =
+    "rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm";
+
+  if (!customers) {
+    return (
+      <section className={panel}>
+        <h2 className="text-xl font-semibold">Customer journeys</h2>
+        <p className="mt-3 text-sm text-slate-500" role="status">
+          {failed
+            ? "Customer journeys unavailable."
+            : "Loading customer journeys…"}
+        </p>
+        {failed && (
+          <button onClick={() => setRevision(v => v + 1)}
+            className="mt-4 rounded-lg border border-slate-200 px-4 py-2">
+            Retry
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  const cohort = customers.filter(c =>
+    scope === "paying" ? c.currently_paying :
+    scope === "historical" ? c.first_purchase !== null : true
+  );
+
+  const purchasers = cohort.filter(c => c.first_purchase !== null);
+
+  const summary = new Map<string, {
+    discovery: number;
+    primary: number;
+    assists: number;
+  }>();
+
+  function channel(name: string) {
+    if (!summary.has(name)) {
+      summary.set(name, { discovery: 0, primary: 0, assists: 0 });
+    }
+    return summary.get(name)!;
+  }
+
+  for (const c of purchasers) {
+    channel(c.discovery_source).discovery += 1;
+    channel(c.primary_acquisition ?? "unknown").primary += 1;
+    for (const assist of new Set(c.assisted_channels)) {
+      channel(assist).assists += 1;
+    }
+  }
+
+  const rows = Array.from(summary.entries())
+    .sort((a, b) => b[1].primary - a[1].primary);
+
+  const visible = cohort.filter(c =>
+    `${c.name ?? ""} ${label(c.discovery_source)} ${label(c.primary_acquisition)}`
+      .toLowerCase().includes(search.toLowerCase())
+  );
+
+  const customer = customers.find(c => c.user_id === selected);
+
+  const timeline = customer ? [
+    ...customer.interactions.map(i => ({
+      date: i.occurred_at,
+      title: i.activity,
+      detail: `${label(i.channel)} · ${label(i.evidence)}`,
+    })),
+    {
+      date: customer.registered_at,
+      title: "App registration",
+      detail: `Reported discovery: ${label(customer.discovery_source)}`,
+    },
+    ...customer.commercial_history.map(e => ({
+      date: e.occurred_at,
+      title: label(e.event_type),
+      detail: `${label(e.provider)} · ${label(e.payment_status)}${
+        e.money?.status === "verified"
+          ? ` · ${e.money.currency} ${e.money.amount}`
+          : ""
+      }${e.refunded ? " · Refunded" : ""}`,
+    })),
+  ].sort((a, b) => Date.parse(a.date) - Date.parse(b.date)) : [];
+
+  if (customer) {
+    return (
+      <section className={panel}>
+        <button
+          onClick={() => setSelected(null)}
+          className="mb-6 text-sm font-medium text-blue-700"
+        >
+          ← All customers
+        </button>
+
+        <h2 className="text-2xl font-semibold">
+          {customer.name || "Unnamed customer"}
+        </h2>
+        <p className="mt-2 text-sm text-slate-500">
+          {customer.currently_paying ? "Paying subscriber" :
+            customer.first_purchase ? "Previous purchaser" : "Registered user"}
+        </p>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm text-slate-500">Reported discovery source</p>
+            <p className="mt-2 text-xl font-semibold">
+              {label(customer.discovery_source)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm text-slate-500">Primary acquisition</p>
+            <p className="mt-2 text-xl font-semibold">
+              {label(customer.primary_acquisition)}
+            </p>
+          </div>
+        </div>
+
+        <h3 className="mt-7 font-semibold">Assisted conversions</h3>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {customer.assisted_channels.length
+            ? customer.assisted_channels.map(source => (
+              <span key={source}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                {label(source)}
+              </span>
+            ))
+            : <p className="text-sm text-slate-500">No recorded assists.</p>}
+        </div>
+
+        <h3 className="mt-8 text-lg font-semibold">Customer timeline</h3>
+        <ol className="mt-5 ml-2 border-l-2 border-slate-200">
+          {timeline.map((event, index) => (
+            <li key={index} className="relative pb-7 pl-6">
+              <span className="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-blue-600 ring-4 ring-white" />
+              <p className="text-xs text-slate-500">{date(event.date)}</p>
+              <p className="mt-1 font-semibold">{event.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{event.detail}</p>
+            </li>
+          ))}
+        </ol>
+
+        <p className="text-xs text-slate-500">
+          Only recorded interactions are shown. Primary acquisition follows
+          the business attribution hierarchy and does not prove causation.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className={panel}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-semibold">Customer acquisition journeys</h2>
+        <button onClick={() => setRevision(v => v + 1)}
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm">
+          Refresh
+        </button>
+      </div>
+
+      {failed && (
+        <p className="mt-3 text-sm text-slate-500">
+          Refresh unavailable. Showing previous results.
+        </p>
+      )}
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        {[
+          ["paying", "Current paying customers"],
+          ["historical", "All historical purchasers"],
+          ["all", "All registered accounts"],
+        ].map(([key, text]) => (
+          <button key={key} onClick={() => setScope(key)}
+            aria-pressed={scope === key}
+            className={`rounded-lg px-4 py-2 text-sm ${
+              scope === key
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 bg-white text-slate-700"
+            }`}>
+            {text}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          ["Customers in view", cohort.length],
+          ["Currently paying", cohort.filter(c => c.currently_paying).length],
+          ["Recorded purchasers", purchasers.length],
+        ].map(([text, value]) => (
+          <div key={text} className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm text-slate-500">{text}</p>
+            <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="mt-8 text-lg font-semibold">Acquisition performance</h3>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              {["Channel", "Discovered", "Primary", "Assisted", "Primary share"].map(text => (
+                <th key={text} className="p-3">{text}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([name, values]) => (
+              <tr key={name} className="border-b border-slate-100">
+                <td className="p-3 font-medium">{label(name)}</td>
+                <td className="p-3">{values.discovery}</td>
+                <td className="p-3">{values.primary}</td>
+                <td className="p-3">{values.assists}</td>
+                <td className="p-3">
+                  {purchasers.length
+                    ? (100 * values.primary / purchasers.length).toFixed(1) + "%"
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-3 text-xs text-slate-500">
+        Based on recorded purchasers in the selected group.
+        Assisted conversions overlap and must not be added to primary conversions.
+      </p>
+
+      <h3 className="mt-8 text-lg font-semibold">Individual customers</h3>
+      <input
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        placeholder="Search customer or acquisition source"
+        className="mt-4 w-full rounded-lg border border-slate-200 bg-white p-3 text-slate-900"
+      />
+
+      <div className="mt-4 divide-y divide-slate-100">
+        {visible.map(c => (
+          <button key={c.user_id} onClick={() => setSelected(c.user_id)}
+            className="grid w-full gap-2 py-4 text-left hover:bg-slate-50 sm:grid-cols-3">
+            <span className="font-semibold">{c.name || "Unnamed customer"}</span>
+            <span className="text-sm text-slate-600">{label(c.discovery_source)}</span>
+            <span className="flex justify-between text-sm text-slate-700">
+              {label(c.primary_acquisition)}
+              <span aria-hidden="true">→</span>
+            </span>
+          </button>
+        ))}
+        {!visible.length && (
+          <p className="py-5 text-sm text-slate-500">No matching customers.</p>
+        )}
+      </div>
+    </section>
+  );
+}

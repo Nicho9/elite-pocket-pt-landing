@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BusinessOverview from "./BusinessOverview";
+import CustomerJourneys from "./CustomerJourneys";
 import TrafficAnalytics from "./TrafficAnalytics";
 import { useAdminAccess } from "../_components/useAdminAccess";
 import ManagementState from "../_components/ManagementState";
@@ -427,7 +428,14 @@ export default function MarketingPage() {
           <TrafficAnalytics getToken={getBusinessToken} />
         )}
 
-        {activeSection !== "traffic" && activeSection !== "campaigns" && (
+        {(activeSection === "acquisition" || activeSection === "customers") && (
+          <CustomerJourneys getToken={getBusinessToken} />
+        )}
+
+        {activeSection !== "traffic" &&
+          activeSection !== "campaigns" &&
+          activeSection !== "acquisition" &&
+          activeSection !== "customers" && (
           <BusinessOverview
             getToken={getBusinessToken}
             revision={revision}
