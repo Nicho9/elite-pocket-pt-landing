@@ -33,7 +33,6 @@ export async function recordMarketingRegistration(
         )
       : null;
 
-    if (!sessionId) return;
 
     const client = createMarketingClient();
 
