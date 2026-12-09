@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import BusinessOverview from "./BusinessOverview";
 import { useAdminAccess } from "../_components/useAdminAccess";
 import ManagementState from "../_components/ManagementState";
 import styles from "../_components/Management.module.css";
@@ -150,6 +151,12 @@ type AcquisitionReport = {
 
 export default function MarketingPage() {
   const access = useAdminAccess();
+  const getBusinessToken = useCallback(async () => {
+    if (!access.client) throw new Error("Session unavailable");
+    const { data, error } = await access.client.auth.getSession();
+    if (error || !data.session) throw new Error("Session unavailable");
+    return data.session.access_token;
+  }, [access.client]);
   const [name, setName] = useState("");
   const [channel, setChannel] = useState("0");
   const [destination, setDestination] = useState("/");
@@ -374,17 +381,24 @@ export default function MarketingPage() {
             <p className={styles.eyebrow}>Customer acquisition</p>
             <h1>Marketing</h1>
             <p className={styles.intro}>
-              Create campaigns and measurable marketing links.
+              Understand your leads, customer acquisition and commercial performance.
             </p>
           </div>
         </div>
 
+        <BusinessOverview getToken={getBusinessToken} revision={revision} />
+
+        <details className="mb-6">
+          <summary className="cursor-pointer rounded-xl border border-slate-700 p-4 font-semibold">
+            Campaign tracking and system health
+          </summary>
+          <div className="mt-4">
         <section className={`${styles.panel} mb-6`}>
-          <h2 className="text-xl font-semibold">Acquisition funnel</h2>
+          <h2 className="text-xl font-semibold">Tracked campaign activity</h2>
 
           {report?.historical_funnel && (
             <div className="mt-4 rounded-xl border border-slate-700 p-4">
-              <h3 className="font-semibold">Historical acquisition activity</h3>
+              <h3 className="font-semibold">Archived campaign tracking activity</h3>
               <p className="mt-2 text-xs text-slate-400">
                 Archived lifetime counts outside the identifiable
                 retention period. Date and campaign filters do not apply.
@@ -399,7 +413,7 @@ export default function MarketingPage() {
                   <div key={key}>
                     <p className="text-sm">{label}</p>
                     <p className="text-2xl font-semibold">
-                      {(report.historical_funnel?.[key] ?? 0).toLocaleString()}
+                      {report.historical_funnel?.[key]?.toLocaleString() ?? "Unavailable"}
                     </p>
                   </div>
                 ))}
@@ -919,6 +933,9 @@ export default function MarketingPage() {
             </div>
           )}
         </section>
+
+          </div>
+        </details>
 
         <section className={styles.panel}>
           <h2 className="mb-6 text-xl font-semibold">
