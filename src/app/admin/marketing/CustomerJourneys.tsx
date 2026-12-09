@@ -26,6 +26,9 @@ type Customer = {
   user_id: string;
   name: string | null;
   discovery_source: string;
+  original_discovery_source?: string;
+  correction_reason?: string | null;
+  corrected_at?: string | null;
   primary_acquisition: string | null;
   registered_at: string;
   first_purchase: string | null;
@@ -48,6 +51,11 @@ const labels: Record<string, string> = {
   webinar: "Webinar",
   newsletter: "Newsletter",
   paid_advertising: "Paid advertising",
+  email: "Email",
+  google_search: "Google Search",
+  chatgpt: "ChatGPT",
+  claude: "Claude",
+  gemini: "Gemini",
   unknown: "Unknown",
   other: "Other",
   recorded_email_click: "Recorded email click",
@@ -79,6 +87,11 @@ export default function CustomerJourneys({
   const [search, setSearch] = useState("");
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [source, setSource] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -172,6 +185,35 @@ export default function CustomerJourneys({
 
   const customer = customers.find(c => c.user_id === selected);
 
+  async function saveCorrection() {
+    if (!customer || saving || !reason.trim()) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const token = await getToken();
+      const response = await fetch("/api/admin/marketing/journeys", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: customer.user_id,
+          source,
+          reason: reason.trim(),
+        }),
+      });
+      if (!response.ok) throw new Error();
+      setEditing(false);
+      setReason("");
+      setRevision(v => v + 1);
+    } catch {
+      setSaveError("Correction could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const firstRecordedInteraction = customer
     ? customer.interactions
         .filter(i =>
@@ -208,7 +250,7 @@ export default function CustomerJourneys({
     return (
       <section className={panel}>
         <button
-          onClick={() => setSelected(null)}
+          disabled={saving} onClick={() => { setEditing(false); setSelected(null); }}
           className="mb-6 text-sm font-medium text-blue-700"
         >
           ← All customers
@@ -249,6 +291,93 @@ export default function CustomerJourneys({
               {label(customer.primary_acquisition)}
             </p>
           </div>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-slate-200 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">Acquisition correction</h3>
+            {!editing && (
+              <button
+                className="text-sm font-medium text-blue-700"
+                onClick={() => {
+                  setSource(customer.discovery_source);
+                  setReason("");
+                  setSaveError("");
+                  setEditing(true);
+                }}>
+                Edit discovery source
+              </button>
+            )}
+          </div>
+
+          {customer.corrected_at && (
+            <div className="mt-3 text-sm text-slate-600">
+              <p>Original response: {label(customer.original_discovery_source ?? null)}</p>
+              <p>Correction: {label(customer.discovery_source)}</p>
+              <p>Reason: {customer.correction_reason}</p>
+              <p>Updated: {date(customer.corrected_at)}</p>
+            </div>
+          )}
+
+          {editing && (
+            <div className="mt-4 space-y-3">
+              <label className="block text-sm font-medium">
+                Corrected discovery source
+                <select
+                  value={source}
+                  disabled={saving}
+                  onChange={e => setSource(e.target.value)}
+                  className="mt-2 block w-full rounded-lg border border-slate-200 bg-white p-3">
+                  {[
+                    "instagram_mike_nicholson", "instagram_pocket_pt",
+                    "email", "facebook", "friend_referral",
+                    "google_search", "consultation", "webinar",
+                    "newsletter", "paid_advertising", "tiktok",
+                    "linkedin", "youtube", "chatgpt", "claude",
+                    "gemini", "other", "unknown",
+                  ].map(value => (
+                    <option key={value} value={value}>{label(value)}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block text-sm font-medium">
+                Reason for correction
+                <textarea
+                  value={reason}
+                  disabled={saving}
+                  maxLength={500}
+                  onChange={e => setReason(e.target.value)}
+                  className="mt-2 block w-full rounded-lg border border-slate-200 p-3"
+                  rows={2}
+                />
+              </label>
+
+              <p className="text-xs text-slate-500">
+                The original customer response and recorded marketing evidence
+                will be preserved.
+              </p>
+
+              {saveError && (
+                <p role="alert" className="text-sm text-slate-600">{saveError}</p>
+              )}
+
+              <div className="flex gap-3">
+                <button
+                  disabled={saving || !reason.trim()}
+                  onClick={saveCorrection}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">
+                  {saving ? "Saving…" : "Save correction"}
+                </button>
+                <button
+                  disabled={saving}
+                  onClick={() => setEditing(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <h3 className="mt-7 font-semibold">Assisted conversions</h3>
