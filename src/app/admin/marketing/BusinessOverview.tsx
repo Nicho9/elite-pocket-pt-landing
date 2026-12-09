@@ -35,6 +35,11 @@ type BusinessReport = {
       googlePlayClicks: number;
     };
   }[];
+  consultation_acquisition?: {
+    clients: number;
+    subsequent_app_registrations: number;
+    subsequent_registrations_currently_paying: number;
+  };
   acquisition_sources: {
     source: string;
     registrations: number;
@@ -75,12 +80,43 @@ export default function BusinessOverview({
   const [report, setReport] = useState<BusinessReport | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [campaigns, setCampaigns] = useState<BusinessReport["newsletter_campaigns"] | null>(null);
+  const [campaignsFailed, setCampaignsFailed] = useState(false);
+  const overviewReady = report !== null;
+
+  useEffect(() => {
+    if (!overviewReady) return;
+
+    const controller = new AbortController();
+    setCampaignsFailed(false);
+
+    async function loadCampaigns() {
+      try {
+        const token = await getToken();
+        const response = await fetch("/api/admin/marketing/newsletter", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Array.isArray(data.campaigns)) throw new Error();
+
+        if (!controller.signal.aborted) setCampaigns(data.campaigns);
+      } catch {
+        if (!controller.signal.aborted) setCampaignsFailed(true);
+      }
+    }
+
+    void loadCampaigns();
+    return () => controller.abort();
+  }, [getToken, overviewReady, revision, retry]);
 
   useEffect(() => {
     const controller = new AbortController();
 
     setFailed(false);
-    setReport(null);
 
     async function load() {
       try {
@@ -177,7 +213,78 @@ export default function BusinessOverview({
       </section>
 
       <section className={`${styles.panel} mb-6`}>
+        <h2 className="text-xl font-semibold">Where are your leads coming from?</h2>
+
+        <div className="mt-5 grid gap-5">
+          {report.channel_performance
+            .filter(row => row.channel !== "app_signup")
+            .sort((a, b) => b.contacts - a.contacts)
+            .map(row => {
+              const max = Math.max(
+                1,
+                ...report.channel_performance
+                  .filter(item => item.channel !== "app_signup")
+                  .map(item => item.contacts)
+              );
+
+              return (
+                <div key={row.channel}>
+                  <div className="mb-2 flex items-center justify-between gap-4">
+                    <span className="font-medium">
+                      {labels[row.channel] ?? row.channel ?? "Unknown"}
+                    </span>
+                    <span className="text-xl font-semibold">
+                      {row.contacts.toLocaleString("en-GB")}
+                    </span>
+                  </div>
+                  <div className="h-3 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-blue-500"
+                      style={{ width: `${100 * row.contacts / max}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+
+        <p className="mt-4 text-xs text-slate-400">
+          Recorded contacts by source. Audiences may overlap.
+          Imported contacts have no verified original acquisition channel.
+          App-generated newsletter signups are excluded from this chart.
+        </p>
+      </section>
+
+      <section className={`${styles.panel} mb-6`}>
         <h2 className="text-xl font-semibold">Customer acquisition</h2>
+
+        <div className="mt-5 rounded-xl border border-blue-500/40 bg-blue-500/5 p-5">
+          <h3 className="text-lg font-semibold">Consultation acquisition</h3>
+
+          {report.consultation_acquisition ? (
+            <div className="mt-4 grid grid-cols-3 gap-4">
+              {[
+                ["Consultation clients", report.consultation_acquisition.clients],
+                ["Subsequent app registrations", report.consultation_acquisition.subsequent_app_registrations],
+                ["Currently paying", report.consultation_acquisition.subsequent_registrations_currently_paying],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-sm text-slate-300">{label}</p>
+                  <p className="mt-2 text-3xl font-semibold">{value}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3">Consultation acquisition data unavailable.</p>
+          )}
+
+          <p className="mt-4 text-xs text-slate-400">
+            Email-matched clients who registered after their consultation registration.
+            These customers may also appear in the registration sources below.
+          </p>
+        </div>
+
+        <h3 className="mt-6 font-semibold">Reported registration sources</h3>
         <p className="mt-2 text-sm text-slate-400">
           Recorded app registration sources and current paying subscribers.
         </p>
@@ -268,7 +375,7 @@ export default function BusinessOverview({
 
         <div className="mt-6 overflow-x-auto">
           <h3 className="mb-4 font-semibold">Newsletter campaign results</h3>
-          {Array.isArray(report.newsletter_campaigns) ? (
+          {campaigns !== null ? (
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-700">
@@ -278,7 +385,7 @@ export default function BusinessOverview({
                 </tr>
               </thead>
               <tbody>
-                {report.newsletter_campaigns.map(c => {
+                {campaigns.map(c => {
                   const a = c.analytics;
                   const sent = a.accepted ?? a.sent;
                   return (
@@ -305,7 +412,7 @@ export default function BusinessOverview({
               </tbody>
             </table>
           ) : (
-            <p>Newsletter campaign reporting unavailable.</p>
+            <p role="status">{campaignsFailed ? "Newsletter campaign reporting unavailable." : "Loading newsletter campaign results..."}</p>
           )}
           <p className="mt-4 text-xs text-slate-400">
             Recorded opens and clicks may include automated activity.

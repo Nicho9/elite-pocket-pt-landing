@@ -150,7 +150,7 @@ type AcquisitionReport = {
 };
 
 export default function MarketingPage() {
-  const access = useAdminAccess();
+  const access = useAdminAccess({ preserveNewsletterEditor: true });
   const getBusinessToken = useCallback(async () => {
     if (!access.client) throw new Error("Session unavailable");
     const { data, error } = await access.client.auth.getSession();
@@ -192,7 +192,6 @@ export default function MarketingPage() {
 
     async function loadReport() {
       setReportError(false);
-      setReport(null);
 
       try {
         const { data, error } = await client.auth.getSession();
@@ -232,7 +231,6 @@ export default function MarketingPage() {
     async function load() {
       setHistoryLoading(true);
       setHistoryError("");
-      setHistory([]);
 
       try {
         const { data, error } = await client.auth.getSession();
