@@ -20,6 +20,7 @@ const PUBLIC_PATHS = new Set([
 
 const pending: AcquisitionCandidate[] = [];
 let lastAcquisitionUrl = "";
+let initialAcquisitionObserved = false;
 let submitting = false;
 
 function MarketingCaptureInner({
@@ -44,9 +45,15 @@ function MarketingCaptureInner({
         ) {
           const next = readAcquisitionCandidate();
 
-          if (next && pending.length < 50) {
+          if (
+            next &&
+            pending.length < 50 &&
+            (!initialAcquisitionObserved || next.linkCode || next.utm)
+          ) {
             pending.push(next);
           }
+
+          initialAcquisitionObserved = true;
         }
       }
 
@@ -76,18 +83,11 @@ function MarketingCaptureInner({
             return;
           }
 
-          if (preference.consent !== "accepted") {
-            // Do not retain a browsing history before consent.
-            if (pending.length > 1) {
-              pending.splice(0, pending.length - 1);
-            }
-            return;
-          }
-
           const renewal = await fetch("/api/marketing/consent", {
             method: "POST",
             headers: {
-              "x-marketing-consent": "renew"
+              "x-marketing-consent": preference.consent === "accepted"
+                ? "renew" : "automatic"
             },
             cache: "no-store",
             signal: AbortSignal.timeout(5000)

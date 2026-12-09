@@ -92,7 +92,12 @@ export function readAcquisitionCandidate():
   const source = classifyReferrer(document.referrer);
 
   if (source.channel === "unknown") {
-    return null;
+    return {
+      eventKey: crypto.randomUUID(),
+      advertising,
+      landingPath: url.pathname,
+      referrer: document.referrer ? "unknown" : "direct",
+    };
   }
 
   const referrer = new URL(document.referrer);

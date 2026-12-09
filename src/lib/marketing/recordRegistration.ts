@@ -27,7 +27,7 @@ export async function recordMarketingRegistration(
       incoming.cookies.get(MARKETING_CONSENT_COOKIE)?.value
     );
 
-    const sessionId = consent === "accepted"
+    const sessionId = consent !== "declined"
       ? verifyMarketingSessionToken(
           incoming.cookies.get(MARKETING_SESSION_COOKIE)?.value
         )

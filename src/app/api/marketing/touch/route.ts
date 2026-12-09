@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     request.cookies.get(MARKETING_CONSENT_COOKIE)?.value
   );
 
-  if (consent !== "accepted") return result(403);
+  if (consent === "declined") return result(403);
 
   try {
     const sessionId = verifyMarketingSessionToken(
@@ -223,11 +223,9 @@ export async function POST(request: NextRequest) {
       return result(400);
     }
 
-    const source = classifyReferrer(body.referrer);
-
-    if (source.channel === "unknown") {
-      return result(200);
-    }
+    const source = body.referrer === "direct"
+      ? { channel: "direct", source: "direct" }
+      : classifyReferrer(body.referrer);
 
     const { data, error } = await client.rpc(
       "marketing_record_referral_v2",

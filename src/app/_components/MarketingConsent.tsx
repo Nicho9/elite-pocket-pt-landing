@@ -37,7 +37,7 @@ export default function MarketingConsent() {
           : "undecided";
 
         setConsent(value);
-        setOpen(value === "undecided");
+        setOpen(false);
         setLoaded(true);
       })
       .catch(() => {
@@ -106,9 +106,9 @@ export default function MarketingConsent() {
       </h2>
 
       <p className="mt-2 text-sm text-slate-300">
-        Optional marketing tracking helps us understand how
-        people discover Elite Pocket PT. You can decline and
-        continue using our website and free resources.
+        Marketing attribution helps us understand how people
+        discover Elite Pocket PT. It is enabled by default.
+        You can disable it here at any time.
       </p>
 
       <Link href="/privacy" className="mt-2 inline-block text-sm underline">
@@ -122,7 +122,7 @@ export default function MarketingConsent() {
           onClick={() => choose("declined")}
           className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
         >
-          Decline optional
+          Disable tracking
         </button>
 
         <button
@@ -131,11 +131,11 @@ export default function MarketingConsent() {
           onClick={() => choose("accepted")}
           className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
         >
-          Accept optional
+          Enable tracking
         </button>
       </div>
 
-      {consent !== "undecided" && (
+      {loaded && (
         <button
           type="button"
           onClick={() => setOpen(false)}

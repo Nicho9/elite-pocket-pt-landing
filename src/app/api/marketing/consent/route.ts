@@ -28,6 +28,18 @@ export async function POST(request: NextRequest) {
 
   const requestedChoice = request.headers.get("x-marketing-consent");
   const renewal = requestedChoice === "renew";
+  const automatic = requestedChoice === "automatic";
+  const existingPreference = parseMarketingConsent(
+    request.cookies.get(MARKETING_CONSENT_COOKIE)?.value
+  );
+
+  if (automatic && existingPreference === "declined") {
+    return NextResponse.json(
+      { consent: "declined" },
+      { status: 403 }
+    );
+  }
+
 
   if (
     renewal &&
@@ -41,7 +53,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const choice = renewal ? "accepted" : requestedChoice;
+  const choice = renewal || automatic ? "accepted" : requestedChoice;
 
 
   if (choice !== "accepted" && choice !== "declined") {
@@ -72,7 +84,7 @@ export async function POST(request: NextRequest) {
   };
 
   const response = NextResponse.json(
-    { consent: choice },
+    { consent: automatic ? existingPreference : choice },
     { headers: { "Cache-Control": "no-store" } }
   );
 
@@ -147,8 +159,12 @@ export async function POST(request: NextRequest) {
       }
 
       const { data, error } = await client.rpc(
-        "marketing_create_session_v1",
-        { p_consent_version: MARKETING_CONSENT_VERSION }
+        automatic && existingPreference !== "accepted"
+          ? "marketing_create_default_session_v1"
+          : "marketing_create_session_v1",
+        automatic && existingPreference !== "accepted"
+          ? {}
+          : { p_consent_version: MARKETING_CONSENT_VERSION }
       );
 
       if (error || typeof data !== "string") {
@@ -170,7 +186,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!renewal) {
+    if (!renewal && !automatic) {
       response.cookies.set(
         MARKETING_CONSENT_COOKIE,
         `${MARKETING_CONSENT_VERSION}:${choice}`,
