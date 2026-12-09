@@ -150,7 +150,26 @@ type AcquisitionReport = {
   }[];
 };
 
+const marketingSections = [
+  ["overview", "Overview"],
+  ["traffic", "Website traffic"],
+  ["leads", "Lead generation"],
+  ["acquisition", "Customer acquisition"],
+  ["customers", "Paying customers"],
+  ["newsletter", "Newsletter"],
+  ["consultations", "Consultations"],
+  ["webinars", "Webinars"],
+  ["social", "Organic social"],
+  ["advertising", "Paid advertising"],
+  ["revenue", "Revenue"],
+  ["campaigns", "Campaign management"],
+] as const;
+
+type MarketingSection = typeof marketingSections[number][0];
+
 export default function MarketingPage() {
+  const [activeSection, setActiveSection] =
+    useState<MarketingSection>("overview");
   const access = useAdminAccess({ preserveNewsletterEditor: true });
   const getBusinessToken = useCallback(async () => {
     if (!access.client) throw new Error("Session unavailable");
@@ -385,8 +404,39 @@ export default function MarketingPage() {
           </div>
         </div>
 
-        <TrafficAnalytics getToken={getBusinessToken} />
-        <BusinessOverview getToken={getBusinessToken} revision={revision} />
+        <nav aria-label="Marketing reports"
+          className="mb-6 flex flex-wrap gap-2 border-b border-slate-700 pb-4">
+          {marketingSections.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={activeSection === key ? "page" : undefined}
+              onClick={() => setActiveSection(key)}
+              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                activeSection === key
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-800/60 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {activeSection === "traffic" && (
+          <TrafficAnalytics getToken={getBusinessToken} />
+        )}
+
+        {activeSection !== "traffic" && activeSection !== "campaigns" && (
+          <BusinessOverview
+            getToken={getBusinessToken}
+            revision={revision}
+            section={activeSection}
+            onNavigate={setActiveSection}
+          />
+        )}
+
+        <div hidden={activeSection !== "campaigns"}>
 
         <details className="mb-6">
           <summary className="cursor-pointer rounded-xl border border-slate-700 p-4 font-semibold">
@@ -1083,6 +1133,7 @@ export default function MarketingPage() {
             </button>
           </div>
         </section>
+        </div>
       </div>
     </main>
   );
