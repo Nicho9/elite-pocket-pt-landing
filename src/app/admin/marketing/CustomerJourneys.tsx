@@ -137,7 +137,9 @@ export default function CustomerJourneys({
     scope === "historical" ? c.first_purchase !== null : true
   );
 
-  const purchasers = cohort.filter(c => c.first_purchase !== null);
+  const purchasers = cohort.filter(c =>
+    c.currently_paying || c.first_purchase !== null
+  );
 
   const summary = new Map<string, {
     discovery: number;
@@ -295,7 +297,7 @@ export default function CustomerJourneys({
         {[
           ["Customers in view", cohort.length],
           ["Currently paying", cohort.filter(c => c.currently_paying).length],
-          ["Recorded purchasers", purchasers.length],
+          ["Verified purchasers", purchasers.length],
         ].map(([text, value]) => (
           <div key={text} className="rounded-xl border border-slate-200 p-5">
             <p className="text-sm text-slate-500">{text}</p>
