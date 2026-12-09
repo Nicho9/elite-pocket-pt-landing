@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BusinessOverview from "./BusinessOverview";
+import TrafficAnalytics from "./TrafficAnalytics";
 import { useAdminAccess } from "../_components/useAdminAccess";
 import ManagementState from "../_components/ManagementState";
 import styles from "../_components/Management.module.css";
@@ -384,6 +385,7 @@ export default function MarketingPage() {
           </div>
         </div>
 
+        <TrafficAnalytics getToken={getBusinessToken} />
         <BusinessOverview getToken={getBusinessToken} revision={revision} />
 
         <details className="mb-6">
