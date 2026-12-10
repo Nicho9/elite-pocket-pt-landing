@@ -1,0 +1,103 @@
+{
+  "source": "Genuine Vercel provider aggregate responses through revised traffic adapter; isolated synthetic administrator",
+  "periods": [
+    7,
+    14,
+    30
+  ],
+  "viewports": [
+    1440,
+    390,
+    320
+  ],
+  "independent_trend_failure": true,
+  "session_preserved": true,
+  "page_errors": [],
+  "production_mutations": 0,
+  "implementation_files": [
+    "src/app/admin/marketing/TrafficAnalytics.tsx",
+    "src/app/api/admin/marketing/traffic/route.ts",
+    "tests/marketing-traffic.test.mjs"
+  ],
+  "source_sha256": {
+    "src/app/admin/marketing/TrafficAnalytics.tsx": "d75615143b1796796925a24b828e01d700cb229c83ae0ada3f376b64b455366f",
+    "src/app/api/admin/marketing/traffic/route.ts": "2232796b2a12b10580220f7efed2877872fce5912fd04248a0048b70c5cf5d91",
+    "tests/marketing-traffic.test.mjs": "14baa75183fa679596192de8c0ed8a6888fd9696c4e014e34811957ebcdefe4a"
+  },
+  "focused_tests": {
+    "new_traffic_tests": 6,
+    "existing_deliverable_1_2_presentation_tests": 14,
+    "all_passed": true,
+    "final_traffic_rerun_passed": true
+  },
+  "targeted_typescript": "PASS",
+  "targeted_eslint": "PASS",
+  "git_diff_whitespace": "PASS",
+  "before_boundary_inconsistency": {
+    "count_query": {
+      "since": "2026-11-10T00:00:00.000Z",
+      "until": "2026-12-10T00:00:00.000Z",
+      "filter": "requestPath in ('/','/newsletter','/consultations','/vip-webinars','/vip-webinars/post-workout-nutrition','/vip-webinars/post-workout-nutrition/register','/elite-band','/how-to','/elite-8-week-transformation')"
+    },
+    "count_pageviews": 177,
+    "daily_query": {
+      "since": "2026-11-10T00:00:00.000Z",
+      "until": "2026-12-11T00:00:00.000Z",
+      "filter": "requestPath in ('/','/newsletter','/consultations','/vip-webinars','/vip-webinars/post-workout-nutrition','/vip-webinars/post-workout-nutrition/register','/elite-band','/how-to','/elite-8-week-transformation')",
+      "limit": 31
+    },
+    "daily_pageviews": 182
+  },
+  "corrected_periods": [
+    {
+      "days": 7,
+      "range": {
+        "since": "2026-12-03T00:00:00.000Z",
+        "until": "2026-12-10T00:00:00.000Z",
+        "bucket_timezone": "UTC"
+      },
+      "visitors": 42,
+      "pageviews": 70,
+      "daily_pageviews": 70,
+      "page_breakdown_pageviews": 70,
+      "referrer_pageviews": 70
+    },
+    {
+      "days": 14,
+      "range": {
+        "since": "2026-11-26T00:00:00.000Z",
+        "until": "2026-12-10T00:00:00.000Z",
+        "bucket_timezone": "UTC"
+      },
+      "visitors": 64,
+      "pageviews": 109,
+      "daily_pageviews": 109,
+      "page_breakdown_pageviews": 109,
+      "referrer_pageviews": 109
+    },
+    {
+      "days": 30,
+      "range": {
+        "since": "2026-11-10T00:00:00.000Z",
+        "until": "2026-12-10T00:00:00.000Z",
+        "bucket_timezone": "UTC"
+      },
+      "visitors": 116,
+      "pageviews": 177,
+      "daily_pageviews": 177,
+      "page_breakdown_pageviews": 177,
+      "referrer_pageviews": 177
+    }
+  ],
+  "limitations": [
+    "Provider buckets are UTC days, not Dubai calendar days.",
+    "Historical range is provider-returned coverage, not a guaranteed lifetime archive; latest day may be incomplete.",
+    "UTM-source request returns HTTP 402 payment_required on the connected provider plan.",
+    "Engagement duration is not supplied.",
+    "Existing public-page allowlist remains in force.",
+    "Browser verification uses synthetic local administrator authentication with genuine captured provider aggregates; no production deployment."
+  ],
+  "committed": false,
+  "deployed": false,
+  "unrelated_tracked_files_unchanged": true
+}
