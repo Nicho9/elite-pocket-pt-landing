@@ -20,7 +20,8 @@ export default function SavedAudienceDetails({audience}:{audience:string}) {
   return <aside aria-label="Saved audience selection" className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">
     <p className="font-semibold">Saved audience selection</p>
     {current?.error?<p role="alert">{current.error}</p>:current?.data?<>
-      <p className="mt-1">{Object.entries(current.data.filters).filter(([,v])=>v).map(([k,v])=>`${k}: ${options.find(([id])=>id===v)?.[1] || v}`).join(' · ') || 'All newsletter contacts'}</p>
+      <p className="mt-1">{Object.entries(current.data.filters).filter(([k,v])=>v && !['registeredFrom','registeredThrough'].includes(k)).map(([k,v])=>`${k}: ${options.find(([id])=>id===v)?.[1] || v}`).join(' · ') || (current.data.filters.registeredFrom?'All other newsletter filters':'All newsletter contacts')}</p>
+      {current.data.filters.registeredFrom && <p className="mt-1">Registration: {current.data.filters.registeredFrom} to {current.data.filters.registeredThrough}, inclusive (Asia/Dubai).</p>}
       <p className="mt-2">{current.data.eligibleCount} currently eligible. All filters apply together; the full recipient list is checked again at approval.</p>
     </>:<p>Loading saved filters…</p>}
   </aside>;
