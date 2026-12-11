@@ -1,0 +1,30 @@
+{
+  "current_website_head": "34889479152309892e21825c4824db4092a04d68",
+  "known_pre_Task2_website_source": "7a393ce",
+  "backend_head": "e8644fb9abd5d63817adb5c2ceb3786cc48b5dbc",
+  "accepted_newsletter_commit": "223078c49719323e115671d26e0ca8ee80b7c6a6",
+  "migrations_already_installed": [
+    "supabase/migrations/20261210100000_newsletter_campaign_summary_performance.sql",
+    "supabase/migrations/20261210114422_marketing_activity_reporting.sql"
+  ],
+  "proposed_steps": [
+    "Lead review of 15-row matrix, current snapshots, 62 screenshots and documented qualifications; owner approval still required.",
+    "Resolve existing Vercel read access and confirm production analytics token availability; record current immutable deployment ID and source commit. Recheck only blocked provider/deployment reads.",
+    "Create a clean release worktree based on verified Git main, preserving commit 34889479152309892e21825c4824db4092a04d68 without rewriting it. Copy only the 17 allowlisted assignment files and reviewed safe evidence; leave all unrelated dirty/untracked work in the original workspace.",
+    "Review exact staged diff, checksums and secrets; confirm no environment files, generated caches, browser dependencies, unrelated consent tests or tsconfig changes. Commit only after explicit owner approval.",
+    "Run the production build, TypeScript and targeted checks on that exact clean candidate; document the existing lint disposition. Obtain deployment approval, then deploy only the website candidate using the existing release mechanism. Do not apply SQL again.",
+    "After authorised deployment, perform read-only smoke checks of authenticated/unauthorised access, all dashboard sections and session preservation; do not make production corrections."
+  ],
+  "rollback": {
+    "procedure": "If release fails, restore the recorded preceding immutable website deployment using the existing Vercel rollback procedure. Keep the additive read-only backend functions installed; do not revert accepted newsletter reporting or modify operational data.",
+    "active_immutable_deployment_verified": false,
+    "blocker": "Existing credential returned HTTP 403 for project metadata; a precise deployment ID must be recorded before any release."
+  },
+  "preservation": {
+    "source_files_compared": 600,
+    "changes_during_D5": [],
+    "staged_files": 0,
+    "D3_preserved": true,
+    "known_secret_scan_passed": true
+  }
+}

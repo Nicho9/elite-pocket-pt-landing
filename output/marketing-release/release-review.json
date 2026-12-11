@@ -1,0 +1,86 @@
+{
+  "status": "Prepared for owner approval; not committed, pushed or deployed",
+  "worktree": "/private/tmp/elite-pocket-pt-marketing-release-20261211",
+  "base_commit": "34889479152309892e21825c4824db4092a04d68",
+  "deliverable3_preserved": true,
+  "proposed_commit_message": "Complete commercial marketing dashboard presentation and acceptance",
+  "candidate_scope": {
+    "assignment_files": 17,
+    "accepted_evidence_files": 77,
+    "release_evidence_files": 2,
+    "total_proposed_files": 96,
+    "new_application_development": false,
+    "sql_note": "docs/sql/marketing-activity-reporting.proposed.sql is the already-installed review reference; do not apply it again."
+  },
+  "build": {
+    "command": "npm run build -- --webpack",
+    "equivalent_command": [
+      "build",
+      "--webpack"
+    ],
+    "candidate": "/private/tmp/elite-pocket-pt-marketing-release-20261211",
+    "exit_code": 0,
+    "signal": null,
+    "wall_seconds": 12.924,
+    "completed_at": "2026-12-11T01:55:32.382Z",
+    "source_environment": "Existing configured environment loaded into process only; no environment file copied",
+    "result": "PASS",
+    "compiled_seconds": 5.6,
+    "typescript_seconds": 3.7,
+    "static_pages": 59,
+    "initial_environment_failure": "Sandbox blocked Google Fonts DNS; authorised network retry passed with unchanged source.",
+    "client_bundle_secret_scan": {
+      "bundles": 139,
+      "configured_secret_matches": 0
+    }
+  },
+  "preview": {
+    "url": "http://localhost:43160/admin/marketing",
+    "bind_address": "127.0.0.1",
+    "runtime": "Production next start serving this candidate build",
+    "authentication": "Owner signed in through unchanged application login using existing administrator account; no fixture or guard bypass",
+    "observed_at_dubai": "2026-12-11 05:57:15",
+    "business_figures": {
+      "verified_paying": 15,
+      "eligible_registrations": 99,
+      "with_access": 38,
+      "consolidated_contacts": 425,
+      "newsletter_audience": 394,
+      "contacts_without_accounts": 358,
+      "consultation_clients": 12
+    },
+    "production_session": "Original production tabs/session retained",
+    "qualification": "Local environment has no VERCEL_ANALYTICS_TOKEN; local traffic section may be unavailable. Production authenticated traffic connectivity is verified separately in blocker-resolution.json. No credentials or production configuration changed."
+  },
+  "evidence_interpretation": {
+    "historical_evidence": "Deliverable 4 and 5 evidence copied byte-for-byte. Earlier Vercel blockers recorded there are superseded by blocker-resolution.json. No tests or 62 screenshot checks were repeated.",
+    "known_lint": "Accepted pre-existing source-wide findings: 5 errors, 14 warnings; marketing scope 0 errors and 1 existing test warning. No repairs or lint rerun.",
+    "commercial_fingerprint": "Retain the previously documented commercial_reporting.current fingerprint qualification; no new claim of identical commercial fingerprints and no reopened investigation."
+  },
+  "preservation": {
+    "original_tracked_files_verified": 589,
+    "original_git_status_unchanged": true,
+    "all_17_assignment_sha256_verified": true,
+    "unrelated_changes_in_candidate": false,
+    "credential_files_in_commit": false,
+    "dependency_install": false,
+    "dependencies": "Ignored symlink to existing node_modules; package and lock files unchanged",
+    "database_changes": false
+  },
+  "release_procedure_after_explicit_approval": [
+    "Review the 96-file staged allowlist and checksums; main must still equal the recorded base. Do not include ignored runtime dependencies, environment files, caches or original unrelated work.",
+    "Create a release branch in this separate worktree and commit only the staged candidate. Preserve Deliverable 3 as the parent history; do not rewrite or clean the original working directory.",
+    "Confirm the remote main reference has not advanced, then fast-forward it to the approved candidate through the authorised release process. If it has advanced, stop for integration review. Preserve the original dirty main working directory for later reconciliation.",
+    "After deployment approval, use existing authorised Vercel connectivity to deploy this exact committed website candidate to the existing project. Do not apply SQL, modify credentials/configuration, or run operational actions.",
+    "Immediately verify authenticated reporting, rejection of unauthorised access, production analytics and session preservation with read-only smoke checks."
+  ],
+  "rollback": {
+    "deployment_id": "dpl_4EiVcS66eF2GWxy8BQMC15Gadj7B",
+    "immutable_url": "https://elite-pocket-pt-landing-px3bs0t8d-nicho9s-projects.vercel.app",
+    "domain": "www.elitepocketpt.com",
+    "procedure": "If the authorised release fails, use Vercel Instant Rollback to this preceding production deployment. Verify domain association and authenticated reporting. Keep the accepted read-only backend functions installed.",
+    "plan": "Hobby: immediately preceding production deployment",
+    "source_commit": "Not recorded by this CLI deployment; use immutable deployment ID",
+    "local_cli_qualification": "Existing CLI credential is expired; browser Vercel access is authorised. No credential renewal performed."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "http_status": 200,
+  "http_seconds": 0.281,
+  "dubai_date": "2026-12-10",
+  "parameters": {
+    "p_from": "2026-12-09T20:00:00.000Z",
+    "p_to": "2026-12-10T20:00:00.000Z"
+  },
+  "response": {
+    "campaign_id": null,
+    "generated_at": "2026-12-11T01:30:27.982756+00:00",
+    "unique_leads": 0,
+    "webinar_leads": 0,
+    "schema_version": 1,
+    "newsletter_leads": 0,
+    "observed_sessions": 7,
+    "apple_store_clicks": 0,
+    "google_play_clicks": 0,
+    "recorded_touchpoints": 7,
+    "likely_paying_customers": 0,
+    "likely_app_registrations": 0,
+    "confirmed_paying_customers": 0,
+    "unattributed_paying_customers": 0
+  }
+}

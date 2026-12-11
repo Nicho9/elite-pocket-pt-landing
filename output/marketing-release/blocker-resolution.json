@@ -1,0 +1,77 @@
+{
+  "scope": "Restricted Assignment 03.2: two release blockers only; read-only verification",
+  "local_credential": {
+    "checked_at": "2026-12-11T01:44:52.905Z",
+    "expires_at_utc": "2026-12-10T20:38:37Z",
+    "http": 403,
+    "code": "forbidden",
+    "message": "Not authorized",
+    "credential_values_recorded": false
+  },
+  "production_traffic": {
+    "method": "GET",
+    "url": "https://www.elitepocketpt.com/api/admin/marketing/traffic?period=30",
+    "authentication": "Existing production administrator browser session; actual Network response inspected",
+    "http": 200,
+    "network_duration_seconds": 2.0,
+    "response_as_of": "2026-12-11T01:47:02.335Z",
+    "selected_period": {
+      "since": "2026-11-11T00:00:00.000Z",
+      "until": "2026-12-11T00:00:00.000Z",
+      "visitors": 116,
+      "pageviews": 174
+    },
+    "retained_history": {
+      "since": "2026-04-30T00:00:00.000Z",
+      "until": "2026-12-12T00:00:00.000Z",
+      "visitors": 881,
+      "pageviews": 1381,
+      "qualification": "Provider response query includes current incomplete UTC day; this is the existing deployed route."
+    },
+    "campaigns": null,
+    "engagement_duration": null,
+    "daily_referrers_pages": "Present in actual production response/UI"
+  },
+  "provider_plan_restriction": {
+    "source": "Accepted Deliverable 3 provider-evidence.json; reused without rerunning tests",
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "utmSource",
+    "http": 402,
+    "error_code": "payment_required",
+    "qualification": "Historical direct provider status; current deployed response reports campaigns=null without exposing upstream status. Distinct from expired local credential HTTP403."
+  },
+  "production_deployment": {
+    "verification_source": "Existing authenticated Vercel dashboard, production tile, deployment details and read-only dashboard metadata response",
+    "id": "dpl_4EiVcS66eF2GWxy8BQMC15Gadj7B",
+    "dashboard_url": "https://vercel.com/nicho9s-projects/elite-pocket-pt-landing/4EiVcS66eF2GWxy8BQMC15Gadj7B",
+    "immutable_url": "https://elite-pocket-pt-landing-px3bs0t8d-nicho9s-projects.vercel.app",
+    "project_id": "prj_Y9UdFtSmJKFiN6VuMYdbqQjZdQiA",
+    "team_id": "team_ruPT81i4pm2nDAsn37ocnRvT",
+    "domain": "www.elitepocketpt.com",
+    "ready_state": "READY",
+    "target": "production",
+    "current": true,
+    "source": "cli",
+    "commit": null,
+    "commit_qualification": "No commit field in deployment metadata; meta contains lambdaRuntimeStats and bundler only. No Git source commit inferred."
+  },
+  "rollback": {
+    "execute_only_after_separate_release_authorisation": "vercel rollback https://elite-pocket-pt-landing-px3bs0t8d-nicho9s-projects.vercel.app --scope nicho9s-projects",
+    "plan_qualification": "Hobby permits rollback to immediately preceding production deployment; retain this reference for the next authorised release.",
+    "post_rollback": "Confirm production domain resolves to this deployment and verify authenticated reporting. Vercel disables automatic production-domain assignment after rollback.",
+    "documentation": "https://vercel.com/docs/cli/rollback",
+    "executed": false
+  },
+  "preservation": {
+    "head": "34889479152309892e21825c4824db4092a04d68",
+    "assignment_files": 17,
+    "mismatches": [],
+    "application_changes": false,
+    "database_changes": false,
+    "credential_changes": false,
+    "commits_pushes_deployments": false,
+    "repeated_tests_builds_screenshot_matrix": false
+  },
+  "blockers_resolved": true,
+  "owner_intervention_required": false
+}

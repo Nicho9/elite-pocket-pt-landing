@@ -4,6 +4,33 @@ import { createMarketingClient } from "../../../../../lib/marketing/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Optional reads of the existing reports let dashboard sections fail/refresh
+// independently. The default aggregate response below remains unchanged.
+const sections = {
+  acquisition: "marketing_acquisition_report_v1",
+  funnel: "marketing_acquisition_funnel_v1",
+  commercial: "marketing_commercial_report_v1",
+  operations: "marketing_operational_health_v1",
+  scheduler: "marketing_scheduler_health_v1",
+  historical: "marketing_historical_funnel_v1",
+} as const;
+type Section = keyof typeof sections;
+
+function validSection(section: Section, value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const data = value as Record<string, unknown>;
+  const count = (key: string) => Number.isSafeInteger(data[key]) && Number(data[key]) >= 0;
+  if (section === "historical") return ["app_store_clicked", "google_play_clicked", "lead_registration_observations", "app_registered"].every(key => data[key] === undefined || count(key));
+  if (data.schema_version !== 1) return false;
+  if (section === "funnel") return ["recorded_touchpoints", "observed_sessions", "unique_leads", "newsletter_leads", "webinar_leads", "apple_store_clicks", "google_play_clicks", "likely_app_registrations", "confirmed_paying_customers", "likely_paying_customers", "unattributed_paying_customers"].every(count);
+  if (section === "commercial") return ["customer_metrics", "campaign_metrics", "monetary_metrics", "archived_campaign_metrics"].every(key => Array.isArray(data[key])) && data.archived_values_refund_adjusted_after_expiry === false && count("unknown_monetary_values") && count("unknown_refund_status");
+  if (section === "scheduler") return Array.isArray(data.jobs);
+  if (section === "operations") return typeof data.collection_enabled === "boolean" && typeof data.checked_at === "string";
+  return ["campaigns", "sources", "aggregate_campaigns", "archived_campaigns", "archived_sources"].every(key => Array.isArray(data[key])) &&
+    ["aggregate_campaign_requests", "archived_recorded_touchpoints", "recorded_touchpoints", "observed_sessions"].every(count) &&
+    !!data.status && typeof data.status === "object" && "enabled" in data.status && typeof data.status.enabled === "boolean";
+}
+
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
     status,
@@ -33,6 +60,13 @@ export async function GET(request: Request) {
     const from = params.get("from");
     const to = params.get("to");
     const campaign = params.get("campaign");
+    const section = params.get("section");
+    if (section !== null && !Object.hasOwn(sections, section)) {
+      return reply({ error: "Unknown reporting section" }, 400);
+    }
+    if (section !== null && section !== "funnel" && (from || to || campaign)) {
+      return reply({ error: "Date and campaign filters apply only to the tracking funnel" }, 400);
+    }
 
     function validDate(value: string | null) {
       if (!value) return true;
@@ -61,6 +95,18 @@ export async function GET(request: Request) {
           new Date(to + "T00:00:00+04:00").getTime() + 86400000
         ).toISOString()
       : null;
+
+    if (section !== null) {
+      const selected = section as Section;
+      const { data, error } = await client.rpc(sections[selected], selected === "funnel" ? {
+        p_from: start, p_to: end, p_campaign_id: campaign || null,
+      } : undefined).abortSignal(AbortSignal.any([request.signal, AbortSignal.timeout(5000)]));
+      if (error || !validSection(selected, data)) return reply({ error: "Reporting section unavailable" }, 503);
+      return reply({
+        schema_version: 1, section: selected, retrieved_at: new Date().toISOString(),
+        data: selected === "acquisition" ? { ...data, individual_capture_configured: process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true" } : data,
+      });
+    }
 
     const funnel = await client.rpc(
       "marketing_acquisition_funnel_v1",

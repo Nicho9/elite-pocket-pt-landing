@@ -1,0 +1,46 @@
+{
+  "production_build": {
+    "command": "npm run build -- --webpack",
+    "result": "PASS",
+    "isolated_candidate": "/private/tmp/eppt-d5-vfkduh7q/candidate",
+    "compiled_seconds": 5.9,
+    "typescript_seconds": 4.0,
+    "static_pages": 59,
+    "note": "Initial sandbox-only font DNS failure resolved by authorised network retry; real Google Fonts used."
+  },
+  "typescript": {
+    "command": "tsc --noEmit --incremental false",
+    "result": "PASS"
+  },
+  "targeted_tests": {
+    "result": "PASS",
+    "passed": 30,
+    "failed": 0
+  },
+  "marketing_lint": {
+    "errors": 0,
+    "warnings": 1,
+    "warning_file": "tests/marketing-activity-presentation.test.mjs:12",
+    "warning": "Unused css test helper; existed before Deliverable 5; no implementation warnings."
+  },
+  "source_wide_lint": {
+    "errors": 5,
+    "warnings": 14,
+    "all_findings_files_byte_identical_to_7a393ce": true
+  },
+  "client_bundle_secret_scan": {
+    "bundles": 139,
+    "known_configured_secrets_or_synthetic_service_key_found": false
+  },
+  "deployment_metadata_read": {
+    "status": 403,
+    "active_deployment_id_verified": false
+  },
+  "provider_current_read": {
+    "status": 403,
+    "error_code": "forbidden",
+    "adapter_status": 503,
+    "local_VERCEL_ANALYTICS_TOKEN_configured": false
+  },
+  "commercial_fingerprint_qualification": "Retain existing qualification: commercial_reporting.current stable fingerprint differed during the earlier reporting migration verification. No blanket claim of unchanged full commercial fingerprints; that investigation was not reopened."
+}

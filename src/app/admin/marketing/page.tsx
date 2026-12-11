@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import BusinessOverview from "./BusinessOverview";
+import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
 import TrafficAnalytics from "./TrafficAnalytics";
 import { useAdminAccess } from "../_components/useAdminAccess";
@@ -92,6 +93,7 @@ type AcquisitionFunnel = {
 };
 
 type AcquisitionReport = {
+  individual_capture_configured?: boolean;
   historical_funnel?: Record<string, number> | null;
 
   funnel?: AcquisitionFunnel | null;
@@ -153,20 +155,57 @@ type AcquisitionReport = {
 
 const marketingSections = [
   ["overview", "Overview"],
-  ["traffic", "Website traffic"],
-  ["leads", "Lead generation"],
-  ["acquisition", "Customer acquisition"],
   ["customers", "Paying customers"],
+  ["acquisition", "Customer acquisition"],
+  ["revenue", "Revenue"],
+  ["leads", "Lead generation"],
   ["newsletter", "Newsletter"],
   ["consultations", "Consultations"],
+  ["traffic", "Website traffic"],
   ["webinars", "Webinars"],
   ["social", "Organic social"],
   ["advertising", "Paid advertising"],
-  ["revenue", "Revenue"],
   ["campaigns", "Campaign management"],
 ] as const;
 
 type MarketingSection = typeof marketingSections[number][0];
+
+// State for optional sections of the existing report interface. Keep the last
+// successful response and its exact query/timestamp together across failures.
+function useReportSection<T>(url: string, getToken: () => Promise<string>, enabled: boolean, revision = 0) {
+  const [result, setResult] = useState<{ data: T; url: string; retrievedAt: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const token = await getToken();
+        if (controller.signal.aborted) return;
+        setLoading(true); setFailed(false);
+        const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const body = await response.json();
+        if (body.schema_version !== 1 || body.data == null || !Number.isFinite(Date.parse(body.retrieved_at))) throw new Error();
+        if (!controller.signal.aborted) setResult({ data: body.data, url, retrievedAt: body.retrieved_at });
+      } catch { if (!controller.signal.aborted) setFailed(true); }
+      finally { if (!controller.signal.aborted) setLoading(false); }
+    }
+    void load(); return () => controller.abort();
+  }, [url, getToken, enabled, revision, retry]);
+  return { data: result?.data ?? null, loadedUrl: result?.url, retrievedAt: result?.retrievedAt, loading, failed, selectionChanged: !!result && result.url !== url, refresh: () => setRetry(v => v + 1) };
+}
+function reportFeedback(state: { data: unknown; retrievedAt?: string; loading: boolean; failed: boolean }, name: string) {
+  const generatedAt = state.data && typeof state.data === "object" && "generated_at" in state.data && typeof state.data.generated_at === "string" ? state.data.generated_at : null;
+  return <div className="mt-3 text-sm text-slate-500">
+    {(state.loading || (!state.data && !state.failed)) && <p role="status">{state.data ? `Refreshing ${name}. Showing previous results.` : `Loading ${name}…`}</p>}
+    {state.failed && <p role="alert">{state.data ? `Refresh unavailable. Showing previous ${name}; it has not been newly verified.` : `${name} is temporarily unavailable.`}</p>}
+    {state.retrievedAt && <p className="mt-2 text-xs">Report retrieved {new Date(state.retrievedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time. Retrieval time does not replace source event or synchronisation dates.</p>}
+    {generatedAt && Number.isFinite(Date.parse(generatedAt)) && <p className="mt-1 text-xs">Source report generated {new Date(generatedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time.</p>}
+  </div>;
+}
 
 export default function MarketingPage() {
   const [activeSection, setActiveSection] =
@@ -196,8 +235,6 @@ export default function MarketingPage() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [report, setReport] = useState<AcquisitionReport | null>(null);
-  const [reportError, setReportError] = useState(false);
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
   const [filterCampaign, setFilterCampaign] = useState("");
@@ -205,46 +242,22 @@ export default function MarketingPage() {
   const [filterError, setFilterError] = useState("");
 
 
-  useEffect(() => {
-    if (access.status !== "authorized" || !access.client) return;
-
-    const client = access.client;
-    const controller = new AbortController();
-
-    async function loadReport() {
-      setReportError(false);
-
-      try {
-        const { data, error } = await client.auth.getSession();
-        if (error || !data.session) throw new Error();
-
-        const response = await fetch(
-          "/api/admin/marketing/report" + reportQuery,
-          {
-            headers: {
-              Authorization: "Bearer " + data.session.access_token,
-            },
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
-
-        if (!response.ok) throw new Error();
-
-        const result = await response.json();
-
-        if (!controller.signal.aborted) setReport(result);
-      } catch {
-        if (!controller.signal.aborted) setReportError(true);
-      }
-    }
-
-    void loadReport();
-    return () => controller.abort();
-  }, [access.status, access.client, revision, reportQuery]);
+  const canReport = access.status === "authorized";
+  const campaignReports = canReport && activeSection === "campaigns";
+  const acquisition = useReportSection<AcquisitionReport>("/api/admin/marketing/report?section=acquisition", getBusinessToken, canReport && (activeSection === "campaigns" || activeSection === "revenue"), revision);
+  const commercial = useReportSection<CommercialReport>("/api/admin/marketing/report?section=commercial", getBusinessToken, canReport && activeSection === "revenue");
+  const funnel = useReportSection<AcquisitionFunnel>("/api/admin/marketing/report?section=funnel" + (reportQuery ? "&" + reportQuery.slice(1) : ""), getBusinessToken, campaignReports);
+  const historical = useReportSection<Record<string, number>>("/api/admin/marketing/report?section=historical", getBusinessToken, campaignReports);
+  const operations = useReportSection<NonNullable<AcquisitionReport["operational_health"]>>("/api/admin/marketing/report?section=operations", getBusinessToken, campaignReports);
+  const scheduler = useReportSection<NonNullable<AcquisitionReport["scheduler_health"]>>("/api/admin/marketing/report?section=scheduler", getBusinessToken, campaignReports);
+  const report = acquisition.data;
+  const displayedFilters = new URLSearchParams(funnel.loadedUrl?.split("?")[1]);
+  const [historyRetry, setHistoryRetry] = useState(0);
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [historyRetrievedAt, setHistoryRetrievedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    if (access.status !== "authorized" || !access.client) return;
+    if (!campaignReports || !access.client) return;
 
     const client = access.client;
     const controller = new AbortController();
@@ -276,10 +289,12 @@ export default function MarketingPage() {
 
         if (!controller.signal.aborted) {
           setHistory(result.campaigns);
+          setHistoryOffset(offset);
+          setHistoryRetrievedAt(new Date().toISOString());
         }
       } catch {
         if (!controller.signal.aborted) {
-          setHistoryError("Campaign history unavailable. Please retry.");
+          setHistoryError("Campaign list refresh unavailable. Any displayed campaigns are from the previous successful request.");
         }
       } finally {
         if (!controller.signal.aborted) setHistoryLoading(false);
@@ -288,7 +303,7 @@ export default function MarketingPage() {
 
     void load();
     return () => controller.abort();
-  }, [access.status, access.client, revision, offset]);
+  }, [campaignReports, access.client, revision, offset, historyRetry]);
 
 
   async function createCampaign(event: FormEvent) {
@@ -416,7 +431,7 @@ export default function MarketingPage() {
               className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                 activeSection === key
                   ? "bg-blue-600 text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-700"
+                  : "bg-white text-slate-700 hover:bg-slate-100"
               }`}
             >
               {label}
@@ -428,14 +443,9 @@ export default function MarketingPage() {
           <TrafficAnalytics getToken={getBusinessToken} />
         )}
 
-        {(activeSection === "acquisition" || activeSection === "customers") && (
-          <CustomerJourneys getToken={getBusinessToken} />
-        )}
-
         {activeSection !== "traffic" &&
           activeSection !== "campaigns" &&
-          activeSection !== "acquisition" &&
-          activeSection !== "customers" && (
+          activeSection !== "revenue" && (
           <BusinessOverview
             getToken={getBusinessToken}
             revision={revision}
@@ -444,21 +454,220 @@ export default function MarketingPage() {
           />
         )}
 
+        {(activeSection === "acquisition" || activeSection === "customers") && (
+          <CustomerJourneys getToken={getBusinessToken} />
+        )}
+
+        {activeSection === "revenue" && (
+        <>
+        <ActivityReport section="payments" getToken={getBusinessToken} revision={revision} />
+        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
+          <h2 className="text-xl font-semibold">
+            Commercial attribution reporting
+          </h2>
+
+          <p className="mt-3 text-sm text-slate-500">
+            Acquisition classifications and available purchase values in their original currencies.
+            These are not verified historical payment totals, net revenue or revenue attributable to a marketing channel.
+          </p>
+          <button type="button" onClick={commercial.refresh}
+            className="mt-4 rounded-lg border border-slate-200 px-4 py-2 text-sm">
+            Refresh commercial report
+          </button>
+          {reportFeedback(commercial, "commercial report")}
+          <p className="mt-3 text-xs text-slate-500">All retained commercial attribution records. Campaign and date filters do not apply. Attributed revenue: Unavailable.</p>
+
+          {!commercial.data ? null : !commercial.data.last_successful_sync ? (
+            <p className="mt-4">
+              Awaiting initial commercial synchronisation.
+            </p>
+          ) : (
+            <div className="mt-5 grid gap-6">
+              <p className="text-sm text-slate-500">
+                Last synchronised: {
+                  new Date(
+                    commercial.data.last_successful_sync
+                  ).toLocaleString("en-GB", {
+                    timeZone: "Asia/Dubai"
+                  })
+                } Dubai time
+              </p>
+
+              <h3 className="font-semibold">
+                Verified first-observed purchase values
+              </h3>
+
+              {commercial.data.monetary_metrics.length === 0 &&
+                <p>No eligible purchase values recorded.</p>}
+
+              {commercial.data.monetary_metrics.map(row => (
+                <div
+                  key={JSON.stringify([
+                    row.campaign_id,
+                    row.currency,
+                    row.attribution_status
+                  ])}
+                  className="rounded-xl border border-slate-200 p-4"
+                >
+                  <p className="font-semibold">
+                    {row.currency} {row.verified_purchase_value}
+                  </p>
+                  <p className="capitalize">
+                    Recorded acquisition match: {row.attribution_status}
+                  </p>
+                  <p className="text-sm">
+                    {report?.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Unassigned campaign"}
+                  </p>
+                  <p>{row.transactions} transactions</p>
+                </div>
+              ))}
+
+              <h3 className="font-semibold">
+                Archived campaign purchase values
+              </h3>
+
+              {commercial.data.archived_campaign_metrics.length === 0 &&
+                <p>No archived commercial activity.</p>}
+
+              {commercial.data.archived_campaign_metrics.map(row => (
+                <div
+                  key={JSON.stringify([
+                    row.reporting_month,
+                    row.campaign_id,
+                    row.currency
+                  ])}
+                  className="rounded-xl border border-slate-200 p-4"
+                >
+                  <p className="font-semibold">
+                    {report?.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Historical campaign"}
+                  </p>
+                  <p className="text-sm">
+                    {row.reporting_month.slice(0, 7)}
+                  </p>
+                  <p>{row.purchase_count} archived purchases</p>
+                  <p>
+                    {row.currency} {row.purchase_value_at_archival}
+                  </p>
+                </div>
+              ))}
+
+              <p className="text-sm text-slate-500">
+                Historical values reflect verified purchase values at
+                archival. Subsequent refunds are not reflected.
+                These values are not current net revenue.
+              </p>
+
+              <h3 className="font-semibold">
+                Customer acquisition
+              </h3>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {["confirmed", "candidate", "unattributed"].map(status => (
+                  <div key={status}
+                    className="rounded-xl border border-slate-200 p-4">
+                    <p>{
+                      ({
+                        confirmed: "Confirmed conversions",
+                        candidate: "Likely conversions",
+                        unattributed: "Unknown acquisition source"
+                      } as Record<string, string>)[status]
+                    }</p>
+                    <p className="mt-2 text-3xl font-semibold">
+                      {commercial.data!.customer_metrics
+                        .filter(row =>
+                          row.acquisition_classification ===
+                            "first_observed_purchase" &&
+                          row.attribution_status === status &&
+                          row.refund_status === "not_refunded"
+                        )
+                        .reduce((sum, row) => sum + row.customers, 0)
+                        .toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <h3 className="font-semibold">
+                Returning customer transactions
+              </h3>
+
+              <p className="text-2xl font-semibold">
+                {commercial.data.customer_metrics
+                  .filter(row =>
+                    row.acquisition_classification ===
+                      "returning_customer" &&
+                    row.refund_status === "not_refunded"
+                  )
+                  .reduce((sum, row) => sum + row.transactions, 0)
+                  .toLocaleString()}
+              </p>
+
+              <h3 className="font-semibold">
+                Campaign conversions
+              </h3>
+
+              {commercial.data.campaign_metrics.length === 0 &&
+                <p>No campaign conversions recorded.</p>}
+
+              {commercial.data.campaign_metrics.map(row => (
+                <div
+                  key={row.campaign_id + row.attribution_status}
+                  className="rounded-xl border border-slate-200 p-4"
+                >
+                  <p className="font-semibold">
+                    {report?.campaigns.find(c =>
+                      c.campaign_id === row.campaign_id
+                    )?.name ?? "Campaign unavailable"}
+                  </p>
+                  <p className="capitalize">
+                    {row.attribution_status}: {row.customers} customers
+                  </p>
+                </div>
+              ))}
+
+              <div className="text-sm text-slate-500">
+                <p>
+                  Unknown purchase values:
+                  {" "}{commercial.data.unknown_monetary_values}
+                </p>
+                <p>
+                  Unknown refund status:
+                  {" "}{commercial.data.unknown_refund_status}
+                </p>
+                <p className="mt-3">
+                  Acquisition figures represent first observed paid
+                  purchases, not guaranteed first-ever purchases.
+                  Likely conversions are based on matching email addresses and are not independently confirmed.
+                  Purchase values are not net revenue or profit.
+                  Currencies are reported separately.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+        </>
+        )}
+
         <div hidden={activeSection !== "campaigns"}>
 
         <details className="mb-6">
           <summary className="cursor-pointer rounded-xl border border-slate-200 p-4 font-semibold">
-            Campaign tracking and system health
+            Operational tracking and system health
           </summary>
           <div className="mt-4">
         <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
           <h2 className="text-xl font-semibold">Tracked campaign activity</h2>
 
-          {report?.historical_funnel && (
             <div className="mt-4 rounded-xl border border-slate-200 p-4">
               <h3 className="font-semibold">Archived campaign tracking activity</h3>
+              <button type="button" onClick={historical.refresh} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">Refresh archived activity</button>
+              {reportFeedback(historical, "archived tracking activity")}
               <p className="mt-2 text-xs text-slate-500">
-                Archived lifetime counts outside the identifiable
+                Archived retained counts outside the identifiable
                 retention period. Date and campaign filters do not apply.
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -471,17 +680,14 @@ export default function MarketingPage() {
                   <div key={key}>
                     <p className="text-sm">{label}</p>
                     <p className="text-2xl font-semibold">
-                      {report.historical_funnel?.[key]?.toLocaleString() ?? "Unavailable"}
+                      {historical.data?.[key]?.toLocaleString() ?? "Unavailable"}
                     </p>
                   </div>
                 ))}
               </div>
             </div>
-          )}
-
-
           <p className="mt-2 text-sm text-slate-500">
-            Marketing activity from acquisition to paid conversion.
+            Retained campaign tracking records. These are separate from website visitors, current business snapshots and customer-reported acquisition.
           </p>
 
           <form
@@ -497,7 +703,9 @@ export default function MarketingPage() {
               if (filterFrom) params.set("from", filterFrom);
               if (filterTo) params.set("to", filterTo);
               if (filterCampaign) params.set("campaign", filterCampaign);
-              setReportQuery(params.size ? "?" + params.toString() : "");
+              const next = params.size ? "?" + params.toString() : "";
+              if (next === reportQuery) funnel.refresh();
+              setReportQuery(next);
             }}
           >
             <label className="grid gap-2">
@@ -554,6 +762,7 @@ export default function MarketingPage() {
                   setFilterTo("");
                   setFilterCampaign("");
                   setFilterError("");
+                  if (!reportQuery) funnel.refresh();
                   setReportQuery("");
                 }}
               >
@@ -565,16 +774,14 @@ export default function MarketingPage() {
           </form>
 
           <p className="mt-3 text-xs text-slate-500">
-            Date filters use Dubai time and apply to this funnel only.
+            Date and campaign filters apply only to the tracking figures below. Dates are inclusive Dubai calendar dates; the server uses an exclusive midnight boundary after the To date. They do not filter archived summaries, campaign lists, commercial reports or current business snapshots.
           </p>
 
-          {!report?.funnel ? (
-            <p className="mt-5" role="status">
-              {!report && !reportError
-                ? "Loading acquisition funnel..."
-                : "Acquisition funnel unavailable."}
-            </p>
-          ) : (
+          <button type="button" onClick={funnel.refresh} className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm">Refresh tracking activity</button>
+          {reportFeedback(funnel, "tracking activity")}
+          {funnel.selectionChanged && <p className="mt-3 text-sm text-amber-700" role="status">Requested filters have not loaded. The figures below still use the previous displayed selection.</p>}
+          {funnel.data && <p className="mt-3 text-xs text-slate-500">Displayed tracking dates: {displayedFilters.get("from") || "Earliest retained date"} to {displayedFilters.get("to") || "Latest retained date"} (Dubai, inclusive). Displayed campaign: {displayedFilters.get("campaign") ? report?.campaigns.find(c => c.campaign_id === displayedFilters.get("campaign"))?.name ?? "Selected campaign (name unavailable)" : "All campaigns"}.</p>}
+          {funnel.data && (
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {([
                 ["Observed sessions", "observed_sessions"],
@@ -593,7 +800,7 @@ export default function MarketingPage() {
                   className="rounded-xl border border-slate-200 p-4">
                   <p className="text-sm">{label}</p>
                   <p className="mt-2 text-3xl font-semibold">
-                    {report.funnel![key].toLocaleString()}
+                    {funnel.data![key].toLocaleString()}
                   </p>
                 </div>
               ))}
@@ -613,32 +820,28 @@ export default function MarketingPage() {
             <h2 className="text-xl font-semibold">Acquisition overview</h2>
             <button
               type="button"
-              onClick={() => setRevision(v => v + 1)}
+              onClick={acquisition.refresh}
               className="rounded-lg border border-slate-300 px-4 py-2"
             >
               Refresh
             </button>
           </div>
 
-          {reportError && (
-            <p role="alert">Acquisition report unavailable. Please retry.</p>
-          )}
+          {reportFeedback(acquisition, "acquisition overview")}
+          <p className="mt-3 text-xs text-slate-500">All retained and archived campaign activity. The funnel filters above do not apply.</p>
 
-          {!report && !reportError && (
-            <p role="status">Loading acquisition report...</p>
-          )}
-
-          {report && (
             <div className="mt-5 grid gap-6">
               <div className="rounded-xl border border-slate-200 p-4">
                 <h3 className="font-semibold">System health</h3>
 
+                <button type="button" onClick={scheduler.refresh} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">Refresh schedule status</button>
+                {reportFeedback(scheduler, "schedule status")}
                 <div className="mt-3 grid gap-2 text-sm">
-                  {!report.scheduler_health ? (
+                  {!scheduler.data ? (
                     <p>Scheduler monitoring unavailable</p>
-                  ) : report.scheduler_health.jobs.length === 0 ? (
+                  ) : scheduler.data.jobs.length === 0 ? (
                     <p>Marketing schedules not installed</p>
-                  ) : report.scheduler_health.jobs.map(job => (
+                  ) : scheduler.data.jobs.map(job => (
                     <div key={job.name}
                       className="rounded-lg border border-slate-200 p-3">
                       <p className="font-medium">
@@ -654,6 +857,7 @@ export default function MarketingPage() {
                           job.last_run_status ?? "Not yet executed"
                         }
                       </p>
+                      {job.last_finished_at && <p className="text-xs">Last finished {new Date(job.last_finished_at).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time.</p>}
                       {job.last_run_status === "failed" && (
                         <p role="alert">
                           Execution failed — investigation required
@@ -663,10 +867,13 @@ export default function MarketingPage() {
                   ))}
                 </div>
 
-                {!report.operational_health ? (
+                <button type="button" onClick={operations.refresh} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">Refresh operational status</button>
+                {reportFeedback(operations, "operational status")}
+                {!operations.data ? (
                   <p role="status">Monitoring unavailable</p>
                 ) : (
                   <div className="mt-2 grid gap-2 text-sm">
+                    <p className="text-xs">Operational snapshot checked {new Date(operations.data.checked_at).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time.</p>
                     <p>
                       Commercial synchronisation: {
                         ({
@@ -675,28 +882,30 @@ export default function MarketingPage() {
                           overdue: "Overdue — investigation required",
                           recent: "Recently synchronised"
                         } as Record<string, string>)[
-                          report.operational_health.commercial_sync_status
+                          operations.data.commercial_sync_status
                         ] ?? "Unknown"
                       }
                     </p>
                     <p>
                       Missing payment values: {
-                        report.operational_health.unknown_payment_values
+                        operations.data.unknown_payment_values ?? "Unavailable"
                       }
                     </p>
                     <p>
                       Unconfirmed refund status: {
-                        report.operational_health.unknown_refund_status
+                        operations.data.unknown_refund_status ?? "Unavailable"
                       }
                     </p>
                   </div>
                 )}
               </div>
 
+              {report && <>
               <p className="text-sm">
-                Collection: {report.status.enabled ? "Active" : "Disabled"}
+                Acquisition collection configured: {report.status.enabled ? "Enabled" : "Disabled"}
               </p>
 
+              <p className="text-sm text-slate-500">{report.individual_capture_configured === false ? "Individual website session capture is not enabled in this website configuration. Zero tracked sessions does not mean zero website visitors." : report.individual_capture_configured === true ? "Individual session capture is enabled in configuration; this does not establish successful collection. Session figures count only retained tracking records." : "Individual session capture configuration is unavailable. Session figures count only retained tracking records."}</p>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 p-4">
                   <p>Campaign link requests</p>
@@ -751,7 +960,7 @@ export default function MarketingPage() {
                     (report.archived_campaigns.find(
                       archived => archived.campaign_key === item.campaign_id
                     )?.recorded_touchpoints ?? 0)
-                  ).toLocaleString()} lifetime touchpoints</p>
+                  ).toLocaleString()} retained and archived touchpoints</p>
                   <p>{item.observed_sessions} observed sessions</p>
                 </div>
               ))}
@@ -806,191 +1015,11 @@ export default function MarketingPage() {
                   <p>{item.observed_sessions} observed sessions</p>
                 </div>
               ))}
+              </>}
             </div>
-          )}
         </section>
 
-        <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
-          <h2 className="text-xl font-semibold">
-            Commercial performance
-          </h2>
 
-          {!report?.commercial ? (
-            <p className="mt-4">
-              Commercial reporting is currently unavailable.
-            </p>
-          ) : !report.commercial.last_successful_sync ? (
-            <p className="mt-4">
-              Awaiting initial commercial synchronisation.
-            </p>
-          ) : (
-            <div className="mt-5 grid gap-6">
-              <p className="text-sm text-slate-500">
-                Last synchronised: {
-                  new Date(
-                    report.commercial.last_successful_sync
-                  ).toLocaleString("en-GB", {
-                    timeZone: "Asia/Dubai"
-                  })
-                } Dubai time
-              </p>
-
-              <h3 className="font-semibold">
-                Customer acquisition
-              </h3>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                {["confirmed", "candidate", "unattributed"].map(status => (
-                  <div key={status}
-                    className="rounded-xl border border-slate-200 p-4">
-                    <p>{
-                      ({
-                        confirmed: "Confirmed conversions",
-                        candidate: "Likely conversions",
-                        unattributed: "Unknown acquisition source"
-                      } as Record<string, string>)[status]
-                    }</p>
-                    <p className="mt-2 text-3xl font-semibold">
-                      {report.commercial!.customer_metrics
-                        .filter(row =>
-                          row.acquisition_classification ===
-                            "first_observed_purchase" &&
-                          row.attribution_status === status &&
-                          row.refund_status === "not_refunded"
-                        )
-                        .reduce((sum, row) => sum + row.customers, 0)
-                        .toLocaleString()}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <h3 className="font-semibold">
-                Returning customer transactions
-              </h3>
-
-              <p className="text-2xl font-semibold">
-                {report.commercial.customer_metrics
-                  .filter(row =>
-                    row.acquisition_classification ===
-                      "returning_customer" &&
-                    row.refund_status === "not_refunded"
-                  )
-                  .reduce((sum, row) => sum + row.transactions, 0)
-                  .toLocaleString()}
-              </p>
-
-              <h3 className="font-semibold">
-                Campaign conversions
-              </h3>
-
-              {report.commercial.campaign_metrics.length === 0 &&
-                <p>No campaign conversions recorded.</p>}
-
-              {report.commercial.campaign_metrics.map(row => (
-                <div
-                  key={row.campaign_id + row.attribution_status}
-                  className="rounded-xl border border-slate-200 p-4"
-                >
-                  <p className="font-semibold">
-                    {report.campaigns.find(c =>
-                      c.campaign_id === row.campaign_id
-                    )?.name ?? "Campaign unavailable"}
-                  </p>
-                  <p className="capitalize">
-                    {row.attribution_status}: {row.customers} customers
-                  </p>
-                </div>
-              ))}
-
-              <h3 className="font-semibold">
-                Verified initial purchase values
-              </h3>
-
-              {report.commercial.monetary_metrics.length === 0 &&
-                <p>No eligible purchase values recorded.</p>}
-
-              {report.commercial.monetary_metrics.map(row => (
-                <div
-                  key={JSON.stringify([
-                    row.campaign_id,
-                    row.currency,
-                    row.attribution_status
-                  ])}
-                  className="rounded-xl border border-slate-200 p-4"
-                >
-                  <p className="font-semibold">
-                    {row.currency} {row.verified_purchase_value}
-                  </p>
-                  <p className="capitalize">
-                    {row.attribution_status}
-                  </p>
-                  <p className="text-sm">
-                    {report.campaigns.find(c =>
-                      c.campaign_id === row.campaign_id
-                    )?.name ?? "Unassigned campaign"}
-                  </p>
-                  <p>{row.transactions} transactions</p>
-                </div>
-              ))}
-
-              <h3 className="font-semibold">
-                Historical campaign performance
-              </h3>
-
-              {report.commercial.archived_campaign_metrics.length === 0 &&
-                <p>No archived commercial activity.</p>}
-
-              {report.commercial.archived_campaign_metrics.map(row => (
-                <div
-                  key={JSON.stringify([
-                    row.reporting_month,
-                    row.campaign_id,
-                    row.currency
-                  ])}
-                  className="rounded-xl border border-slate-200 p-4"
-                >
-                  <p className="font-semibold">
-                    {report.campaigns.find(c =>
-                      c.campaign_id === row.campaign_id
-                    )?.name ?? "Historical campaign"}
-                  </p>
-                  <p className="text-sm">
-                    {row.reporting_month.slice(0, 7)}
-                  </p>
-                  <p>{row.purchase_count} archived purchases</p>
-                  <p>
-                    {row.currency} {row.purchase_value_at_archival}
-                  </p>
-                </div>
-              ))}
-
-              <p className="text-sm text-slate-500">
-                Historical values reflect verified purchase values at
-                archival. Subsequent refunds are not reflected.
-                These values are not current net revenue.
-              </p>
-
-              <div className="text-sm text-slate-500">
-                <p>
-                  Unknown purchase values:
-                  {" "}{report.commercial.unknown_monetary_values}
-                </p>
-                <p>
-                  Unknown refund status:
-                  {" "}{report.commercial.unknown_refund_status}
-                </p>
-                <p className="mt-3">
-                  Acquisition figures represent first observed paid
-                  purchases, not guaranteed first-ever purchases.
-                  Likely conversions are based on matching email addresses and are not independently confirmed.
-                  Purchase values are not net revenue or profit.
-                  Currencies are reported separately.
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
 
           </div>
         </details>
@@ -1082,12 +1111,15 @@ export default function MarketingPage() {
             Campaign history
           </h2>
 
-          {historyLoading && <p role="status">Loading campaigns...</p>}
+          <button type="button" onClick={() => setHistoryRetry(v => v + 1)} className="mb-3 rounded-lg border border-slate-200 px-4 py-2 text-sm">Refresh campaign list</button>
+          <p className="mb-3 text-xs text-slate-500">Campaign definitions, independent of tracking date and campaign filters.</p>
+          {historyLoading && <p role="status">{historyRetrievedAt ? "Refreshing campaign list. Showing the previous page until the request succeeds." : "Loading campaigns..."}</p>}
+          {historyRetrievedAt && <p className="mb-3 text-xs text-slate-500">Displayed list page {historyOffset / 100 + 1}. Retrieved {new Date(historyRetrievedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time.</p>}
 
           {historyError && (
             <div role="alert">
               <p>{historyError}</p>
-              <button onClick={() => setRevision(v => v + 1)}>
+              <button onClick={() => setHistoryRetry(v => v + 1)}>
                 Retry
               </button>
             </div>
@@ -1131,11 +1163,11 @@ export default function MarketingPage() {
           })}
 
           <div className="flex gap-4">
-            <button disabled={offset === 0 || historyLoading}
+            <button disabled={historyOffset === 0 || historyLoading || historyOffset !== offset}
               onClick={() => setOffset(v => Math.max(0, v - 100))}>
               Previous
             </button>
-            <button disabled={history.length < 100 || historyLoading}
+            <button disabled={history.length < 100 || historyLoading || historyOffset !== offset}
               onClick={() => setOffset(v => v + 100)}>
               Next
             </button>

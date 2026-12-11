@@ -1,0 +1,109 @@
+{
+  "status": "Verification complete with release qualifications; no owner acceptance or deployment",
+  "matrix_note": "15 rows cover all 16 mandatory checks by grouping authenticated access and unauthorised rejection.",
+  "criteria": [
+    {
+      "number": 1,
+      "criterion": "Administrator access and unauthorised rejection",
+      "result": "PASS \u2014 isolated authenticated production build",
+      "evidence": "Real login and role guard; 30 rejected GET cases; both write routes reject non-admin; signed-out and member navigation rejected."
+    },
+    {
+      "number": 2,
+      "criterion": "Genuine business figures",
+      "result": "PASS",
+      "evidence": "Current production RPC snapshots matched candidate responses and all seven commercial cards."
+    },
+    {
+      "number": 3,
+      "criterion": "Customer profiles",
+      "result": "PASS with privacy qualification",
+      "evidence": "Production journey response has 99 eligible customers; profile rendering uses an explicitly synthetic customer."
+    },
+    {
+      "number": 4,
+      "criterion": "Individual journeys",
+      "result": "PASS with privacy qualification",
+      "evidence": "Production: 23 retained interactions across 11 customers; synthetic browser timeline verified."
+    },
+    {
+      "number": 5,
+      "criterion": "Acquisition corrections",
+      "result": "PASS \u2014 isolated only",
+      "evidence": "Correction POST saved; original customer response and prior interaction preserved; no production correction."
+    },
+    {
+      "number": 6,
+      "criterion": "Newsletter and retained history",
+      "result": "PASS",
+      "evidence": "66 unique campaigns, 40 unknown sending dates, 15,463 acknowledgements. Every campaign response equals captured production source."
+    },
+    {
+      "number": 7,
+      "criterion": "Webinar activity and limitations",
+      "result": "PASS",
+      "evidence": "Three webinars; 9 dedicated-source registrations; other registration totals unavailable; server activity zero with caveat."
+    },
+    {
+      "number": 8,
+      "criterion": "Consultation activity",
+      "result": "PASS",
+      "evidence": "12 clients, 11 appointments, 11 assessments, 14 delivered reports, 6 subsequent registrations, 5 currently paying; approval/release/delivery distinct."
+    },
+    {
+      "number": 9,
+      "criterion": "Historical verified values by currency",
+      "result": "PASS",
+      "evidence": "50 verified payment transactions; four original currencies; no reconstructed or attributed revenue."
+    },
+    {
+      "number": 10,
+      "criterion": "Website analytics and provider restrictions",
+      "result": "QUALIFIED / CURRENT ACCESS BLOCKED",
+      "evidence": "D3 committed source and successful provider evidence reused; fresh Vercel requests now HTTP 403 forbidden and adapter HTTP 503; browser unavailable state verified."
+    },
+    {
+      "number": 11,
+      "criterion": "Supported date and campaign filters",
+      "result": "PASS",
+      "evidence": "Dubai boundaries and campaign parameters covered by D4 tests; current production filtered day returns 7 sessions/touchpoints versus 8 unfiltered. No genuine campaign options exist; campaign selection verified using isolated fixture evidence."
+    },
+    {
+      "number": 12,
+      "criterion": "Independent loading, stale data and errors",
+      "result": "PASS",
+      "evidence": "D4 tests plus final browser pending/stale/retry checks; previous scope/timestamps retained; failed summary does not block newsletter."
+    },
+    {
+      "number": 13,
+      "criterion": "Zero, unknown and unavailable",
+      "result": "PASS",
+      "evidence": "Current unknown-source count 20; legitimate zero progress; empty archive object unavailable; unavailable advertising metrics; provider failure distinct."
+    },
+    {
+      "number": 14,
+      "criterion": "Desktop and mobile presentation",
+      "result": "PASS",
+      "evidence": "12 sections at 1440,1024,768,390,320; no document overflow; white cards/navigation preserved. 62 screenshots including two synthetic profile views."
+    },
+    {
+      "number": 15,
+      "criterion": "Administrator-session preservation",
+      "result": "PASS \u2014 isolated session; real session untouched",
+      "evidence": "Authenticated session unchanged through all sections, correction, filters and refresh failures."
+    }
+  ],
+  "blockers": [
+    "Current Vercel Analytics access cannot be verified: available CLI credential returns HTTP 403 forbidden; repository environment has no VERCEL_ANALYTICS_TOKEN. No conclusion about the deployed website token is asserted.",
+    "Active Vercel deployment ID/commit unavailable: project metadata HTTP 403; exact rollback deployment must be recorded before release.",
+    "Source-wide lint is not green: five errors and fourteen warnings in unchanged pre-Task-2 files. Marketing scope has zero errors and one existing unused-variable test warning."
+  ],
+  "smallest_next_steps": [
+    "Have the owner/Lead restore access using the existing authorised Vercel connection and rerun only the blocked traffic and deployment-reference reads. No dashboard change is supported by current evidence.",
+    "Obtain explicit release disposition for the pre-existing lint failures; repair outside this assignment only if separately authorised."
+  ],
+  "fingerprint_qualification": "The previous commercial_reporting.current fingerprint qualification remains in force. This task did not reopen that investigation or assert byte-identical commercial processing records.",
+  "no_source_changes_during_deliverable5": true,
+  "no_production_writes": true,
+  "no_commits_pushes_or_deployment": true
+}

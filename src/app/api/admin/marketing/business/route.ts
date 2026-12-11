@@ -4,6 +4,12 @@ import { createMarketingClient } from "../../../../../lib/marketing/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const sectionFunctions = {
+  webinars: "marketing_webinar_activity_v1",
+  consultations: "marketing_consultation_activity_v1",
+  payments: "marketing_historical_payments_v1",
+} as const;
+
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
     status,
@@ -27,7 +33,33 @@ export async function GET(request: Request) {
       );
     }
 
+    const section = new URL(request.url).searchParams.get("section");
+    if (section !== null && !Object.hasOwn(sectionFunctions, section)) {
+      return reply({ error: "Unknown business report section" }, 400);
+    }
+
     const client = createMarketingClient();
+    if (section !== null) {
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+      const { data, error } = await client
+        .rpc(sectionFunctions[section as keyof typeof sectionFunctions])
+        .abortSignal(signal);
+      if (!error && data?.schema_version === 1 && typeof data.as_of === "string" &&
+        (section === "webinars" ? Array.isArray(data.webinars) :
+          section === "payments" ? Array.isArray(data.currencies) : Number.isSafeInteger(data.clients))) {
+        return reply({ ...data, available: true });
+      }
+      // Keep the real catalogue visible while proposed activity metrics are unavailable.
+      if (section === "webinars") {
+        const catalogue = await client.from("vip_webinars")
+          .select("id,slug,title,access_tier,is_published").order("title").abortSignal(signal);
+        if (!catalogue.error && Array.isArray(catalogue.data)) {
+          return reply({ schema_version: 1, available: false, as_of: null, webinars: catalogue.data });
+        }
+      }
+      return reply({ error: "Business section reporting unavailable" }, 503);
+    }
+
 
     const { data, error } = await client
       .rpc("marketing_business_dashboard_v1")

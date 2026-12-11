@@ -1,0 +1,92 @@
+[
+  {
+    "rpc": "marketing_business_dashboard_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 1.661,
+    "captured_at": "2026-12-11T01:24:54.277407+00:00"
+  },
+  {
+    "rpc": "marketing_acquisition_report_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.115,
+    "captured_at": "2026-12-11T01:24:54.393011+00:00"
+  },
+  {
+    "rpc": "marketing_commercial_report_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.199,
+    "captured_at": "2026-12-11T01:24:54.591678+00:00"
+  },
+  {
+    "rpc": "marketing_acquisition_funnel_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.122,
+    "captured_at": "2026-12-11T01:24:54.714010+00:00"
+  },
+  {
+    "rpc": "marketing_historical_funnel_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.11,
+    "captured_at": "2026-12-11T01:24:54.823710+00:00"
+  },
+  {
+    "rpc": "marketing_operational_health_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.189,
+    "captured_at": "2026-12-11T01:24:55.012333+00:00"
+  },
+  {
+    "rpc": "marketing_scheduler_health_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.129,
+    "captured_at": "2026-12-11T01:24:55.140911+00:00"
+  },
+  {
+    "rpc": "marketing_list_campaigns_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.114,
+    "captured_at": "2026-12-11T01:24:55.254686+00:00"
+  },
+  {
+    "rpc": "marketing_newsletter_campaigns_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.414,
+    "captured_at": "2026-12-11T01:24:55.668519+00:00"
+  },
+  {
+    "rpc": "marketing_webinar_activity_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.127,
+    "captured_at": "2026-12-11T01:24:55.795337+00:00"
+  },
+  {
+    "rpc": "marketing_consultation_activity_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.121,
+    "captured_at": "2026-12-11T01:24:55.916653+00:00"
+  },
+  {
+    "rpc": "marketing_historical_payments_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.145,
+    "captured_at": "2026-12-11T01:24:56.062077+00:00"
+  },
+  {
+    "rpc": "marketing_customer_journeys_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.186,
+    "captured_at": "2026-12-11T01:24:56.248314+00:00"
+  },
+  {
+    "rpc": "newsletter_report_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.16,
+    "captured_at": "2026-12-11T01:24:56.408352+00:00"
+  },
+  {
+    "rpc": "newsletter_report_v1",
+    "http_status": 200,
+    "http_elapsed_seconds": 0.42,
+    "captured_at": "2026-12-11T01:24:56.828409+00:00"
+  }
+]

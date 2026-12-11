@@ -1,0 +1,230 @@
+{
+  "errors": 5,
+  "warnings": 14,
+  "all_findings_preexisting": true,
+  "findings": [
+    {
+      "file": "src/app/_components/MarketingConsent.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 14,
+          "column": 10,
+          "severity": 1,
+          "message": "'consent' is assigned a value but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/consultations/ManagementWorkspace.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 1,
+      "warnings": 0,
+      "messages": [
+        {
+          "line": 49,
+          "column": 104,
+          "severity": 2,
+          "message": "Error: Cannot call impure function during render\n\n`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).\n\n/private/tmp/eppt-d5-vfkduh7q/candidate/src/app/admin/consultations/ManagementWorkspace.tsx:49:104\n  47 |   const [invitation,setInvitation]=useState(''),[start,setStart]=useState(''),[appointmentMinutes,setAppointmentMinutes]=useState<number|null>(40),[plannedRecording,setPlannedRecording]=useState<number|null>(30),[status,setStatus]=useState('scheduled'),[payment,setPayment]=useState('not_required'),[assessmentDate,setAssessmentDate]=useState(()=>localDubai(new Date().toISOString()).slice(0,10));\n  48 |   const [selectedClient,setSelectedClient]=useState('');\n> 49 |   const load=async()=>{setData(await consultationRequest<Overview>('overview',{},owner));setSnapshotAt(Date.now());};\n     |                                                                                                        ^^^^^^^^^^ Cannot call impure function\n  50 |   useEffect(()=>{let active=true;void consultationRequest<Overview>('overview',{},owner).then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[owner]);\n  51 |   async function run(fn:()=>Promise<void>){if(locked.current)return;locked.current=true;setBusy(true);setError('');setMessage('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'The request could not be completed.');}finally{locked.current=false;setBusy(false);}}\n  52 |   async function mutate<T>(action:string,payload:Record<string,unknown>){const serialized=JSON.stringify(payload);let record=commands.current.get(action);if(!record||record.payload!==serialized){record={payload:serialized,id:crypto.randomUUID()};commands.current.set(action,record);}const result=await consultationRequest<T>(action,{...payload,command:record.id},owner);commands.current.delete(action);return result;}",
+          "ruleId": "react-hooks/purity"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/consultations/_components/ConnectedAssessmentStudio.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 11,
+          "column": 19,
+          "severity": 1,
+          "message": "'NumberField' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/consultations/_components/MeasurementSections.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 6,
+      "messages": [
+        {
+          "line": 3,
+          "column": 9,
+          "severity": 1,
+          "message": "'deviceFields' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 5,
+          "column": 24,
+          "severity": 1,
+          "message": "'siteGuidance' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 6,
+          "column": 43,
+          "severity": 1,
+          "message": "'Check' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 11,
+          "column": 9,
+          "severity": 1,
+          "message": "'CurrentTimeField' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 11,
+          "column": 26,
+          "severity": 1,
+          "message": "'RecordingDuration' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 12,
+          "column": 102,
+          "severity": 1,
+          "message": "'plan' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/consultations/_components/SkinfoldDiagram.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 59,
+          "column": 11,
+          "severity": 1,
+          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
+          "ruleId": "@next/next/no-img-element"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/newsletter/communications/DeliveryAnalytics.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 1,
+      "warnings": 0,
+      "messages": [
+        {
+          "line": 87,
+          "column": 10,
+          "severity": 2,
+          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/private/tmp/eppt-d5-vfkduh7q/candidate/src/app/admin/newsletter/communications/DeliveryAnalytics.tsx:87:10\n  85 |\n  86 |   useEffect(() => {\n> 87 |     void load();\n     |          ^^^^ Avoid calling setState() directly within an effect\n  88 |   }, []);\n  89 |\n  90 |   const selected = recipients.filter(",
+          "ruleId": "react-hooks/set-state-in-effect"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/admin/newsletter/communications/TemplateManager.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 1,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 68,
+          "column": 10,
+          "severity": 2,
+          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/private/tmp/eppt-d5-vfkduh7q/candidate/src/app/admin/newsletter/communications/TemplateManager.tsx:68:10\n  66 |\n  67 |   useEffect(() => {\n> 68 |     void load();\n     |          ^^^^ Avoid calling setState() directly within an effect\n  69 |   }, []);\n  70 |\n  71 |   async function save() {",
+          "ruleId": "react-hooks/set-state-in-effect"
+        },
+        {
+          "line": 69,
+          "column": 6,
+          "severity": 1,
+          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
+          "ruleId": "react-hooks/exhaustive-deps"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/cancellation-feedback/page.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 2,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 78,
+          "column": 7,
+          "severity": 2,
+          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/private/tmp/eppt-d5-vfkduh7q/candidate/src/app/cancellation-feedback/page.tsx:78:7\n  76 |       .get(\"token\") || \"\";\n  77 |     if (!/^[a-f0-9]{64}$/.test(value)) {\n> 78 |       setStatus(\"invalid\");\n     |       ^^^^^^^^^ Avoid calling setState() directly within an effect\n  79 |       return;\n  80 |     }\n  81 |",
+          "ruleId": "react-hooks/set-state-in-effect"
+        },
+        {
+          "line": 148,
+          "column": 9,
+          "severity": 1,
+          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
+          "ruleId": "@next/next/no-img-element"
+        },
+        {
+          "line": 179,
+          "column": 18,
+          "severity": 2,
+          "message": "`'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.",
+          "ruleId": "react/no-unescaped-entities"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/how-to/page.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 1,
+      "messages": [
+        {
+          "line": 49,
+          "column": 13,
+          "severity": 1,
+          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
+          "ruleId": "@next/next/no-img-element"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    },
+    {
+      "file": "src/app/vip-webinars/_components/PostWorkoutSalesMedia.tsx",
+      "unchanged_from_preassignment_commit": true,
+      "errors": 0,
+      "warnings": 2,
+      "messages": [
+        {
+          "line": 153,
+          "column": 41,
+          "severity": 1,
+          "message": "'media' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        },
+        {
+          "line": 155,
+          "column": 105,
+          "severity": 1,
+          "message": "'index' is defined but never used.",
+          "ruleId": "@typescript-eslint/no-unused-vars"
+        }
+      ],
+      "unchanged_from_7a393ce": true
+    }
+  ]
+}

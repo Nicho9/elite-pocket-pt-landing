@@ -1,0 +1,146 @@
+[
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "referrerHostname",
+    "requested_since": "2026-11-11T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": null,
+    "requested_until": null,
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": "2026-11-11T00:00:00.000Z",
+    "requested_until": "2026-12-11T00:00:00.000Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "requestPath",
+    "requested_since": "2026-11-11T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "day",
+    "requested_since": "2026-11-11T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "utmSource",
+    "requested_since": "2026-11-11T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": "2026-11-27T00:00:00.000Z",
+    "requested_until": "2026-12-11T00:00:00.000Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "referrerHostname",
+    "requested_since": "2026-11-27T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "requestPath",
+    "requested_since": "2026-11-27T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "day",
+    "requested_since": "2026-11-27T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "utmSource",
+    "requested_since": "2026-11-27T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": null,
+    "requested_until": null,
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "referrerHostname",
+    "requested_since": "2026-12-04T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "day",
+    "requested_since": "2026-12-04T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": null,
+    "requested_until": null,
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "requestPath",
+    "requested_since": "2026-12-04T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/count",
+    "by": null,
+    "requested_since": "2026-12-04T00:00:00.000Z",
+    "requested_until": "2026-12-11T00:00:00.000Z",
+    "status": 403,
+    "error_code": "forbidden"
+  },
+  {
+    "endpoint": "/v1/query/web-analytics/visits/aggregate",
+    "by": "utmSource",
+    "requested_since": "2026-12-04T00:00:00.000Z",
+    "requested_until": "2026-12-10T23:59:59.999Z",
+    "status": 403,
+    "error_code": "forbidden"
+  }
+]

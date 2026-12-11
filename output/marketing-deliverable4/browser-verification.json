@@ -1,0 +1,34 @@
+{
+  "mode": "Isolated synthetic administrator; captured production business/newsletter/payment aggregates; synthetic campaign/health and deliberate failure fixtures",
+  "viewports": [
+    1440,
+    390,
+    320
+  ],
+  "business_stale_timestamp_preserved": true,
+  "profile_and_correction_editor_preserved": true,
+  "undated_newsletter_coverage": true,
+  "independent_payment_reporting": true,
+  "filter_failure_keeps_previous_scope_and_time": true,
+  "retry_applies_new_scope": true,
+  "session_preserved": true,
+  "page_errors": [],
+  "requests": [
+    "/api/admin/marketing/business",
+    "/api/admin/marketing/business",
+    "/api/admin/marketing/journeys",
+    "/api/admin/marketing/newsletter",
+    "/api/admin/marketing/newsletter?campaign=f9221089-b0f4-47b5-b856-fe6b7d77d98f",
+    "/api/admin/marketing/report?section=acquisition",
+    "/api/admin/marketing/report?section=commercial",
+    "/api/admin/marketing/business?section=payments",
+    "/api/admin/marketing/report?section=funnel",
+    "/api/admin/marketing/report?section=historical",
+    "/api/admin/marketing/report?section=operations",
+    "/api/admin/marketing/report?section=scheduler",
+    "/api/admin/marketing/campaigns?offset=0",
+    "/api/admin/marketing/report?section=funnel&from=2026-12-10&to=2026-12-10&campaign=10000000-0000-4000-8000-000000000001",
+    "/api/admin/marketing/report?section=funnel&from=2026-12-10&to=2026-12-10&campaign=10000000-0000-4000-8000-000000000001"
+  ],
+  "production_requests": 0
+}

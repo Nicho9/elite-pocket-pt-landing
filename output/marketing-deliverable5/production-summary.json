@@ -1,0 +1,165 @@
+{
+  "as_of": "2026-12-11T01:24:53.000061+00:00",
+  "accounts": {
+    "paying": 15,
+    "excluded": 9,
+    "registered": 99,
+    "with_access": 38
+  },
+  "contacts": {
+    "unique_contacts": 425,
+    "without_app_accounts": 358
+  },
+  "newsletter": {
+    "pending": 0,
+    "accepted": 15463,
+    "lead_only": 333,
+    "active_members": 31,
+    "unclear_app_users": 21,
+    "all_newsletter_contacts": 394
+  },
+  "consultation_acquisition": {
+    "clients": 12,
+    "subsequent_app_registrations": 6,
+    "subsequent_registrations_currently_paying": 5
+  },
+  "newsletter_campaigns": {
+    "total": 66,
+    "unique": 66,
+    "undated": 40,
+    "acknowledgements": 15463,
+    "historical_acknowledgements": 8349,
+    "historical_failed": 155
+  },
+  "journeys": {
+    "customers": 99,
+    "currently_paying": 15,
+    "with_interactions": 11,
+    "interactions": 23,
+    "with_commercial_history": 24,
+    "with_corrections": 1,
+    "missing_original_source": 0
+  },
+  "webinars": {
+    "as_of": "2026-12-11T01:24:55.82965+00:00",
+    "webinars": [
+      {
+        "id": "d2af9cc8-7515-4d2d-b990-bc16175e4399",
+        "slug": "an-introduction-to-performance-nutrition",
+        "title": "An Introduction to Performance Nutrition",
+        "access_tier": "free",
+        "is_published": true,
+        "last_progress_at": null,
+        "progress_records": 0,
+        "first_progress_at": null,
+        "server_completions": 0,
+        "server_participants": 0,
+        "last_registration_at": "2026-09-19T06:38:58.069747+00:00",
+        "first_registration_at": "2026-09-19T06:15:23.827926+00:00",
+        "registration_coverage": "dedicated_email_source",
+        "recorded_registrations": 9,
+        "identifiable_registrants": 9
+      },
+      {
+        "id": "53fccd61-e861-459b-982e-c955768e0dbd",
+        "slug": "insulin-resistance-what-it-is-and-what-does-it-affect",
+        "title": "Insulin Resistance \u2014 What It Is and What Does It Affect",
+        "access_tier": "vip",
+        "is_published": true,
+        "last_progress_at": null,
+        "progress_records": 0,
+        "first_progress_at": null,
+        "server_completions": 0,
+        "server_participants": 0,
+        "last_registration_at": null,
+        "first_registration_at": null,
+        "registration_coverage": "no_dedicated_registration_source",
+        "recorded_registrations": null,
+        "identifiable_registrants": null
+      },
+      {
+        "id": "1851f179-c391-4f11-9eff-cc5069729656",
+        "slug": "post-workout-nutrition",
+        "title": "The Post-Workout Nutrition Blueprint",
+        "access_tier": "free",
+        "is_published": true,
+        "last_progress_at": null,
+        "progress_records": 0,
+        "first_progress_at": null,
+        "server_completions": 0,
+        "server_participants": 0,
+        "last_registration_at": null,
+        "first_registration_at": null,
+        "registration_coverage": "shared_waitlist_not_identifiable",
+        "recorded_registrations": null,
+        "identifiable_registrants": null
+      }
+    ],
+    "schema_version": 1
+  },
+  "consultations": {
+    "as_of": "2026-12-11T01:24:55.941425+00:00",
+    "clients": 12,
+    "assessments": 11,
+    "appointments": 11,
+    "schema_version": 1,
+    "reports_approved": 15,
+    "reports_released": 14,
+    "reports_delivered": 14,
+    "last_assessment_on": "2026-12-10",
+    "first_assessment_on": "2026-11-30",
+    "last_appointment_at": "2026-12-10T05:35:00+00:00",
+    "appointment_statuses": {
+      "scheduled": 11
+    },
+    "first_appointment_at": "2026-11-30T09:00:00+00:00",
+    "last_client_registered_at": "2026-12-10T09:49:47.342739+00:00",
+    "first_client_registered_at": "2026-11-30T08:25:40.703118+00:00",
+    "subsequent_app_registrations": 6,
+    "subsequent_registrations_currently_paying": 5
+  },
+  "payments": {
+    "as_of": "2026-12-11T01:24:56.06638+00:00",
+    "currencies": [
+      {
+        "currency": "AED",
+        "transactions": 34,
+        "last_verified_at": "2026-12-11T01:24:29.126+00:00",
+        "first_verified_at": "2026-12-03T08:59:30.568+00:00",
+        "verified_transaction_value": "5975.800000000",
+        "transactions_marked_refunded": 0
+      },
+      {
+        "currency": "EUR",
+        "transactions": 1,
+        "last_verified_at": "2026-12-11T01:23:20.717+00:00",
+        "first_verified_at": "2026-12-11T01:23:20.717+00:00",
+        "verified_transaction_value": "24.990",
+        "transactions_marked_refunded": 0
+      },
+      {
+        "currency": "GBP",
+        "transactions": 6,
+        "last_verified_at": "2026-12-11T01:24:17.353+00:00",
+        "first_verified_at": "2026-12-11T01:20:12.306+00:00",
+        "verified_transaction_value": "351.940000000",
+        "transactions_marked_refunded": 0
+      },
+      {
+        "currency": "USD",
+        "transactions": 9,
+        "last_verified_at": "2026-12-11T01:24:21.349+00:00",
+        "first_verified_at": "2026-12-04T09:17:45.074+00:00",
+        "verified_transaction_value": "1247.730000000",
+        "transactions_marked_refunded": 0
+      }
+    ],
+    "schema_version": 1,
+    "zero_value_transactions": 0,
+    "non_payment_transactions": 1,
+    "last_ledger_verification_at": "2026-12-11T01:24:29.126+00:00",
+    "first_ledger_verification_at": "2026-12-03T08:59:30.568+00:00",
+    "verified_payment_transactions": 50,
+    "unavailable_value_transactions": 0
+  }
+}

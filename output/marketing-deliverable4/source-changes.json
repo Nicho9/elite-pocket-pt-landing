@@ -1,0 +1,54 @@
+{
+  "baseline_head": "34889479152309892e21825c4824db4092a04d68",
+  "comparison": "Before Deliverable 4 working-tree snapshot; preserves prior uncommitted Deliverables 1\u20132",
+  "files": [
+    {
+      "file": "src/app/admin/marketing/BusinessOverview.tsx",
+      "added": 32,
+      "removed": 36,
+      "sha256": "86b33c5a4216b33a57b40f7dc0442fea6c3f7eb4f4b41114bb705898e123c263"
+    },
+    {
+      "file": "src/app/admin/marketing/CustomerJourneys.tsx",
+      "added": 18,
+      "removed": 7,
+      "sha256": "6ee75dfcb040ffdc20fd63be04148ecc3e9c45515e963bc62e08420078b4b32a"
+    },
+    {
+      "file": "src/app/admin/marketing/NewsletterReport.tsx",
+      "added": 26,
+      "removed": 9,
+      "sha256": "a690bb205268ce2c885de1f63a04ad17c11c84e36437faae851a2b5d6ef03f3f"
+    },
+    {
+      "file": "src/app/admin/marketing/ActivityReport.tsx",
+      "added": 19,
+      "removed": 2,
+      "sha256": "73dbda9722cf416f2047b2d7b5f7b1a9fc7b73e3429fc0b242fc76f8966859d0"
+    },
+    {
+      "file": "src/app/admin/marketing/page.tsx",
+      "added": 122,
+      "removed": 113,
+      "sha256": "cf2ef11e03e9f43c8efbd5b2828a1e6ac24b3d66475a3fd4dca1958ac7ce528e"
+    },
+    {
+      "file": "src/app/api/admin/marketing/report/route.ts",
+      "added": 46,
+      "removed": 0,
+      "sha256": "bd9c6ea91a243da7f6803d0cfd55a844fc89fc8a7288caada466e138b22c0806"
+    },
+    {
+      "file": "tests/marketing-presentation.test.mjs",
+      "added": 7,
+      "removed": 2,
+      "sha256": "6668dcdffbce519eb78aec2c3131b1efc9ef518989e6fb5e6e9f98271d6fe0d6"
+    },
+    {
+      "file": "tests/marketing-reporting-states.test.mjs",
+      "added": 222,
+      "removed": 0,
+      "sha256": "0b9b4feb2c1d3740d1241f6f1b67564665a6068ce672f873a2f1704c2b642ac4"
+    }
+  ]
+}

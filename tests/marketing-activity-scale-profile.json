@@ -1,0 +1,281 @@
+{
+  "read_only": "on",
+  "as_of": "2026-12-10 11:36:41.947121+00",
+  "table_counts": {
+    "clients": 12,
+    "current": 28,
+    "reports": 15,
+    "signups": 464,
+    "progress": 0,
+    "webinars": 3,
+    "app_users": 108,
+    "auth_users": 103,
+    "deliveries": 14,
+    "exclusions": 0,
+    "assessments": 11,
+    "appointments": 11,
+    "transactions": 54,
+    "delivery_events": 70
+  },
+  "accounts": {
+    "eligible": 99,
+    "missing_auth": 8,
+    "non_customer_role": 1
+  },
+  "ledger_buckets": [
+    {
+      "kind": "discounted",
+      "users": 4,
+      "records": 11,
+      "currency": "AED",
+      "refunded": false,
+      "amount_max": "119.990",
+      "amount_min": "99.990",
+      "amount_sum": "1239.890",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "discounted",
+      "users": 2,
+      "records": 2,
+      "currency": "GBP",
+      "refunded": false,
+      "amount_max": "29.990",
+      "amount_min": "24.990",
+      "amount_sum": "54.980",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "discounted",
+      "users": 1,
+      "records": 5,
+      "currency": "USD",
+      "refunded": false,
+      "amount_max": "149.25",
+      "amount_min": "149.25",
+      "amount_sum": "746.25",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "free_voucher",
+      "users": 1,
+      "records": 1,
+      "currency": "AED",
+      "refunded": false,
+      "amount_max": "0.000",
+      "amount_min": "0.000",
+      "amount_sum": "0.000",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 8,
+      "records": 23,
+      "currency": "AED",
+      "refunded": false,
+      "amount_max": "249.00",
+      "amount_min": "119.990",
+      "amount_sum": "4735.910000000",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 1,
+      "records": 1,
+      "currency": "EUR",
+      "refunded": false,
+      "amount_max": "24.990",
+      "amount_min": "24.990",
+      "amount_sum": "24.990",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 4,
+      "records": 4,
+      "currency": "GBP",
+      "refunded": false,
+      "amount_max": "199.990",
+      "amount_min": "26.990000000",
+      "amount_sum": "296.960000000",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 4,
+      "records": 4,
+      "currency": "USD",
+      "refunded": false,
+      "amount_max": "199.990",
+      "amount_min": "49.990",
+      "amount_sum": "501.480000000",
+      "eligibility": "eligible",
+      "environment": "Production",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 1,
+      "records": 1,
+      "currency": "GBP",
+      "refunded": false,
+      "amount_max": "39.990",
+      "amount_min": "39.990",
+      "amount_sum": "39.990",
+      "eligibility": "eligible",
+      "environment": "Sandbox",
+      "money_status": "verified"
+    },
+    {
+      "kind": "full_price",
+      "users": 2,
+      "records": 2,
+      "currency": "USD",
+      "refunded": false,
+      "amount_max": "49.990",
+      "amount_min": "49.990",
+      "amount_sum": "99.980",
+      "eligibility": "eligible",
+      "environment": "Sandbox",
+      "money_status": "verified"
+    }
+  ],
+  "transaction_user_cardinality": [
+    {
+      "n": 1,
+      "users": 22,
+      "eligibility": "eligible"
+    },
+    {
+      "n": 3,
+      "users": 3,
+      "eligibility": "eligible"
+    },
+    {
+      "n": 4,
+      "users": 1,
+      "eligibility": "eligible"
+    },
+    {
+      "n": 5,
+      "users": 1,
+      "eligibility": "eligible"
+    },
+    {
+      "n": 14,
+      "users": 1,
+      "eligibility": "eligible"
+    }
+  ],
+  "signup_sources": [
+    {
+      "n": 95,
+      "source": "app_signup"
+    },
+    {
+      "n": 351,
+      "source": "manual_import"
+    },
+    {
+      "n": 9,
+      "source": "free_webinar_performance_nutrition"
+    },
+    {
+      "n": 1,
+      "source": "landing_page"
+    },
+    {
+      "n": 8,
+      "source": "kick_start_consultation"
+    }
+  ],
+  "appointment_statuses": {
+    "scheduled": 11
+  },
+  "delivery_statuses": {
+    "delivered": 14
+  },
+  "delivery_event_statuses": {
+    "accepted": 56,
+    "delivered": 14
+  },
+  "report_statuses": {
+    "approved": 15,
+    "released": 14
+  },
+  "eligible_payments": [
+    {
+      "value": "5975.800000000",
+      "currency": "AED",
+      "transactions": 34,
+      "refunded_transactions": 0
+    },
+    {
+      "value": "24.990",
+      "currency": "EUR",
+      "transactions": 1,
+      "refunded_transactions": 0
+    },
+    {
+      "value": "351.940000000",
+      "currency": "GBP",
+      "transactions": 6,
+      "refunded_transactions": 0
+    },
+    {
+      "value": "1247.730000000",
+      "currency": "USD",
+      "transactions": 9,
+      "refunded_transactions": 0
+    }
+  ],
+  "fixture_note": "Aggregate-only production profile; generated records use synthetic identities. Monetary counts, ranges and sums are preserved, not individual transaction values.",
+  "accepted_payments": [
+    {
+      "currency": "AED",
+      "transactions": 34,
+      "last_verified_at": "2026-12-10T11:22:20.025+00:00",
+      "first_verified_at": "2026-12-03T08:59:30.568+00:00",
+      "verified_transaction_value": "5975.800000000",
+      "transactions_marked_refunded": 0
+    },
+    {
+      "currency": "EUR",
+      "transactions": 1,
+      "last_verified_at": "2026-12-10T11:21:12.372+00:00",
+      "first_verified_at": "2026-12-10T11:21:12.372+00:00",
+      "verified_transaction_value": "24.990",
+      "transactions_marked_refunded": 0
+    },
+    {
+      "currency": "GBP",
+      "transactions": 6,
+      "last_verified_at": "2026-12-10T11:22:26.894+00:00",
+      "first_verified_at": "2026-12-10T11:18:21.652+00:00",
+      "verified_transaction_value": "351.940000000",
+      "transactions_marked_refunded": 0
+    },
+    {
+      "currency": "USD",
+      "transactions": 9,
+      "last_verified_at": "2026-12-10T11:22:23.462+00:00",
+      "first_verified_at": "2026-12-04T09:17:45.074+00:00",
+      "verified_transaction_value": "1247.730000000",
+      "transactions_marked_refunded": 0
+    }
+  ]
+}

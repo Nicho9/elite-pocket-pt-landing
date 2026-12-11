@@ -1,0 +1,416 @@
+{
+  "mode": "Production build; unchanged application auth and API routes; isolated identity/write fixtures; current production reporting snapshots and Vercel provider responses",
+  "production_mutations": 0,
+  "viewports": [
+    1440,
+    1024,
+    768,
+    390,
+    320
+  ],
+  "checks": [
+    "Signed-out dashboard redirects without protected reporting reads",
+    "Authenticated administrator login through unchanged login, role guard and API routes",
+    "30 unauthorised GET cases and both unauthorised write routes rejected",
+    "Authenticated non-administrator redirected away from dashboard",
+    "Candidate business, webinar, consultation, payment and all 66 newsletter responses equal current production source snapshots",
+    "All seven main commercial cards match current authoritative values",
+    "All four original-currency payment totals rendered",
+    "Newsletter renders all retained campaigns, 40 unknown dates and acknowledgement total",
+    "Current provider HTTP 403 is rendered unavailable; prior successful period evidence retained separately",
+    "Three webinars and unavailable historical coverage rendered",
+    "All 12 dashboard sections fit 1440/1024/768/390/320 without document overflow",
+    "Isolated correction saved, original response and individual journey preserved",
+    "Independent pending state retains previous business values",
+    "Failed business snapshot does not block newsletter; undated selection remains explicit",
+    "Supported tracking date filters, isolated failure, previous scope and retry verified",
+    "Administrator session preserved across every section, correction, refresh and failure"
+  ],
+  "screenshots": [
+    {
+      "section": "overview",
+      "width": 1440,
+      "file": "overview-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "overview",
+      "width": 1024,
+      "file": "overview-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "overview",
+      "width": 768,
+      "file": "overview-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "overview",
+      "width": 390,
+      "file": "overview-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "overview",
+      "width": 320,
+      "file": "overview-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "customers",
+      "width": 1440,
+      "file": "customers-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "customers",
+      "width": 1024,
+      "file": "customers-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "customers",
+      "width": 768,
+      "file": "customers-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "customers",
+      "width": 390,
+      "file": "customers-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "customers",
+      "width": 320,
+      "file": "customers-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "acquisition",
+      "width": 1440,
+      "file": "acquisition-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "acquisition",
+      "width": 1024,
+      "file": "acquisition-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "acquisition",
+      "width": 768,
+      "file": "acquisition-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "acquisition",
+      "width": 390,
+      "file": "acquisition-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "acquisition",
+      "width": 320,
+      "file": "acquisition-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "revenue",
+      "width": 1440,
+      "file": "revenue-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "revenue",
+      "width": 1024,
+      "file": "revenue-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "revenue",
+      "width": 768,
+      "file": "revenue-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "revenue",
+      "width": 390,
+      "file": "revenue-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "revenue",
+      "width": 320,
+      "file": "revenue-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "leads",
+      "width": 1440,
+      "file": "leads-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "leads",
+      "width": 1024,
+      "file": "leads-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "leads",
+      "width": 768,
+      "file": "leads-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "leads",
+      "width": 390,
+      "file": "leads-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "leads",
+      "width": 320,
+      "file": "leads-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "newsletter",
+      "width": 1440,
+      "file": "newsletter-1440.png",
+      "fullPage": false
+    },
+    {
+      "section": "newsletter",
+      "width": 1024,
+      "file": "newsletter-1024.png",
+      "fullPage": false
+    },
+    {
+      "section": "newsletter",
+      "width": 768,
+      "file": "newsletter-768.png",
+      "fullPage": false
+    },
+    {
+      "section": "newsletter",
+      "width": 390,
+      "file": "newsletter-390.png",
+      "fullPage": false
+    },
+    {
+      "section": "newsletter",
+      "width": 320,
+      "file": "newsletter-320.png",
+      "fullPage": false
+    },
+    {
+      "section": "consultations",
+      "width": 1440,
+      "file": "consultations-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "consultations",
+      "width": 1024,
+      "file": "consultations-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "consultations",
+      "width": 768,
+      "file": "consultations-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "consultations",
+      "width": 390,
+      "file": "consultations-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "consultations",
+      "width": 320,
+      "file": "consultations-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "traffic",
+      "width": 1440,
+      "file": "traffic-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "traffic",
+      "width": 1024,
+      "file": "traffic-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "traffic",
+      "width": 768,
+      "file": "traffic-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "traffic",
+      "width": 390,
+      "file": "traffic-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "traffic",
+      "width": 320,
+      "file": "traffic-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "webinars",
+      "width": 1440,
+      "file": "webinars-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "webinars",
+      "width": 1024,
+      "file": "webinars-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "webinars",
+      "width": 768,
+      "file": "webinars-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "webinars",
+      "width": 390,
+      "file": "webinars-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "webinars",
+      "width": 320,
+      "file": "webinars-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "social",
+      "width": 1440,
+      "file": "social-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "social",
+      "width": 1024,
+      "file": "social-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "social",
+      "width": 768,
+      "file": "social-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "social",
+      "width": 390,
+      "file": "social-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "social",
+      "width": 320,
+      "file": "social-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "advertising",
+      "width": 1440,
+      "file": "advertising-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "advertising",
+      "width": 1024,
+      "file": "advertising-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "advertising",
+      "width": 768,
+      "file": "advertising-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "advertising",
+      "width": 390,
+      "file": "advertising-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "advertising",
+      "width": 320,
+      "file": "advertising-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "campaigns",
+      "width": 1440,
+      "file": "campaigns-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "campaigns",
+      "width": 1024,
+      "file": "campaigns-1024.png",
+      "fullPage": true
+    },
+    {
+      "section": "campaigns",
+      "width": 768,
+      "file": "campaigns-768.png",
+      "fullPage": true
+    },
+    {
+      "section": "campaigns",
+      "width": 390,
+      "file": "campaigns-390.png",
+      "fullPage": true
+    },
+    {
+      "section": "campaigns",
+      "width": 320,
+      "file": "campaigns-320.png",
+      "fullPage": true
+    },
+    {
+      "section": "synthetic-profile",
+      "width": 1440,
+      "file": "synthetic-profile-1440.png",
+      "fullPage": true
+    },
+    {
+      "section": "synthetic-profile",
+      "width": 390,
+      "file": "synthetic-profile-390.png",
+      "fullPage": true
+    }
+  ],
+  "overflows": [],
+  "page_errors": [],
+  "unexpected_requests": [],
+  "complete": true,
+  "fixture_writes": [
+    {
+      "rpc": "marketing_correct_acquisition_v1",
+      "before_original": "friend_referral",
+      "after_source": "consultation",
+      "reason": "Isolated final acceptance correction"
+    }
+  ],
+  "request_count": 32
+}

@@ -68,6 +68,10 @@ const labels: Record<string, string> = {
 const label = (value: string | null) =>
   value ? labels[value] ?? value.replaceAll("_", " ") : "Unavailable";
 
+const originalSource = (customer: Customer) =>
+  customer.original_discovery_source ??
+  (customer.corrected_at ? null : customer.discovery_source);
+
 const date = (value: string) =>
   new Date(value).toLocaleDateString("en-GB", {
     timeZone: "Asia/Dubai",
@@ -86,6 +90,8 @@ export default function CustomerJourneys({
   const [scope, setScope] = useState("paying");
   const [search, setSearch] = useState("");
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [source, setSource] = useState("");
@@ -95,11 +101,12 @@ export default function CustomerJourneys({
 
   useEffect(() => {
     const controller = new AbortController();
-    setFailed(false);
 
     async function load() {
       try {
         const token = await getToken();
+        if (controller.signal.aborted) return;
+        setLoading(true); setFailed(false);
         const response = await fetch("/api/admin/marketing/journeys", {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
@@ -113,9 +120,12 @@ export default function CustomerJourneys({
 
         if (!controller.signal.aborted) {
           setCustomers(result.customers);
+          setRetrievedAt(new Date().toISOString());
         }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
@@ -125,6 +135,12 @@ export default function CustomerJourneys({
 
   const panel =
     "rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm";
+
+  const reportStatus = <div className="mt-3 text-sm text-slate-500">
+    {loading && customers && <p role="status">Refreshing customer journeys. Showing previous results.</p>}
+    {failed && customers && <p role="alert">Refresh unavailable. Showing previous results; current paying status and corrections have not been reloaded.</p>}
+    {retrievedAt && <p className="mt-2 text-xs">Journeys retrieved {new Date(retrievedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time. Historical interactions are retained records; paying status is a snapshot at retrieval. Dates below use Dubai time. Campaign and date filters do not apply.</p>}
+  </div>;
 
   if (!customers) {
     return (
@@ -156,19 +172,21 @@ export default function CustomerJourneys({
 
   const summary = new Map<string, {
     discovery: number;
+    effective: number;
     primary: number;
     assists: number;
   }>();
 
   function channel(name: string) {
     if (!summary.has(name)) {
-      summary.set(name, { discovery: 0, primary: 0, assists: 0 });
+      summary.set(name, { discovery: 0, effective: 0, primary: 0, assists: 0 });
     }
     return summary.get(name)!;
   }
 
   for (const c of purchasers) {
-    channel(c.discovery_source).discovery += 1;
+    channel(originalSource(c) ?? "unknown").discovery += 1;
+    channel(c.discovery_source).effective += 1;
     channel(c.primary_acquisition ?? "unknown").primary += 1;
     for (const assist of new Set(c.assisted_channels)) {
       channel(assist).assists += 1;
@@ -179,7 +197,7 @@ export default function CustomerJourneys({
     .sort((a, b) => b[1].primary - a[1].primary);
 
   const visible = cohort.filter(c =>
-    `${c.name ?? ""} ${label(c.discovery_source)} ${label(c.primary_acquisition)}`
+    `${c.name ?? ""} ${label(originalSource(c))} ${label(c.discovery_source)} ${label(c.primary_acquisition)}`
       .toLowerCase().includes(search.toLowerCase())
   );
 
@@ -233,7 +251,7 @@ export default function CustomerJourneys({
     {
       date: customer.registered_at,
       title: "App registration",
-      detail: `Reported discovery: ${label(customer.discovery_source)}`,
+      detail: `Original customer response: ${label(originalSource(customer))}`,
     },
     ...customer.commercial_history.map(e => ({
       date: e.occurred_at,
@@ -263,12 +281,23 @@ export default function CustomerJourneys({
           {customer.currently_paying ? "Paying subscriber" :
             customer.first_purchase ? "Previous purchaser" : "Registered user"}
         </p>
+        <button disabled={saving || editing} onClick={() => setRevision(v => v + 1)} className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm">Refresh journeys</button>
+        {reportStatus}
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-slate-200 p-5">
-            <p className="text-sm text-slate-500">Reported discovery source</p>
+            <p className="text-sm text-slate-500">Original customer-reported acquisition</p>
+            <p className="mt-2 text-xl font-semibold">
+              {label(originalSource(customer))}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm text-slate-500">Effective acquisition source</p>
             <p className="mt-2 text-xl font-semibold">
               {label(customer.discovery_source)}
+            </p>
+            <p className="mt-2 text-xs text-slate-500">
+              {customer.corrected_at ? "Administrator-corrected response" : "Original response; no correction recorded"}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 p-5">
@@ -288,13 +317,26 @@ export default function CustomerJourneys({
           <div className="rounded-xl border border-slate-200 p-5">
             <p className="text-sm text-slate-500">Primary conversion attribution</p>
             <p className="mt-2 text-xl font-semibold">
-              {label(customer.primary_acquisition)}
+              {label(customer.primary_acquisition ?? "unknown")}
             </p>
           </div>
         </div>
 
         <div className="mt-5 rounded-xl border border-slate-200 p-5">
-          <div className="flex items-center justify-between gap-3">
+          <h3 className="font-semibold">Recorded commercial evidence</h3>
+          <p className="mt-3 text-sm">
+            First recorded purchase: {customer.first_purchase ? date(customer.first_purchase) : "Not recorded"}
+          </p>
+          <p className="mt-2 text-sm">
+            Current verified paying status: {customer.currently_paying ? "Paying" : "Not currently paying"}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            Recorded transactions appear in the timeline below. Payment evidence does not establish an acquisition source.
+          </p>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-slate-200 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-semibold">Acquisition correction</h3>
             {!editing && (
               <button
@@ -422,11 +464,8 @@ export default function CustomerJourneys({
         </button>
       </div>
 
-      {failed && (
-        <p className="mt-3 text-sm text-slate-500">
-          Refresh unavailable. Showing previous results.
-        </p>
-      )}
+      {reportStatus}
+      <p className="mt-3 text-xs text-slate-500">Customer group selection affects summaries and the list. Search narrows only the individual customer list. Unknown acquisition is not a zero customer count.</p>
 
       <div className="mt-5 flex flex-wrap gap-2">
         {[
@@ -464,7 +503,7 @@ export default function CustomerJourneys({
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              {["Channel", "Reported discovery", "Primary", "Assisted", "Primary share"].map(text => (
+              {["Channel", "Original customer response", "Effective source", "Primary", "Assisted", "Primary share"].map(text => (
                 <th key={text} className="p-3">{text}</th>
               ))}
             </tr>
@@ -474,6 +513,7 @@ export default function CustomerJourneys({
               <tr key={name} className="border-b border-slate-100">
                 <td className="p-3 font-medium">{label(name)}</td>
                 <td className="p-3">{values.discovery}</td>
+                <td className="p-3">{values.effective}</td>
                 <td className="p-3">{values.primary}</td>
                 <td className="p-3">{values.assists}</td>
                 <td className="p-3">
@@ -489,6 +529,8 @@ export default function CustomerJourneys({
 
       <p className="mt-3 text-xs text-slate-500">
         Based on recorded purchasers in the selected group.
+        Original responses and effective sources describe the same customers; effective sources include administrator corrections.
+        Primary acquisition follows the reporting hierarchy and does not establish causation.
         Assisted conversions overlap and must not be added to primary conversions.
       </p>
 
@@ -496,6 +538,7 @@ export default function CustomerJourneys({
       <input
         value={search}
         onChange={e => setSearch(e.target.value)}
+        aria-label="Search customer or acquisition source"
         placeholder="Search customer or acquisition source"
         className="mt-4 w-full rounded-lg border border-slate-200 bg-white p-3 text-slate-900"
       />

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import styles from "../_components/Management.module.css";
+import NewsletterReport from "./NewsletterReport";
+import ActivityReport from "./ActivityReport";
 
 type BusinessReport = {
   as_of: string;
@@ -20,21 +21,6 @@ type BusinessReport = {
     lead_only: number;
     accepted: number;
   };
-  newsletter_campaigns: {
-    id: string;
-    subject: string;
-    sent_date: string | null;
-    legacy: boolean;
-    analytics: {
-      sent: number;
-      accepted?: number;
-      delivered?: number;
-      opened: number;
-      clicked: number;
-      appStoreClicks: number;
-      googlePlayClicks: number;
-    };
-  }[];
   consultation_acquisition?: {
     clients: number;
     subsequent_app_registrations: number;
@@ -78,53 +64,23 @@ export default function BusinessOverview({
 }: {
   getToken: () => Promise<string>;
   revision: number;
-  section: "overview" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising" | "revenue";
+  section: "overview" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising";
   onNavigate: (section: "traffic" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising" | "revenue") => void;
 }) {
   const [report, setReport] = useState<BusinessReport | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
-  const [campaigns, setCampaigns] = useState<BusinessReport["newsletter_campaigns"] | null>(null);
-  const [campaignsFailed, setCampaignsFailed] = useState(false);
-  const overviewReady = report !== null;
-
+  const needsBusiness = !["social", "advertising", "webinars"].includes(section);
   useEffect(() => {
-    if (!overviewReady || section !== "newsletter") return;
-
+    if (!needsBusiness) return;
     const controller = new AbortController();
-    setCampaignsFailed(false);
-
-    async function loadCampaigns() {
-      try {
-        const token = await getToken();
-        const response = await fetch("/api/admin/marketing/newsletter", {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (!Array.isArray(data.campaigns)) throw new Error();
-
-        if (!controller.signal.aborted) setCampaigns(data.campaigns);
-      } catch {
-        if (!controller.signal.aborted) setCampaignsFailed(true);
-      }
-    }
-
-    void loadCampaigns();
-    return () => controller.abort();
-  }, [getToken, overviewReady, revision, retry, section]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    setFailed(false);
 
     async function load() {
       try {
         const token = await getToken();
+        if (controller.signal.aborted) return;
+        setLoading(true); setFailed(false);
         const response = await fetch("/api/admin/marketing/business", {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
@@ -138,12 +94,25 @@ export default function BusinessOverview({
         if (!controller.signal.aborted) setReport(data);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     void load();
     return () => controller.abort();
-  }, [getToken, revision, retry]);
+  }, [getToken, revision, retry, needsBusiness]);
+
+  const snapshotState = { asOf: report?.as_of, loading, failed, refresh: () => setRetry(v => v + 1) };
+  if (section === "newsletter") return <NewsletterReport getToken={getToken} revision={revision} audience={report?.newsletter.all_newsletter_contacts} audienceState={snapshotState} />;
+  if (section === "webinars") return <ActivityReport getToken={getToken} revision={revision} section="webinars" />;
+  if (section === "consultations") return <ActivityReport getToken={getToken} revision={revision} section="consultations" consultation={report?.consultation_acquisition} consultationState={snapshotState} />;
+
+  if (section === "social" || section === "advertising") return <section className="mb-6 rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm">
+    <h2 className="text-2xl font-semibold">{section === "social" ? "Organic social" : "Marketing expenditure"}</h2>
+    <p className="mt-3 text-sm text-slate-500">This dashboard has no connected measurement source for these figures. Unavailable does not mean zero.</p>
+    <div className="mt-4 grid gap-3 text-sm">{(section === "social" ? ["Reach", "Impressions", "Engagement", "Link clicks"] : ["Advertising spend", "Customer acquisition cost", "Return on advertising spend", "Attributed revenue"]).map(label => <p key={label}>{label}: Unavailable</p>)}</div>
+  </section>;
 
   if (!report) {
     return (
@@ -170,42 +139,48 @@ export default function BusinessOverview({
     value == null ? "Unavailable" : value.toLocaleString("en-GB");
 
   const consultation = report.consultation_acquisition;
+  const snapshotStatus = <div className="my-4 text-sm text-slate-500">
+    <button type="button" onClick={() => setRetry(v => v + 1)} className="mb-3 rounded-lg border border-slate-200 px-4 py-2 text-slate-700">Refresh business snapshot</button>
+    {loading && <p role="status">Refreshing business snapshot. Showing the previous snapshot until the request succeeds.</p>}
+    {failed && <p role="alert">Refresh unavailable. Showing the previous business snapshot; it has not been newly verified.</p>}
+    <p className="text-xs">Business snapshot as of {new Date(report.as_of).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time. Registration and contact counts cover retained records; access and paying status are current at that snapshot. Campaign and date filters do not apply.</p>
+  </div>;
   const webinar = report.channel_performance.find(
     row => row.channel === "free_webinar_performance_nutrition"
   );
 
   const cards = [
+    { key: "customers", title: "Verified paying customers", value: format(report.accounts.paying), detail: "Current verified paying subscribers" },
+    { key: "acquisition", title: "Eligible app registrations", value: format(report.accounts.registered), detail: "Eligible registered app accounts" },
+    { key: "customers", title: "Accounts with app access", value: format(report.accounts.with_access), detail: "Current access, including eligible non-paying accounts" },
+    { key: "leads", title: "Consolidated contacts", value: format(report.contacts.unique_contacts), detail: "Deduplicated known contacts across reported sources" },
+    { key: "newsletter", title: "Newsletter audience", value: format(report.newsletter.all_newsletter_contacts), detail: "Eligible newsletter contacts" },
+    { key: "leads", title: "Contacts without app accounts", value: format(report.contacts.without_app_accounts), detail: "Known contacts without matched app accounts" },
+    { key: "consultations", title: "Consultation clients", value: format(consultation?.clients), detail: `${format(consultation?.subsequent_registrations_currently_paying)} subsequent registrants currently paying` },
+    { key: "revenue", title: "Revenue", value: "View reports", detail: "Historical payments and commercial attribution" },
     { key: "traffic", title: "Website traffic", value: "Explore traffic", detail: "Visitors, sources and page views" },
-    { key: "leads", title: "Lead generation", value: format(report.contacts.without_app_accounts), detail: "Known contacts without app accounts" },
-    { key: "acquisition", title: "Customer acquisition", value: format(report.accounts.registered), detail: "Eligible registered app accounts" },
-    { key: "customers", title: "Paying customers", value: format(report.accounts.paying), detail: "Verified paying subscribers" },
-    { key: "newsletter", title: "Newsletter", value: format(report.newsletter.all_newsletter_contacts), detail: "Eligible newsletter audience" },
-    { key: "consultations", title: "Consultations", value: format(consultation?.clients), detail: `${format(consultation?.subsequent_registrations_currently_paying)} currently paying` },
     { key: "webinars", title: "Webinars", value: format(webinar?.contacts), detail: "Historical free webinar registrations" },
     { key: "social", title: "Organic social", value: "Not connected", detail: "Reach, engagement and clicks" },
     { key: "advertising", title: "Paid advertising", value: "Not connected", detail: "Spend, acquisition cost and return" },
-    { key: "revenue", title: "Revenue", value: "Unavailable", detail: "Monthly commercial performance" },
   ] as const;
 
   if (section === "overview") {
     return (
       <section className="mb-8">
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold">Performance overview</h2>
-            <p className="mt-1 text-sm text-slate-500">Select a report to explore your results.</p>
+            <p className="mt-1 text-sm text-slate-500">Current business figures. Select a report to explore the evidence.</p>
           </div>
-          <button
-            onClick={() => setRetry(v => v + 1)}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm"
-          >
-            Refresh
-          </button>
         </div>
+        {snapshotStatus}
+        <p className="mb-5 text-sm text-slate-500">
+          Audiences overlap and must not be added together. App access and verified paying status are separate measures.
+        </p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map(card => (
             <button
-              key={card.key}
+              key={card.title}
               type="button"
               onClick={() => onNavigate(card.key)}
               className="flex min-h-44 flex-col rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-500 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
@@ -219,48 +194,24 @@ export default function BusinessOverview({
             </button>
           ))}
         </div>
-        <p className="mt-5 text-xs text-slate-500">
-          Updated {new Date(report.as_of).toLocaleString("en-GB", {
-            timeZone: "Asia/Dubai",
-          })} Dubai time
-        </p>
       </section>
     );
   }
 
-  if (section === "customers" || section === "consultations" ||
-      section === "webinars" || section === "social" || section === "revenue") {
+  if (section === "customers") {
     const selected = cards.find(card => card.key === section)!;
     const details: [string, number | string | undefined][] =
-      section === "customers" ? [
-        ["Verified paying subscribers", report.accounts.paying],
-        ["Registered app accounts", report.accounts.registered],
-        ["Accounts with access", report.accounts.with_access],
-      ] : section === "consultations" ? [
-        ["Consultation clients", consultation?.clients],
-        ["Subsequent app registrations", consultation?.subsequent_app_registrations],
-        ["Currently paying", consultation?.subsequent_registrations_currently_paying],
-        ["Clients currently paying", consultation && consultation.clients > 0
-          ? (100 * consultation.subsequent_registrations_currently_paying / consultation.clients).toFixed(1) + "%"
-          : "Unavailable"],
-      ] : section === "webinars" ? [
-        ["Historical free webinar registrations", webinar?.contacts],
-        ["Matched app accounts", webinar?.app_accounts],
-        ["Currently paying", webinar?.paying_customers],
-      ] : section === "social" ? [
-        ["Reach", "Not connected"],
-        ["Impressions", "Not connected"],
-        ["Engagement", "Not connected"],
-        ["Link clicks", "Not connected"],
-      ] : [
-        ["Monthly revenue", "Unavailable"],
-        ["Revenue by acquisition channel", "Unavailable"],
+      [
+        ["Verified paying customers", report.accounts.paying],
+        ["Eligible app registrations", report.accounts.registered],
+        ["Accounts with app access", report.accounts.with_access],
       ];
 
     return (
       <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
         <h2 className="text-2xl font-semibold">{selected.title}</h2>
         <p className="mt-2 text-sm text-slate-500">{selected.detail}</p>
+        {snapshotStatus}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {details.map(([label, value]) => (
             <div key={label} className="rounded-xl border border-slate-200 p-5">
@@ -271,23 +222,15 @@ export default function BusinessOverview({
             </div>
           ))}
         </div>
-        {section === "consultations" && (
+        {section === "customers" && (
           <p className="mt-4 text-xs text-slate-500">
-            Email-matched customers may also appear in other reported acquisition channels.
+            These account groups overlap. Access does not establish payment; current paying status is separate from historical purchases.
           </p>
         )}
+
       </section>
     );
   }
-
-  const metrics = [
-    ["Newsletter-only leads", report.newsletter.lead_only],
-    ["Registered app accounts", report.accounts.registered],
-    ["Verified paying subscribers", report.accounts.paying],
-    ["Monthly revenue", null],
-    ["Unique known contacts", report.contacts.unique_contacts],
-    ["Contacts without app accounts", report.contacts.without_app_accounts],
-  ] as const;
 
   return (
     <>
@@ -296,6 +239,19 @@ export default function BusinessOverview({
       {section === "leads" && (
 <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
         <h2 className="text-xl font-semibold">Where are your leads coming from?</h2>
+        {snapshotStatus}
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {([
+            ["Consolidated contacts", report.contacts.unique_contacts],
+            ["Contacts without app accounts", report.contacts.without_app_accounts],
+          ] as const).map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm text-slate-500">{label}</p>
+              <p className="mt-2 text-3xl font-semibold">{value.toLocaleString("en-GB")}</p>
+            </div>
+          ))}
+        </div>
 
         <div className="mt-5 grid gap-5">
           {report.channel_performance
@@ -341,12 +297,13 @@ export default function BusinessOverview({
       {section === "acquisition" && (
 <section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
         <h2 className="text-xl font-semibold">Customer acquisition</h2>
+        {snapshotStatus}
 
         <div className="mt-5 rounded-xl border border-slate-200 bg-white p-5">
           <h3 className="text-lg font-semibold">Consultation acquisition</h3>
 
           {report.consultation_acquisition ? (
-            <div className="mt-4 grid grid-cols-3 gap-4">
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
               {[
                 ["Consultation clients", report.consultation_acquisition.clients],
                 ["Subsequent app registrations", report.consultation_acquisition.subsequent_app_registrations],
@@ -386,7 +343,7 @@ export default function BusinessOverview({
             <tbody>
               {report.acquisition_sources.map(row => (
                 <tr key={row.source} className="border-b border-slate-100">
-                  <td className="p-3">{labels[row.source] ?? row.source}</td>
+                  <td className="p-3">{labels[row.source?.trim() || "unknown"] ?? row.source}</td>
                   <td className="p-3 text-right">{row.registrations}</td>
                   <td className="p-3 text-right">{row.paying_customers}</td>
                   <td className="p-3 text-right">
@@ -443,89 +400,6 @@ export default function BusinessOverview({
       </section>
 )}
 
-      {section === "newsletter" && (
-<section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
-        <h2 className="text-xl font-semibold">Newsletter performance</h2>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          {[
-            ["Eligible newsletter audience", report.newsletter.all_newsletter_contacts],
-            ["Emails accepted for sending", report.newsletter.accepted],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-slate-200 p-4">
-              <p className="text-sm">{label}</p>
-              <p className="mt-2 text-3xl font-semibold">
-                {value.toLocaleString("en-GB")}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 overflow-x-auto">
-          <h3 className="mb-4 font-semibold">Newsletter campaign results</h3>
-          {campaigns !== null ? (
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200">
-                  {["Campaign", "Sent", "Delivered", "Opened", "Open rate", "Clicked", "Click rate", "Apple clicks", "Google clicks"].map(label => (
-                    <th key={label} scope="col" className="p-3">{label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {campaigns.map(c => {
-                  const a = c.analytics;
-                  const sent = a.accepted ?? a.sent;
-                  return (
-                    <tr key={c.id} className="border-b border-slate-100">
-                      <td className="min-w-64 p-3">
-                        <p className="font-medium">{c.subject}</p>
-                        <p className="text-xs text-slate-500">
-                          {c.sent_date ? new Date(c.sent_date).toLocaleDateString("en-GB", {
-                            timeZone: "Asia/Dubai",
-                          }) : "Date unavailable"}
-                        </p>
-                      </td>
-                      <td className="p-3">{sent}</td>
-                      <td className="p-3">{a.delivered ?? "Unavailable"}</td>
-                      <td className="p-3">{a.opened}</td>
-                      <td className="p-3">{sent > 0 ? (100 * a.opened / sent).toFixed(1) + "%" : "Unavailable"}</td>
-                      <td className="p-3">{a.clicked}</td>
-                      <td className="p-3">{sent > 0 ? (100 * a.clicked / sent).toFixed(1) + "%" : "Unavailable"}</td>
-                      <td className="p-3">{a.appStoreClicks}</td>
-                      <td className="p-3">{a.googlePlayClicks}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : (
-            <p role="status">{campaignsFailed ? "Newsletter campaign reporting unavailable." : "Loading newsletter campaign results..."}</p>
-          )}
-          <p className="mt-4 text-xs text-slate-500">
-            Recorded opens and clicks may include automated activity.
-            Historical delivery confirmation is unavailable.
-            App store clicks do not establish installations.
-          </p>
-        </div>
-
-        <p className="mt-4 text-xs text-slate-500">
-          Accepted emails are cumulative sending acknowledgements,
-          not confirmed deliveries or unique recipients.
-        </p>
-      </section>
-)}
-
-      {section === "advertising" && (
-<section className={`rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm mb-6`}>
-        <h2 className="text-xl font-semibold">Marketing expenditure</h2>
-        <div className="mt-4 grid gap-3 text-sm">
-          <p>Advertising spend: Not connected</p>
-          <p>Customer acquisition cost: Unavailable</p>
-          <p>Return on advertising spend: Unavailable</p>
-        </div>
-      </section>
-)}
     </>
   );
 }

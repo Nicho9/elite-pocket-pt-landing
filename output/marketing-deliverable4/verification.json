@@ -1,0 +1,82 @@
+{
+  "assignment": "03.2 Deliverable 4 only",
+  "head_unchanged": "34889479152309892e21825c4824db4092a04d68",
+  "tracked_or_untracked_baseline_files_compared": 324,
+  "baseline_files_changed_only_within_deliverable4": [
+    "src/app/admin/marketing/page.tsx",
+    "src/app/admin/marketing/ActivityReport.tsx",
+    "src/app/api/admin/marketing/report/route.ts",
+    "src/app/admin/marketing/CustomerJourneys.tsx",
+    "src/app/admin/marketing/BusinessOverview.tsx",
+    "src/app/admin/marketing/NewsletterReport.tsx",
+    "tests/marketing-presentation.test.mjs"
+  ],
+  "all_other_baseline_file_hashes_unchanged": true,
+  "deliverable3_component_adapter_and_tests_match_commit": true,
+  "no_staged_changes": true,
+  "focused_tests": {
+    "passed": 30,
+    "failed": 0,
+    "command": "node --test tests/marketing-reporting-states.test.mjs tests/marketing-presentation.test.mjs tests/marketing-activity-presentation.test.mjs tests/marketing-traffic.test.mjs"
+  },
+  "targeted_typecheck": "Passed: six implementation files and their dependencies; isolated config; no repository config edits",
+  "eslint": "Passed: six implementation files and two presentation test files",
+  "git_diff_check": "Passed",
+  "browser": {
+    "mode": "Isolated synthetic administrator; captured production business/newsletter/payment aggregates; synthetic campaign/health and deliberate failure fixtures",
+    "viewports": [
+      1440,
+      390,
+      320
+    ],
+    "business_stale_timestamp_preserved": true,
+    "profile_and_correction_editor_preserved": true,
+    "undated_newsletter_coverage": true,
+    "independent_payment_reporting": true,
+    "filter_failure_keeps_previous_scope_and_time": true,
+    "retry_applies_new_scope": true,
+    "session_preserved": true,
+    "page_errors": [],
+    "requests": [
+      "/api/admin/marketing/business",
+      "/api/admin/marketing/business",
+      "/api/admin/marketing/journeys",
+      "/api/admin/marketing/newsletter",
+      "/api/admin/marketing/newsletter?campaign=f9221089-b0f4-47b5-b856-fe6b7d77d98f",
+      "/api/admin/marketing/report?section=acquisition",
+      "/api/admin/marketing/report?section=commercial",
+      "/api/admin/marketing/business?section=payments",
+      "/api/admin/marketing/report?section=funnel",
+      "/api/admin/marketing/report?section=historical",
+      "/api/admin/marketing/report?section=operations",
+      "/api/admin/marketing/report?section=scheduler",
+      "/api/admin/marketing/campaigns?offset=0",
+      "/api/admin/marketing/report?section=funnel&from=2026-12-10&to=2026-12-10&campaign=10000000-0000-4000-8000-000000000001",
+      "/api/admin/marketing/report?section=funnel&from=2026-12-10&to=2026-12-10&campaign=10000000-0000-4000-8000-000000000001"
+    ],
+    "production_requests": 0
+  },
+  "visual_review": {
+    "all_five_screenshots_inspected": true,
+    "white_cards_and_navigation_preserved": true,
+    "newsletter_and_campaign_layout_no_document_overflow_at_390_and_320": true,
+    "private_customer_information_excluded": true
+  },
+  "filter_scope": {
+    "business_activity_payments_and_journeys": "Unfiltered retained history/current status as labelled",
+    "newsletter": "Recorded Dubai sending dates; cumulative engagement; undated explicitly included or excluded",
+    "traffic": "Existing provider periods and UTC buckets preserved from Deliverable 3",
+    "funnel": "Inclusive Dubai from/to; exclusive following midnight; campaign ID; only funnel request changes",
+    "archive_and_monitoring_and_commercial": "Independent unfiltered reads"
+  },
+  "report_api": "Optional section selector calls only existing read RPCs; default response and administrator guard unchanged; private no-store responses",
+  "mutation_handlers": "createCampaign and saveCorrection bodies unchanged; correction behaviour covered by focused tests",
+  "limitations": [
+    "Isolated browser with captured production aggregate snapshots, synthetic administrator/customer/campaign/health fixtures and deliberate reporting failures; not a fresh production reconciliation",
+    "No production connectivity or deployment; real administrator session not accessed or changed",
+    "Existing unavailable history, provider restrictions, unsupported engagement duration and disabled individual capture are labelled, not repaired",
+    "Full dashboard acceptance remains Deliverable 5 and was not started"
+  ],
+  "production_database_or_operations_changed": false,
+  "committed_pushed_or_deployed": false
+}
