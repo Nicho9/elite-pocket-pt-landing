@@ -1,0 +1,23 @@
+const {chromium}=require('/Users/nicho/elite-pocket-pt-landing/tests/marketing-acceptance/browser-tools/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const b=await chromium.connectOverCDP('http://127.0.0.1:43176');const p=b.contexts().flatMap(c=>c.pages()).find(p=>p.url().startsWith('http://localhost:43173')||p.url().startsWith('chrome-error://'));assert(p);p.setDefaultTimeout(20000);
+ const out=path.join(__dirname,'evidence/usability'),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const response=await p.goto('http://localhost:43173/admin/marketing');assert.equal(response.status(),200);
+ const nav=p.getByRole('navigation',{name:'Organic social pages'}),selector=p.getByLabel('Social account',{exact:true}),root=nav.locator('../..');
+ await p.getByRole('heading',{name:'Content Analytics',exact:true}).waitFor();const account=await selector.inputValue();
+ await p.getByRole('button',{name:'90 days',exact:true}).click();await p.getByLabel('Search content').fill('rowing');await p.getByLabel('Search content').blur();
+ await nav.getByRole('button',{name:/^overview$/i}).click();await p.reload();await p.getByRole('heading',{name:'Organic Social Analytics',exact:true}).waitFor();assert.equal(await selector.inputValue(),account);assert.equal(await p.getByRole('button',{name:'90 days',exact:true}).getAttribute('aria-pressed'),'true');
+ await p.goBack();await p.getByLabel('Search content').waitFor();assert.equal(await p.getByLabel('Search content').inputValue(),'rowing');
+ await p.goForward();await p.getByRole('heading',{name:'Organic Social Analytics',exact:true}).waitFor();await p.goBack();await p.getByLabel('Search content').waitFor();
+ await p.getByLabel('Search content').fill('');await p.getByLabel('Search content').blur();await p.getByRole('button',{name:'30 days',exact:true}).click();
+ const chart=p.getByRole('region',{name:'Top 6 posts by views',exact:true}),first=chart.getByRole('button').first();await first.getByRole('img').waitFor();await first.hover();const tip=p.getByRole('tooltip');await tip.waitFor();
+ assert((await tip.innerText()).includes('6,376 views'));assert((await tip.innerText()).includes('26/11/2026'));assert((await tip.innerText()).includes('10 minutes on the rower'));
+ const visibleHeader=await tip.evaluate(t=>{const rect=t.getBoundingClientRect();return [...t.querySelectorAll('p')].slice(0,2).every(x=>{const r=x.getBoundingClientRect();return r.top>=rect.top&&r.bottom<=rect.bottom;});});assert(visibleHeader);
+ await root.screenshot({path:path.join(out,'desktop-chart-hover.png'),scale:'css'});
+ await first.getByRole('img').click();await p.locator('#organic-content-detail').getByText('116163783456917_1615798480347756',{exact:true}).waitFor();await p.goBack();await p.waitForFunction(()=>!document.querySelector('#organic-content-detail'));
+ await p.mouse.move(0,0);await root.screenshot({path:path.join(out,'desktop-content.png'),scale:'css'});
+ await p.setViewportSize({width:390,height:1100});assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1));await root.screenshot({path:path.join(out,'mobile-content.png'),scale:'css'});await p.setViewportSize({width:1440,height:1100});
+ assert.equal(errors.length,0);const result={captured_at:new Date().toISOString(),build:'next start / production build',authenticated_dashboard:200,plain_return_restores_content:true,refresh_restores_overview_account_and_period:true,back_forward_restores_tab_and_filters:true,caption_date_exact_views_visible_on_hover:true,thumbnail_opens_mandatory_post:true,session_preserved:true,uncaught_errors:0,preview_url:'http://localhost:43173/admin/marketing'};
+ fs.writeFileSync(path.join(out,'production-preview.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));await b.close();
+})().catch(e=>{console.error(e.message);process.exit(1);});

@@ -1,0 +1,98 @@
+{
+  "captured_at": "2026-12-12T08:29:47.102Z",
+  "checks": [
+    {
+      "name": "Six genuine thumbnails, exact hover caption/date/views, and matching bar navigation",
+      "pass": true
+    },
+    {
+      "name": "Thumbnail opens matching detail; browser Back restores chart",
+      "pass": true
+    },
+    {
+      "name": "Keyboard focus tooltip and Enter-to-detail",
+      "pass": true
+    },
+    {
+      "name": "Refresh preserves section, Content tab, smaller Page, 90-day window and all content filters",
+      "pass": true
+    },
+    {
+      "name": "Back/Forward restores Organic Overview and Content states",
+      "pass": true
+    },
+    {
+      "name": "Marketing section survives reload and section Back/Forward without losing Organic selections",
+      "pass": true
+    },
+    {
+      "name": "Leaving Marketing and returning through browser history or the plain Marketing link restores selections",
+      "pass": true
+    },
+    {
+      "name": "Custom reporting dates survive refresh",
+      "pass": true
+    },
+    {
+      "name": "Pagination persists; one search edit produces one Back/Forward step",
+      "pass": true
+    },
+    {
+      "name": "Mobile thumbnails remain usable without page overflow",
+      "pass": true
+    },
+    {
+      "name": "Administrator session preserved; no uncaught browser errors",
+      "pass": true
+    }
+  ],
+  "posts": [
+    {
+      "native_id": "116163783456917_1615798480347756",
+      "views": 6376,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    },
+    {
+      "native_id": "116163783456917_1631356622125275",
+      "views": 5351,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    },
+    {
+      "native_id": "116163783456917_1626763819251222",
+      "views": 1273,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    },
+    {
+      "native_id": "116163783456917_1625572139370390",
+      "views": 558,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    },
+    {
+      "native_id": "116163783456917_1606313634629574",
+      "views": 471,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    },
+    {
+      "native_id": "116163783456917_1629006649026939",
+      "views": 449,
+      "thumbnail_loaded": true,
+      "hover_caption_date_count_verified": true,
+      "bar_opens_matching_detail": true
+    }
+  ],
+  "screenshots": [
+    "desktop-chart-hover.png",
+    "mobile-content.png",
+    "desktop-content.png"
+  ]
+}

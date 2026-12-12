@@ -1,0 +1,13 @@
+{
+  "captured_at": "2026-12-12T08:32:44.388Z",
+  "build": "next start / production build",
+  "authenticated_dashboard": 200,
+  "plain_return_restores_content": true,
+  "refresh_restores_overview_account_and_period": true,
+  "back_forward_restores_tab_and_filters": true,
+  "caption_date_exact_views_visible_on_hover": true,
+  "thumbnail_opens_mandatory_post": true,
+  "session_preserved": true,
+  "uncaught_errors": 0,
+  "preview_url": "http://localhost:43173/admin/marketing"
+}

@@ -1,0 +1,18 @@
+{
+  "captured_at": "2026-12-12T08:13:49.489Z",
+  "preview": "http://localhost:43173/admin/marketing",
+  "build": "production / next start",
+  "authenticated_dashboard": 200,
+  "unauthenticated_reporting": 401,
+  "accounts": 7,
+  "session_preserved": true,
+  "uncaught_errors": 0,
+  "screenshots": [
+    "desktop-overview.png",
+    "desktop-content.png",
+    "mobile-390-overview.png",
+    "mobile-390-content.png",
+    "mobile-320-overview.png",
+    "mobile-320-content.png"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "website_focused_tests": {
+    "command": "node --test tests/organic-social/presentation.test.mjs tests/organic-social/navigation.test.mjs",
+    "passed": 27,
+    "failed": 0
+  },
+  "targeted_eslint": {
+    "files": 6,
+    "errors": 0,
+    "warnings": 0
+  },
+  "typescript": "Passed in the final production build",
+  "build": {
+    "command": "npm run build -- --webpack",
+    "exit_code": 0,
+    "elapsed_seconds": 7.463
+  },
+  "authenticated_browser": {
+    "captured_at": "2026-12-12T09:20:26.768Z",
+    "build": "frozen release worktree / next start",
+    "authenticated_dashboard": 200,
+    "authenticated_social_statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "unauthenticated_social": 401,
+    "accounts": 7,
+    "facebook_pages_independent": true,
+    "mandatory_post": "116163783456917_1615798480347756",
+    "views": 6376,
+    "retention_points": 41,
+    "thumbnail_opens_detail": true,
+    "refresh_back_forward_and_return_selections": true,
+    "responsive_widths": [
+      1440,
+      390,
+      320
+    ],
+    "session_preserved": true,
+    "uncaught_errors": 0,
+    "preview": "http://localhost:43173/admin/marketing",
+    "qualification": "Existing loopback read-only bridge adds genuinely captured previous/daily windows pending worker rollout; real production admin auth and publication reporting."
+  },
+  "approved_file_checksums_unchanged": true,
+  "production_writes": false,
+  "deployment_performed": false,
+  "release_base": "9ac70b5e7999d23d22a8ce7cc8f85621e7a7f625",
+  "remote_main_update": "Two previously committed newsletter image assets only; approved dashboard source and tests are byte-identical.",
+  "whitespace_check": "Source, tests and documentation pass. Original raw build logs retain terminal carriage returns/trailing blank lines and are excluded from the whitespace-only check to preserve reviewed checksums."
+}

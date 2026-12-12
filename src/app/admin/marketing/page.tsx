@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import BusinessOverview from "./BusinessOverview";
 import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
@@ -207,9 +208,10 @@ function reportFeedback(state: { data: unknown; retrievedAt?: string; loading: b
   </div>;
 }
 
-export default function MarketingPage() {
-  const [activeSection, setActiveSection] =
-    useState<MarketingSection>("overview");
+function MarketingPage() {
+  const { navigation, updateNavigation } = useMarketingNavigation();
+  const activeSection = navigation.section;
+  const setActiveSection = (section: MarketingSection) => updateNavigation({ section });
   const access = useAdminAccess({ preserveNewsletterEditor: true });
   const getBusinessToken = useCallback(async () => {
     if (!access.client) throw new Error("Session unavailable");
@@ -408,8 +410,9 @@ export default function MarketingPage() {
   const fieldStyle = "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900";
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10">
-      <div className={styles.container}>
+    <main className={activeSection === "social" ? "min-h-screen bg-slate-50 text-slate-900" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
+      <div className={activeSection === "social" ? "mx-auto max-w-[1600px]" : styles.container}>
+        {activeSection !== "social" && <>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-5">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700">Customer acquisition</p>
@@ -438,6 +441,7 @@ export default function MarketingPage() {
             </button>
           ))}
         </nav>
+        </>}
 
         {activeSection === "traffic" && (
           <TrafficAnalytics getToken={getBusinessToken} />
@@ -1177,4 +1181,8 @@ export default function MarketingPage() {
       </div>
     </main>
   );
+}
+
+export default function MarketingDashboardPage() {
+  return <Suspense fallback={<p role="status" className="p-6">Loading Marketing dashboard…</p>}><MarketingPage /></Suspense>;
 }

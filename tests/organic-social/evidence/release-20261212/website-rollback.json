@@ -1,0 +1,14 @@
+{
+  "alias_http_status": 200,
+  "deployment_http_status": 200,
+  "alias": "www.elitepocketpt.com",
+  "deployment_id": "dpl_5yBYNcnuS8gQWmARSb3t3oPJztvd",
+  "deployment_url": "elite-pocket-pt-landing-d7agg1p9z-nicho9s-projects.vercel.app",
+  "ready_state": "READY",
+  "project_id": "prj_Y9UdFtSmJKFiN6VuMYdbqQjZdQiA",
+  "created_at": 1797066382581,
+  "source_commit": "9ac70b5e7999d23d22a8ce7cc8f85621e7a7f625",
+  "meta_commit_keys": {
+    "gitCommitSha": "9ac70b5e7999d23d22a8ce7cc8f85621e7a7f625"
+  }
+}

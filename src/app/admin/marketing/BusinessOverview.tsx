@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import NewsletterReport from "./NewsletterReport";
 import ActivityReport from "./ActivityReport";
+import OrganicSocial from "./OrganicSocial";
 
 type BusinessReport = {
   as_of: string;
@@ -65,7 +66,7 @@ export default function BusinessOverview({
   getToken: () => Promise<string>;
   revision: number;
   section: "overview" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising";
-  onNavigate: (section: "traffic" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising" | "revenue") => void;
+  onNavigate: (section: "overview" | "traffic" | "leads" | "acquisition" | "customers" | "newsletter" | "consultations" | "webinars" | "social" | "advertising" | "revenue") => void;
 }) {
   const [report, setReport] = useState<BusinessReport | null>(null);
   const [failed, setFailed] = useState(false);
@@ -108,10 +109,12 @@ export default function BusinessOverview({
   if (section === "webinars") return <ActivityReport getToken={getToken} revision={revision} section="webinars" />;
   if (section === "consultations") return <ActivityReport getToken={getToken} revision={revision} section="consultations" consultation={report?.consultation_acquisition} consultationState={snapshotState} />;
 
-  if (section === "social" || section === "advertising") return <section className="mb-6 rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm">
-    <h2 className="text-2xl font-semibold">{section === "social" ? "Organic social" : "Marketing expenditure"}</h2>
+  if (section === "social") return <OrganicSocial getToken={getToken} revision={revision} onBack={() => onNavigate("overview")} />;
+
+  if (section === "advertising") return <section className="mb-6 rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm">
+    <h2 className="text-2xl font-semibold">Marketing expenditure</h2>
     <p className="mt-3 text-sm text-slate-500">This dashboard has no connected measurement source for these figures. Unavailable does not mean zero.</p>
-    <div className="mt-4 grid gap-3 text-sm">{(section === "social" ? ["Reach", "Impressions", "Engagement", "Link clicks"] : ["Advertising spend", "Customer acquisition cost", "Return on advertising spend", "Attributed revenue"]).map(label => <p key={label}>{label}: Unavailable</p>)}</div>
+    <div className="mt-4 grid gap-3 text-sm">{["Advertising spend", "Customer acquisition cost", "Return on advertising spend", "Attributed revenue"].map(label => <p key={label}>{label}: Unavailable</p>)}</div>
   </section>;
 
   if (!report) {
@@ -160,7 +163,7 @@ export default function BusinessOverview({
     { key: "revenue", title: "Revenue", value: "View reports", detail: "Historical payments and commercial attribution" },
     { key: "traffic", title: "Website traffic", value: "Explore traffic", detail: "Visitors, sources and page views" },
     { key: "webinars", title: "Webinars", value: format(webinar?.contacts), detail: "Historical free webinar registrations" },
-    { key: "social", title: "Organic social", value: "Not connected", detail: "Reach, engagement and clicks" },
+    { key: "social", title: "Organic social", value: "Explore accounts", detail: "Account performance, content and synchronisation" },
     { key: "advertising", title: "Paid advertising", value: "Not connected", detail: "Spend, acquisition cost and return" },
   ] as const;
 

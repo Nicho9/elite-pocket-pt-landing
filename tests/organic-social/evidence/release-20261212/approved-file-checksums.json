@@ -1,0 +1,174 @@
+[
+  {
+    "file": "src/app/admin/marketing/BusinessOverview.tsx",
+    "sha256": "2fb567057dd33a302121fb67d905f9014cc44fa426ecb8dfbd4cbd4faccceadd"
+  },
+  {
+    "file": "src/app/admin/marketing/OrganicSocial.tsx",
+    "sha256": "51afde6bd9cfe6de7118bbd0ef7c2e6570d7018e158e86c97485f9793cf06f3a"
+  },
+  {
+    "file": "src/app/admin/marketing/page.tsx",
+    "sha256": "83e9fdfa5a420d886630533f8e381cb339b8591e777a29f0b8197f99596c6e59"
+  },
+  {
+    "file": "src/app/api/admin/marketing/social/route.ts",
+    "sha256": "af63a86f75accfefca97e2e4fb6682928debe11fee0b33c3174d57cf65964bda"
+  },
+  {
+    "file": "src/lib/marketing/organic.ts",
+    "sha256": "88d07b31458a0bd93e4dfdbcc0ddf3452e68da21e7912bc7a920622c130920a4"
+  },
+  {
+    "file": "src/lib/marketing/navigation.ts",
+    "sha256": "068dbaa5a8e95a83bcd4c0c2086d5ed713f12ec5d06bac53e06a33b3cdb40c53"
+  },
+  {
+    "file": "docs/organic-social-completion.md",
+    "sha256": "d4d3c53fccfebcde33c7f254b14657cb5e8ef3bf282fc0f95874c41d5279d02f"
+  },
+  {
+    "file": "docs/organic-social-usability.md",
+    "sha256": "613cfc3db6da295c209de3dbf7ec496db5bd99b341b3f961e45e1be6201adf5d"
+  },
+  {
+    "file": "tests/organic-social/presentation.test.mjs",
+    "sha256": "88f3a122c3977474c09fed24c36a5a37bd87e73bbe61a0b6b1043081965d1553"
+  },
+  {
+    "file": "tests/organic-social/navigation.test.mjs",
+    "sha256": "a4e86b13a908c006cfb6e7a0219460ef75cd4942f7d5d61e2cb789f9f6cc4736"
+  },
+  {
+    "file": "tests/organic-social/completion.browser.cjs",
+    "sha256": "6d74bb128ba32a1f38e56c6b6030546c8a2e88d74608f1df9a02b62c9f51d02b"
+  },
+  {
+    "file": "tests/organic-social/production-preview.cjs",
+    "sha256": "bf2eedcaebd818e5753d6800a43ded949afa8a0167c03e1b59b10b0ccde97502"
+  },
+  {
+    "file": "tests/organic-social/usability.browser.cjs",
+    "sha256": "e8a604f8611269ba259e1ad5c9f28612568b9c9fd7cbbed87a307910937e9243"
+  },
+  {
+    "file": "tests/organic-social/usability-preview.cjs",
+    "sha256": "fbb1698e3e389ac7366e4f06850506a0875e8efe2ba4822957b2bf7ebb091f89"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/browser-results.json",
+    "sha256": "76235ecc5a5b1661c2e3642155a995bc86da9d720bde4a4df3dc7aaf342c59f4"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/build-disk-space-limitation.log",
+    "sha256": "303e1a6545ca1d918f96ff42e81453c4768e98da64c597784d2aeec2b1ec5146"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/build-result.json",
+    "sha256": "43bdaf1ec1226649b7731d5b887b441fb5b931b8357e7cf6a67405f07757ceca"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/build.log",
+    "sha256": "e6b2cd050fa7944f28757708906aadb597fbdc99422f37ee176f747560d79f3e"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/coverage.json",
+    "sha256": "50f97fd8c8f54cdd6f12acb7d5175fde1f522d218579b8c9308080c993cc4990"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/desktop-comparison.png",
+    "sha256": "c6571fdfd0599b6340730b004fcc00e84f95f7f07fc30d310c556fdb88bc525f"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/desktop-content.png",
+    "sha256": "e0b1b36e061ee4a55e03841a4f4b08dd16f9f503a5723f848bf08d7688fe027a"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/desktop-independent-error.png",
+    "sha256": "1aa3be9b10adc4777e8181523e3216030dd8e504eac6c2bcdff16ec781478808"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/desktop-overview.png",
+    "sha256": "4388e8c43562775d4153caa0f22e18fe9a00484ba4f14093defe8dd5b6768d73"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/desktop-retention.png",
+    "sha256": "52302432673b1df6bdfd17b64ede9d29cd952ef7c4b13217ad295f562a926d6e"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/file-inventory.json",
+    "sha256": "5fd3301730664af201d7200abf5a730bf65c22b0087f53200a74bcccea99c45d"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/mobile-320-content.png",
+    "sha256": "16acc2b5e306f8d727d1134f7503ff6624000b7e81daf843606f69dfc504234c"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/mobile-320-overview.png",
+    "sha256": "a2c76cd9827e1aca5b03515b5cdc3e142ff47a4ad4a151ec9ad8dd7dafef2072"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/mobile-390-content.png",
+    "sha256": "5af84f8d6c683582c25ae90bd6579a7acbfc80cfcc666d4a09a7f3a277e00aa0"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/mobile-390-overview.png",
+    "sha256": "7dbf66c4e7969cd3fb7243114c3f758a17874b45a8bd730397ca0cbbc1106c29"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/preservation.json",
+    "sha256": "4123d23343a55411753a69630e2d646f08b8ee44c2f794d31ad26cd04d865b0d"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/production-preview.json",
+    "sha256": "ad0803d742e25b64ae7af0a3563bc90c2ed323d14a1c91eb866292b0534b9d2f"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/turbopack-environment-limitation.log",
+    "sha256": "1a684272c0e7674a30f05234570bc0734bd41943ed2428c4f780bf9a5fc4f8c1"
+  },
+  {
+    "file": "tests/organic-social/evidence/completion/verification.json",
+    "sha256": "1f0bf0c5ac81d9ad39235c32abb0bd74186dac5672888dfd65c3652c06aaa34a"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/browser-results.json",
+    "sha256": "479536b5a3225fbc54002bf2c66dcde21ccb69868a9e60a9c257f5f763f5b6db"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/build-result.json",
+    "sha256": "313019aa2ac3116bf1b0e7a3f8427f1f8a4ee7ab439a67f5a02832331c4ea9de"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/build.log",
+    "sha256": "e1edba101b37597a06b8726850ba66a884ce65e8ff69ec298eb5692fdef16bac"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/desktop-chart-hover.png",
+    "sha256": "fcdeebd01aa6a6525eda34a4d66369db8f1a121945ef0a33775f26daaa213f49"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/desktop-content.png",
+    "sha256": "2050a0368e2cd135555e0a6166aae4c170650e39031b1deaaad39597ebd8984d"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/file-inventory.json",
+    "sha256": "ad14cd86ca517059905087ecee2b131256bca3f9798b26e95c0d809669f648fa"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/mobile-content.png",
+    "sha256": "bd6fb2b8715813f5675d151c5440a7a98a4e77d0560c27e119c9a57767826abb"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/preservation.json",
+    "sha256": "e6088c610a8aef3a9f9b6c1bda76098d0012e7e1bf71fd8e33f0f04ec3892827"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/production-preview.json",
+    "sha256": "b0f43dd8cca138086ff0a0874647865e6ba8a4ea953291a325e6db1baed1d6ed"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/verification.json",
+    "sha256": "f9085ca0fc8a5d99d1c0ee4cd5d36f98a357ffe2ed774a8369a3ec907c908f06"
+  }
+]

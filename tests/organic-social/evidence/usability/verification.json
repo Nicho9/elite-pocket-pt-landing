@@ -1,0 +1,20 @@
+{
+  "navigation_tests": {
+    "command": "node --test tests/organic-social/navigation.test.mjs",
+    "passed": 6,
+    "failed": 0
+  },
+  "typescript": {
+    "command": "tsc --noEmit --incremental false",
+    "exit_code": 0
+  },
+  "targeted_lint": {
+    "command": "eslint src/lib/marketing/navigation.ts src/app/admin/marketing/OrganicSocial.tsx src/app/admin/marketing/page.tsx",
+    "exit_code": 0
+  },
+  "authenticated_checks": 11,
+  "full_regression_suites_run": 0,
+  "backend_changes": false,
+  "commits": false,
+  "deployments": false
+}

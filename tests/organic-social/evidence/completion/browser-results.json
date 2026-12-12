@@ -1,0 +1,288 @@
+{
+  "captured_at": "2026-12-12T08:07:47.073Z",
+  "source": "Authenticated production read RPCs plus genuine 2026-12-12 staged previous-window capture; no synthetic metrics",
+  "checks": [
+    {
+      "name": "Seven independently selectable social accounts",
+      "pass": true
+    },
+    {
+      "name": "All 21 genuine current/prior view windows reconcile to displayed percentages",
+      "pass": true
+    },
+    {
+      "name": "Mandatory smaller-Page composite identity, watch metrics and 41-point retention",
+      "pass": true,
+      "native_id": "116163783456917_1615798480347756",
+      "metrics": {
+        "posts.averageWatchTime": {
+          "value": 7639,
+          "unit": "milliseconds",
+          "source_as_of": "2026-12-11T07:43:12+00:00"
+        },
+        "posts.reach": {
+          "value": 6065,
+          "unit": "count",
+          "source_as_of": "2026-12-11T07:43:12+00:00"
+        },
+        "posts.totalWatchTime": {
+          "value": 44348820,
+          "unit": "milliseconds",
+          "source_as_of": "2026-12-11T07:43:12+00:00"
+        },
+        "posts.views": {
+          "value": 6376,
+          "unit": "count",
+          "source_as_of": "2026-12-11T07:43:12+00:00"
+        }
+      },
+      "retention_points": 41
+    },
+    {
+      "name": "Genuine same-account, format, measurement-unit and age-band content comparison",
+      "pass": true,
+      "native_ids": [
+        "116163783456917_1632515305342740",
+        "116163783456917_1631356622125275"
+      ]
+    },
+    {
+      "name": "Content pagination and native ID search",
+      "pass": true
+    },
+    {
+      "name": "Genuine Reel and Story classifications retained",
+      "pass": true
+    },
+    {
+      "name": "Independent account failure retains genuine values with stale warning",
+      "pass": true
+    },
+    {
+      "name": "Responsive Overview and Content",
+      "pass": true,
+      "width": 1440
+    },
+    {
+      "name": "Responsive Overview and Content",
+      "pass": true,
+      "width": 1024
+    },
+    {
+      "name": "Responsive Overview and Content",
+      "pass": true,
+      "width": 768
+    },
+    {
+      "name": "Responsive Overview and Content",
+      "pass": true,
+      "width": 390
+    },
+    {
+      "name": "Responsive Overview and Content",
+      "pass": true,
+      "width": 320
+    },
+    {
+      "name": "Unauthenticated reporting rejected",
+      "pass": true,
+      "status": 401
+    },
+    {
+      "name": "Owner administrator session preserved",
+      "pass": true
+    },
+    {
+      "name": "No uncaught browser errors",
+      "pass": true
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Elite Pocket PT — main · facebook",
+      "native_id": "1707175889553037",
+      "publication_count": 22,
+      "periods": [
+        {
+          "days": 7,
+          "current": 103,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 30,
+          "current": 258,
+          "previous": 256,
+          "percent": 0.78125
+        },
+        {
+          "days": 90,
+          "current": 958,
+          "previous": 840,
+          "percent": 14.047619047619047
+        }
+      ]
+    },
+    {
+      "name": "Elite Pocket PT — smaller · facebook",
+      "native_id": "116163783456917",
+      "publication_count": 34,
+      "periods": [
+        {
+          "days": 7,
+          "current": 7866,
+          "previous": 1334,
+          "percent": 489.6551724137931
+        },
+        {
+          "days": 30,
+          "current": 17304,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 90,
+          "current": 17304,
+          "previous": 0,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "name": "elite_pocket_pt · instagram",
+      "native_id": "40900438689571846",
+      "publication_count": 15,
+      "periods": [
+        {
+          "days": 7,
+          "current": 142,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 30,
+          "current": 799,
+          "previous": 1285,
+          "percent": -37.82101167315175
+        },
+        {
+          "days": 90,
+          "current": 2774,
+          "previous": 1297,
+          "percent": 113.87818041634542
+        }
+      ]
+    },
+    {
+      "name": "mike_nicholson_m.sc · instagram",
+      "native_id": "29533798776300357",
+      "publication_count": 104,
+      "periods": [
+        {
+          "days": 7,
+          "current": 5845,
+          "previous": 2742,
+          "percent": 113.16557257476293
+        },
+        {
+          "days": 30,
+          "current": 14777,
+          "previous": 3781,
+          "percent": 290.8225337212378
+        },
+        {
+          "days": 90,
+          "current": 21351,
+          "previous": 115476,
+          "percent": -81.51044372856697
+        }
+      ]
+    },
+    {
+      "name": "Michael Nicholson · linkedin",
+      "native_id": "Kry_v-8xK3",
+      "publication_count": 5,
+      "periods": [
+        {
+          "days": 7,
+          "current": 21,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 30,
+          "current": 21,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 90,
+          "current": 21,
+          "previous": 0,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "name": "elitepocketpt · tiktok",
+      "native_id": "-000pb8629rvfpwjMZKN13Wfd_XI1VMdgVuN",
+      "publication_count": 6,
+      "periods": [
+        {
+          "days": 7,
+          "current": 1202,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 30,
+          "current": 1202,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 90,
+          "current": 1202,
+          "previous": 0,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "name": "mikenicholson8753 · youtube",
+      "native_id": "UCIii2Cr1bkNenF8k4m3gBUQ",
+      "publication_count": 11,
+      "periods": [
+        {
+          "days": 7,
+          "current": 4696,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 30,
+          "current": 4696,
+          "previous": 0,
+          "percent": null
+        },
+        {
+          "days": 90,
+          "current": 4696,
+          "previous": 960,
+          "percent": 389.1666666666667
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    "desktop-overview.png",
+    "desktop-content.png",
+    "desktop-retention.png",
+    "desktop-comparison.png",
+    "desktop-independent-error.png",
+    "mobile-390-overview.png",
+    "mobile-390-content.png",
+    "mobile-320-overview.png",
+    "mobile-320-content.png"
+  ]
+}

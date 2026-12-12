@@ -1,0 +1,38 @@
+{
+  "captured_at": "2026-12-12T09:20:26.768Z",
+  "build": "frozen release worktree / next start",
+  "authenticated_dashboard": 200,
+  "authenticated_social_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "unauthenticated_social": 401,
+  "accounts": 7,
+  "facebook_pages_independent": true,
+  "mandatory_post": "116163783456917_1615798480347756",
+  "views": 6376,
+  "retention_points": 41,
+  "thumbnail_opens_detail": true,
+  "refresh_back_forward_and_return_selections": true,
+  "responsive_widths": [
+    1440,
+    390,
+    320
+  ],
+  "session_preserved": true,
+  "uncaught_errors": 0,
+  "preview": "http://localhost:43173/admin/marketing",
+  "qualification": "Existing loopback read-only bridge adds genuinely captured previous/daily windows pending worker rollout; real production admin auth and publication reporting."
+}

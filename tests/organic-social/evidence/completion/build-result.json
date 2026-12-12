@@ -1,0 +1,5 @@
+{
+  "command": "npm run build -- --webpack",
+  "exit_code": 0,
+  "seconds": 15.239
+}

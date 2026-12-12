@@ -1,0 +1,121 @@
+{
+  "production_capture": "2026-12-12T07:41:59.778724+00:00",
+  "accounts": [
+    {
+      "name": "elitepocketpt",
+      "platform": "tiktok",
+      "native_id": "-000pb8629rvfpwjMZKN13Wfd_XI1VMdgVuN",
+      "publications": 6,
+      "captions": 6,
+      "thumbnails": 6,
+      "links": 6,
+      "formats": {
+        "video": 6
+      },
+      "daily_view_dates": 3,
+      "daily_view_from": "2026-12-10",
+      "daily_view_to": "2026-12-12"
+    },
+    {
+      "name": "elite_pocket_pt",
+      "platform": "instagram",
+      "native_id": "40900438689571846",
+      "publications": 15,
+      "captions": 6,
+      "thumbnails": 6,
+      "links": 6,
+      "formats": {
+        "image": 1,
+        "reel": 5,
+        "video": 9
+      },
+      "daily_view_dates": 7,
+      "daily_view_from": "2026-09-23",
+      "daily_view_to": "2026-12-11"
+    },
+    {
+      "name": "Michael Nicholson",
+      "platform": "linkedin",
+      "native_id": "Kry_v-8xK3",
+      "publications": 5,
+      "captions": 4,
+      "thumbnails": 5,
+      "links": 5,
+      "formats": {
+        "video": 5
+      },
+      "daily_view_dates": 3,
+      "daily_view_from": "2026-12-10",
+      "daily_view_to": "2026-12-12"
+    },
+    {
+      "name": "Elite Pocket PT \u2014 main",
+      "platform": "facebook",
+      "native_id": "1707175889553037",
+      "publications": 22,
+      "captions": 9,
+      "thumbnails": 10,
+      "links": 11,
+      "formats": {
+        "carousel": 1,
+        "image": 3,
+        "text": 1,
+        "video": 17
+      },
+      "daily_view_dates": 7,
+      "daily_view_from": "2026-09-23",
+      "daily_view_to": "2026-12-11"
+    },
+    {
+      "name": "mikenicholson8753",
+      "platform": "youtube",
+      "native_id": "UCIii2Cr1bkNenF8k4m3gBUQ",
+      "publications": 11,
+      "captions": 6,
+      "thumbnails": 6,
+      "links": 6,
+      "formats": {
+        "video": 11
+      },
+      "daily_view_dates": 3,
+      "daily_view_from": "2026-12-10",
+      "daily_view_to": "2026-12-12"
+    },
+    {
+      "name": "mike_nicholson_m.sc",
+      "platform": "instagram",
+      "native_id": "29533798776300357",
+      "publications": 104,
+      "captions": 23,
+      "thumbnails": 29,
+      "links": 29,
+      "formats": {
+        "carousel": 3,
+        "reel": 22,
+        "story": 6,
+        "video": 73
+      },
+      "daily_view_dates": 23,
+      "daily_view_from": "2026-09-17",
+      "daily_view_to": "2026-12-12"
+    },
+    {
+      "name": "Elite Pocket PT \u2014 smaller",
+      "platform": "facebook",
+      "native_id": "116163783456917",
+      "publications": 34,
+      "captions": 17,
+      "thumbnails": 18,
+      "links": 19,
+      "formats": {
+        "carousel": 1,
+        "image": 7,
+        "text": 1,
+        "video": 25
+      },
+      "daily_view_dates": 15,
+      "daily_view_from": "2026-11-15",
+      "daily_view_to": "2026-12-12"
+    }
+  ]
+}

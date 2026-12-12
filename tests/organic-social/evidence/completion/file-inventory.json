@@ -1,0 +1,147 @@
+[
+  {
+    "repository": "website",
+    "file": "src/app/admin/marketing/BusinessOverview.tsx",
+    "sha256": "2fb567057dd33a302121fb67d905f9014cc44fa426ecb8dfbd4cbd4faccceadd"
+  },
+  {
+    "repository": "website",
+    "file": "src/app/admin/marketing/OrganicSocial.tsx",
+    "sha256": "2c5715b8fad3a27f6ef1d58ae452d2ce35fc954757519bd30ddca36faad9bb2a"
+  },
+  {
+    "repository": "website",
+    "file": "src/app/admin/marketing/page.tsx",
+    "sha256": "d8a7afea1e30f27b174aa25d5119ba19c3463e95e5a90fd1547f890177f79bbf"
+  },
+  {
+    "repository": "website",
+    "file": "src/lib/marketing/organic.ts",
+    "sha256": "88d07b31458a0bd93e4dfdbcc0ddf3452e68da21e7912bc7a920622c130920a4"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/presentation.test.mjs",
+    "sha256": "88f3a122c3977474c09fed24c36a5a37bd87e73bbe61a0b6b1043081965d1553"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/completion.browser.cjs",
+    "sha256": "6d74bb128ba32a1f38e56c6b6030546c8a2e88d74608f1df9a02b62c9f51d02b"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/production-preview.cjs",
+    "sha256": "bf2eedcaebd818e5753d6800a43ded949afa8a0167c03e1b59b10b0ccde97502"
+  },
+  {
+    "repository": "website",
+    "file": "docs/organic-social-completion.md",
+    "sha256": "d4d3c53fccfebcde33c7f254b14657cb5e8ef3bf282fc0f95874c41d5279d02f"
+  },
+  {
+    "repository": "backend",
+    "file": "supabase/functions/organic-analytics-sync/worker.ts",
+    "sha256": "670eaca6a6890a1dcb6e1e1d59a53de2edb42a3c8dd2bff32db7d5cd04dd949f"
+  },
+  {
+    "repository": "backend",
+    "file": "supabase/functions/organic-analytics-sync/normalize.ts",
+    "sha256": "4a8e8efc808cb95c2133310da1ab7d5749f1e786b261e69fac92ef140abc0fe7"
+  },
+  {
+    "repository": "backend",
+    "file": "supabase/tests/organic_analytics/completion_test.ts",
+    "sha256": "929e0012032f3f5a81d4a9b00f5fd7211fdb7d5eb8481ba0a9274c9ace94aab7"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/browser-results.json",
+    "sha256": "76235ecc5a5b1661c2e3642155a995bc86da9d720bde4a4df3dc7aaf342c59f4"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/build-disk-space-limitation.log",
+    "sha256": "303e1a6545ca1d918f96ff42e81453c4768e98da64c597784d2aeec2b1ec5146"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/build-result.json",
+    "sha256": "43bdaf1ec1226649b7731d5b887b441fb5b931b8357e7cf6a67405f07757ceca"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/build.log",
+    "sha256": "e6b2cd050fa7944f28757708906aadb597fbdc99422f37ee176f747560d79f3e"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/coverage.json",
+    "sha256": "50f97fd8c8f54cdd6f12acb7d5175fde1f522d218579b8c9308080c993cc4990"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/desktop-comparison.png",
+    "sha256": "c6571fdfd0599b6340730b004fcc00e84f95f7f07fc30d310c556fdb88bc525f"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/desktop-content.png",
+    "sha256": "e0b1b36e061ee4a55e03841a4f4b08dd16f9f503a5723f848bf08d7688fe027a"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/desktop-independent-error.png",
+    "sha256": "1aa3be9b10adc4777e8181523e3216030dd8e504eac6c2bcdff16ec781478808"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/desktop-overview.png",
+    "sha256": "4388e8c43562775d4153caa0f22e18fe9a00484ba4f14093defe8dd5b6768d73"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/desktop-retention.png",
+    "sha256": "52302432673b1df6bdfd17b64ede9d29cd952ef7c4b13217ad295f562a926d6e"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/mobile-320-content.png",
+    "sha256": "16acc2b5e306f8d727d1134f7503ff6624000b7e81daf843606f69dfc504234c"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/mobile-320-overview.png",
+    "sha256": "a2c76cd9827e1aca5b03515b5cdc3e142ff47a4ad4a151ec9ad8dd7dafef2072"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/mobile-390-content.png",
+    "sha256": "5af84f8d6c683582c25ae90bd6579a7acbfc80cfcc666d4a09a7f3a277e00aa0"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/mobile-390-overview.png",
+    "sha256": "7dbf66c4e7969cd3fb7243114c3f758a17874b45a8bd730397ca0cbbc1106c29"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/preservation.json",
+    "sha256": "4123d23343a55411753a69630e2d646f08b8ee44c2f794d31ad26cd04d865b0d"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/production-preview.json",
+    "sha256": "ad0803d742e25b64ae7af0a3563bc90c2ed323d14a1c91eb866292b0534b9d2f"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/turbopack-environment-limitation.log",
+    "sha256": "1a684272c0e7674a30f05234570bc0734bd41943ed2428c4f780bf9a5fc4f8c1"
+  },
+  {
+    "repository": "website",
+    "file": "tests/organic-social/evidence/completion/verification.json",
+    "sha256": "1f0bf0c5ac81d9ad39235c32abb0bd74186dac5672888dfd65c3652c06aaa34a"
+  }
+]

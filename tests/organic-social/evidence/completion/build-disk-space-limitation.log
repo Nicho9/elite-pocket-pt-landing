@@ -1,0 +1,28 @@
+
+> elite-pocket-pt-landing@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Environments: .env.local
+✓ Running next.config.ts took 16ms
+
+  Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOSPC: no space left on device, write
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOSPC: no space left on device, write
+✓ Compiled successfully in 5.1s
+  Running TypeScript ...
+  Finished TypeScript in 4.5s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/59) ...
+  Generating static pages using 9 workers (14/59) 
+  Generating static pages using 9 workers (29/59) 
+  Generating static pages using 9 workers (44/59) 
+Error occurred prerendering page "/reset-password". Read more: https://nextjs.org/docs/messages/prerender-error
+Error: ENOSPC: no space left on device, write
+    at ignore-listed frames {
+  errno: -28,
+  code: 'ENOSPC',
+  syscall: 'write'
+}
+Export encountered an error on /reset-password/page: /reset-password, exiting the build.
+⨯ Next.js build worker exited with code: 1 and signal: null

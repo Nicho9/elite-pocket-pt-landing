@@ -1,0 +1,132 @@
+
+> elite-pocket-pt-landing@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Environments: .env.local
+✓ Running next.config.ts took 11ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.9s
+  Running TypeScript ...
+  Finished TypeScript in 4.1s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/59) ...
+  Generating static pages using 9 workers (14/59) 
+  Generating static pages using 9 workers (29/59) 
+  Generating static pages using 9 workers (44/59) 
+✓ Generating static pages using 9 workers (59/59) in 311ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/consultations
+├ ƒ /account/consultations/reports/[id]
+├ ○ /admin
+├ ○ /admin/consultations
+├ ƒ /admin/consultations/assessments/[id]
+├ ƒ /admin/consultations/reports/[id]
+├ ○ /admin/marketing
+├ ○ /admin/newsletter
+├ ○ /admin/newsletter/analytics
+├ ○ /admin/newsletter/communications
+├ ○ /admin/newsletter/drafts
+├ ƒ /admin/newsletter/drafts/[id]
+├ ƒ /admin/newsletter/new
+├ ○ /admin/portal
+├ ○ /admin/transformations
+├ ƒ /admin/user/[id]
+├ ○ /admin/vip-clients
+├ ƒ /admin/vip-clients/[userId]/[[...section]]
+├ ○ /admin/webinars
+├ ƒ /admin/webinars/[id]
+├ ○ /admin/webinars/new
+├ ƒ /api/admin/marketing/business
+├ ƒ /api/admin/marketing/campaigns
+├ ƒ /api/admin/marketing/journeys
+├ ƒ /api/admin/marketing/newsletter
+├ ƒ /api/admin/marketing/report
+├ ƒ /api/admin/marketing/social
+├ ƒ /api/admin/marketing/traffic
+├ ƒ /api/admin/newsletter/audience
+├ ƒ /api/admin/newsletter/campaigns/[id]/analytics
+├ ƒ /api/admin/newsletter/campaigns/[id]/control
+├ ƒ /api/admin/newsletter/communications
+├ ƒ /api/admin/newsletter/drafts
+├ ƒ /api/admin/newsletter/drafts/[id]
+├ ƒ /api/admin/newsletter/queue
+├ ƒ /api/admin/newsletter/recipient-preview
+├ ƒ /api/admin/newsletter/send-pending
+├ ƒ /api/admin/newsletter/summary
+├ ƒ /api/admin/newsletter/test-send
+├ ƒ /api/admin/subscriptions/summary
+├ ƒ /api/admin/transformations
+├ ƒ /api/admin/vip-clients
+├ ƒ /api/admin/vip-clients/[userId]
+├ ƒ /api/admin/vip-clients/[userId]/exercises
+├ ƒ /api/admin/vip-clients/[userId]/training
+├ ƒ /api/admin/vip-clients/[userId]/training/assistant
+├ ƒ /api/admin/vip-clients/access
+├ ƒ /api/admin/vip-clients/users
+├ ƒ /api/cancellation-feedback
+├ ƒ /api/consultations/[action]
+├ ƒ /api/consultations/register
+├ ƒ /api/consultations/register-account
+├ ƒ /api/consultations/resend-webhook
+├ ƒ /api/consultations/worker
+├ ƒ /api/customer-communications/resend-webhook
+├ ƒ /api/customer-communications/t/[token]/[...action]
+├ ƒ /api/customer-communications/unsubscribe/[token]
+├ ƒ /api/elite-band-interest
+├ ƒ /api/free-webinar-access
+├ ƒ /api/free-webinar-content
+├ ƒ /api/internal/customer-communications/run
+├ ƒ /api/internal/newsletter/health
+├ ƒ /api/internal/newsletter/run
+├ ƒ /api/internal/owner-notifications/run
+├ ƒ /api/marketing/consent
+├ ƒ /api/marketing/status
+├ ƒ /api/marketing/touch
+├ ƒ /api/newsletter/click/[token]
+├ ƒ /api/newsletter/open/[...token]
+├ ƒ /api/newsletter/resend-webhook
+├ ƒ /api/newsletter/t/[token]/c/[link]
+├ ƒ /api/newsletter/t/[token]/o
+├ ƒ /api/newsletter/unsubscribe/[token]
+├ ƒ /api/performance-nutrition-pdf
+├ ƒ /api/post-workout-webinar
+├ ƒ /api/stripe/create-checkout-session
+├ ƒ /api/stripe/create-transformation-checkout-session
+├ ƒ /api/stripe/webhook
+├ ƒ /api/waitlist
+├ ƒ /api/webinar-registration
+├ ○ /cancellation-feedback
+├ ○ /checkout/cancelled
+├ ○ /checkout/success
+├ ○ /consultations
+├ ○ /consultations/confirm
+├ ƒ /consultations/register
+├ ○ /delete-account
+├ ○ /elite-8-week-transformation
+├ ○ /elite-8-week-transformation/signup
+├ ○ /elite-band
+├ ƒ /go/[code]
+├ ○ /how-to
+├ ○ /icon.png
+├ ○ /login
+├ ○ /newsletter
+├ ○ /privacy
+├ ○ /reset-password
+├ ○ /support
+├ ○ /terms
+├ ○ /vip-webinars
+├ ƒ /vip-webinars/[slug]
+└ ƒ /vip-webinars/[slug]/register
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

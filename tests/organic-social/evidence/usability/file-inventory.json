@@ -1,0 +1,66 @@
+[
+  {
+    "file": "src/app/admin/marketing/OrganicSocial.tsx",
+    "sha256": "51afde6bd9cfe6de7118bbd0ef7c2e6570d7018e158e86c97485f9793cf06f3a"
+  },
+  {
+    "file": "src/app/admin/marketing/page.tsx",
+    "sha256": "83e9fdfa5a420d886630533f8e381cb339b8591e777a29f0b8197f99596c6e59"
+  },
+  {
+    "file": "src/lib/marketing/navigation.ts",
+    "sha256": "068dbaa5a8e95a83bcd4c0c2086d5ed713f12ec5d06bac53e06a33b3cdb40c53"
+  },
+  {
+    "file": "tests/organic-social/navigation.test.mjs",
+    "sha256": "a4e86b13a908c006cfb6e7a0219460ef75cd4942f7d5d61e2cb789f9f6cc4736"
+  },
+  {
+    "file": "tests/organic-social/usability.browser.cjs",
+    "sha256": "e8a604f8611269ba259e1ad5c9f28612568b9c9fd7cbbed87a307910937e9243"
+  },
+  {
+    "file": "tests/organic-social/usability-preview.cjs",
+    "sha256": "fbb1698e3e389ac7366e4f06850506a0875e8efe2ba4822957b2bf7ebb091f89"
+  },
+  {
+    "file": "docs/organic-social-usability.md",
+    "sha256": "613cfc3db6da295c209de3dbf7ec496db5bd99b341b3f961e45e1be6201adf5d"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/browser-results.json",
+    "sha256": "479536b5a3225fbc54002bf2c66dcde21ccb69868a9e60a9c257f5f763f5b6db"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/build-result.json",
+    "sha256": "313019aa2ac3116bf1b0e7a3f8427f1f8a4ee7ab439a67f5a02832331c4ea9de"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/build.log",
+    "sha256": "e1edba101b37597a06b8726850ba66a884ce65e8ff69ec298eb5692fdef16bac"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/desktop-chart-hover.png",
+    "sha256": "fcdeebd01aa6a6525eda34a4d66369db8f1a121945ef0a33775f26daaa213f49"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/desktop-content.png",
+    "sha256": "2050a0368e2cd135555e0a6166aae4c170650e39031b1deaaad39597ebd8984d"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/mobile-content.png",
+    "sha256": "bd6fb2b8715813f5675d151c5440a7a98a4e77d0560c27e119c9a57767826abb"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/preservation.json",
+    "sha256": "e6088c610a8aef3a9f9b6c1bda76098d0012e7e1bf71fd8e33f0f04ec3892827"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/production-preview.json",
+    "sha256": "b0f43dd8cca138086ff0a0874647865e6ba8a4ea953291a325e6db1baed1d6ed"
+  },
+  {
+    "file": "tests/organic-social/evidence/usability/verification.json",
+    "sha256": "f9085ca0fc8a5d99d1c0ee4cd5d36f98a357ffe2ed774a8369a3ec907c908f06"
+  }
+]

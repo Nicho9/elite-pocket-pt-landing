@@ -1,0 +1,66 @@
+{
+  "frontend_presentation_and_api_tests": {
+    "command": "node --test tests/organic-social/presentation.test.mjs",
+    "passed": 21,
+    "failed": 0
+  },
+  "new_worker_tests": {
+    "command": "deno test --no-config supabase/tests/organic_analytics/completion_test.ts",
+    "passed": 9,
+    "failed": 0,
+    "bounded_fixture_requests": [
+      36,
+      12
+    ],
+    "paginated_resume_fixture_requests": [
+      35,
+      27
+    ],
+    "steady_hourly_fixture_requests": 34,
+    "soft_limit": 36,
+    "existing_hard_limit": 40,
+    "maximum_account_pages_per_window": 32,
+    "live_scheduled_validation_of_this_revision": false
+  },
+  "existing_focused_ingestion_tests": {
+    "command": "python3 supabase/tests/organic_analytics/run_tests.py",
+    "passed": 17,
+    "failed": 0,
+    "environment": "disposable local PostgreSQL; no production writes",
+    "seconds_reported": 1
+  },
+  "typescript": {
+    "command": "tsc --noEmit --incremental false",
+    "exit_code": 0
+  },
+  "targeted_eslint": {
+    "paths": [
+      "src/app/admin/marketing/OrganicSocial.tsx",
+      "src/app/admin/marketing/BusinessOverview.tsx",
+      "src/app/admin/marketing/page.tsx",
+      "src/lib/marketing/organic.ts",
+      "src/app/api/admin/marketing/social/route.ts"
+    ],
+    "exit_code": 0
+  },
+  "provider_capture": {
+    "authenticated_read_requests": 9,
+    "http_statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "pagination_required": false,
+    "real_provider_pagination_verification": "Not encountered in captured responses; continuation tested with isolated fixtures"
+  },
+  "limitations": [
+    "Turbopack cannot resolve shared node_modules outside this worktree root.",
+    "Initial Webpack build exhausted local disk; only this worktree generated caches were removed; final build passed."
+  ]
+}
