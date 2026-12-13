@@ -1,0 +1,8 @@
+{
+  "production-review.sql": "cb63ca4aa3f37a2bf509f4cf7088396164da22e60a66bc9acc3cfb0543b3a4ee",
+  "docs/sql/marketing-director-core.proposed.sql": "7eaea2287baf76e82b0248768d5594b60d24802d2f68a731c300b6dbd082efbd",
+  "docs/sql/marketing-director-workflow.proposed.sql": "3b9a6539ddb5b05e1bddb1a6696509ac45c8b87877814ab69398c68abe6406a1",
+  "docs/sql/marketing-director-gateway.proposed.sql": "15013e2f71bab96a547156f9d9b884a162f8534889727d53571af4ef4ec53dc3",
+  "docs/sql/marketing-director-predeployment-gate.sql": "9bdb8dfc1dd68e22d9af777da6b33ab670be392e7a6d26d2a564735baf5be38a",
+  "docs/sql/marketing-director-preflight.sql": "9891d6cb3d526ff029bcc97912f45dcad0a7a7a317178738d28aa6d6d0d01add"
+}

@@ -1,0 +1,5 @@
+
+> eppt-marketing-mcp@1.0.0 build
+> node scripts/check-boundary.mjs
+
+Isolated MCP imports, dependency allowlist and environment guard passed.

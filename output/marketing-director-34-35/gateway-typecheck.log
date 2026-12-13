@@ -1,0 +1,3 @@
+Command: ./node_modules/.bin/tsc --noEmit --incremental false
+Directory: /private/tmp/eppt-marketing-director-rc-20261213
+Exit: 0

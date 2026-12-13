@@ -1,3 +1,5 @@
+> Superseded for production activation by `GATEWAY-RELEASE.md` and the current `production-review.sql`. Historical direct-SQL credential and LOGIN instructions below must not be followed. Accepted staging evidence remains valid.
+
 **Deliverables 3.4/3.5 release candidate — production activation BLOCKED**
 
 Prepared 13 December 2026. No production mutations or deployments occurred. No Tasks 4/5 or new product features. The actual Dot acceptance is verified; production security preflight was completed read-only and failed isolation requirements.

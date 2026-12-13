@@ -1,0 +1,71 @@
+{
+  "recorded_at": "2026-12-13T09:51:24.226957+00:00",
+  "implementation_commit": "93e0641f56bbc05000f2b2bb7e6c457bad8b8330",
+  "targeted_security_tests": {
+    "passed": 16,
+    "failed": 0,
+    "log": "gateway-security.log"
+  },
+  "targeted_runtime_tests": {
+    "passed": 3,
+    "failed": 0,
+    "log": "gateway-runtime.log"
+  },
+  "typescript": {
+    "exit_code": 0,
+    "checkout": "/private/tmp/eppt-marketing-director-rc-20261213"
+  },
+  "isolated_package_guard": {
+    "exit_code": 0
+  },
+  "test_node": "v25.8.2",
+  "deployment_node": "24.x",
+  "test_database": "disposable eppt_mcp_gateway_test_<pid> at 127.0.0.1:55432; removed after run",
+  "production_queries": false,
+  "production_mutations": false,
+  "shared_acl_changes": false,
+  "deployments": false,
+  "dns_changes": false,
+  "new_project_created": false,
+  "new_subscription": false,
+  "prior_unrelated_tests_repeated": false,
+  "actual_new_hosted_dot_test": "pending separately approved hosting/activation",
+  "node24_hosting_build": "pending",
+  "postgrest_vercel_round_trip": "pending",
+  "source_files_sha256": {
+    "docs/sql/marketing-director-core.proposed.sql": "7eaea2287baf76e82b0248768d5594b60d24802d2f68a731c300b6dbd082efbd",
+    "docs/sql/marketing-director-gateway.proposed.sql": "15013e2f71bab96a547156f9d9b884a162f8534889727d53571af4ef4ec53dc3",
+    "docs/sql/marketing-director-predeployment-gate.sql": "9bdb8dfc1dd68e22d9af777da6b33ab670be392e7a6d26d2a564735baf5be38a",
+    "docs/sql/marketing-director-preflight.sql": "9891d6cb3d526ff029bcc97912f45dcad0a7a7a317178738d28aa6d6d0d01add",
+    "docs/sql/marketing-director-workflow.proposed.sql": "3b9a6539ddb5b05e1bddb1a6696509ac45c8b87877814ab69398c68abe6406a1",
+    "services/marketing-director-mcp/.vercelignore": "2866dc91c3debb2adf4b8db35f28df7c4235ebfe6a46c6a7ebdcd253edcc69dc",
+    "services/marketing-director-mcp/api/index.mjs": "93612ce900ec2859ecb39f7923989c9222fb16a2561524dd945d85a30f885cad",
+    "services/marketing-director-mcp/lib/config.mjs": "55985a98f5a528377e10751bc2192e53ea45779784637fd345b2b38c4f45469f",
+    "services/marketing-director-mcp/lib/transport.mjs": "a7839d3e7c1459c7fc73af849f034ec42dac46e35041c3ce6e7bbd6ee8f19ea4",
+    "services/marketing-director-mcp/lib/validation.mjs": "8b0ea7b83e01adc600012902acc36d95299e8670fc585212affbec4a1430535c",
+    "services/marketing-director-mcp/package-lock.json": "34464e7c8f4534816048668532f394b69d5bb63871ce30c91a16eb1662cb9530",
+    "services/marketing-director-mcp/package.json": "82950e6d9ec41db2f49f7bafd1220cf7c2b6bffd7aaf069ccbab9fdb528151a1",
+    "services/marketing-director-mcp/scripts/check-boundary.mjs": "acc959b40118700cf3ccf34c57e2a4e1014cca02f465d05031d317bcc9cfb262",
+    "services/marketing-director-mcp/vercel.json": "0acc14df500f9c57a161878d45936680135ccc28bf794c28959788682996a1ff",
+    "src/app/api/internal/marketing-director/route.ts": "c90e34f33c290fa097f0bec3ab19ed7e59ba1e7d078ebb6ff86d1ce7547b9ff7",
+    "src/lib/marketing-director/gateway-security.mjs": "c6795d5d90b4b1b9e967b0c62e0ab0b0296de6b62f1085889c9b83b4214893b2",
+    "src/lib/marketing-director/gateway.mjs": "9af2f09b4f90259989f82fd4c8cc6cd35a0be41fcb06c2bf3896b5106e3fb2b8",
+    "src/lib/marketing-director/mcp.mjs": "d9e2894fbda4626e51d79d71dd214bde271fdc2b73d10182ea6885ccc29f502b",
+    "src/lib/marketing-director/oauth.mjs": "64070d2dd2b9f8d4f8733d20452f380be9f266d5112b01c1d4ebf6c02459bc65",
+    "src/lib/marketing-director/rpc-store.mjs": "93942a1124ce2e55f7a22da2917e5431a162b44788cb07855c44236ed103766c",
+    "src/lib/marketing-director/runtime.mjs": "221dc187462972b9dcbfaa0e2129229f2ec4729aaef529f4a95c9fa14665ae5f",
+    "staging/marketing-mcp/contracts-local.sql": "d7e34bdeefa52c2177a4d154f7333d72b444f9cdd3357b8017b5acfbbb08a9a8",
+    "staging/marketing-mcp/scripts/prepare-contract-staging.mjs": "2e42ba86c710ed1c99d3bf3213215681715cfcce568861225da29382ac58ec86",
+    "tests/marketing-director-gateway/fixture.mjs": "a316fb94863557ea6e41c7dc58f597e7e8dc19eb550088f8469d522d8f4c0ae8",
+    "tests/marketing-director-gateway/runtime.test.mjs": "a3784a594cb523a2fd6cf00644af9b7097b0c4f41e55a89ec9aee6e1674cd710",
+    "tests/marketing-director-gateway/security.test.mjs": "63dd717708bd96a8842a69fe26de85124b6f44e99d765fb2ea3d2c207f0a4fc8"
+  },
+  "sql_sha256": {
+    "production-review.sql": "cb63ca4aa3f37a2bf509f4cf7088396164da22e60a66bc9acc3cfb0543b3a4ee",
+    "docs/sql/marketing-director-core.proposed.sql": "7eaea2287baf76e82b0248768d5594b60d24802d2f68a731c300b6dbd082efbd",
+    "docs/sql/marketing-director-workflow.proposed.sql": "3b9a6539ddb5b05e1bddb1a6696509ac45c8b87877814ab69398c68abe6406a1",
+    "docs/sql/marketing-director-gateway.proposed.sql": "15013e2f71bab96a547156f9d9b884a162f8534889727d53571af4ef4ec53dc3",
+    "docs/sql/marketing-director-predeployment-gate.sql": "9bdb8dfc1dd68e22d9af777da6b33ab670be392e7a6d26d2a564735baf5be38a",
+    "docs/sql/marketing-director-preflight.sql": "9891d6cb3d526ff029bcc97912f45dcad0a7a7a317178738d28aa6d6d0d01add"
+  }
+}

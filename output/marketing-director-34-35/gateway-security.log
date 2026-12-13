@@ -1,0 +1,24 @@
+✔ isolated deployment rejects broad credentials and pins all HTTPS targets; wire schemas retain parity (85.803542ms)
+✔ gateway independently requires both credentials, exact audience/client, live grant, and per-operation scope (36.082042ms)
+✔ gateway rejects arbitrary execution targets, forged identity/status/snapshot and oversized bodies (10.978ms)
+✔ trusted backend filters raw source payloads, checks organic permissions, and commits only aggregate snapshots (20.796125ms)
+✔ revocation during a provider read prevents snapshot commit and response (2.701375ms)
+✔ concurrent duplicate submissions across grants yield one durable advisory draft and replay audit (12.553083ms)
+✔ new SQL resolves same-owner evidence atomically and denies fabricated/cross-owner references (9.912875ms)
+✔ audit failure rolls back new draft and report transactions (11.734042ms)
+✔ new RPC OAuth code/refresh rotation, replay revocation and explicit revoke are atomic and durable (13.780542ms)
+✔ OAuth denies wrong resource/client secret/PKCE and preserves scope narrowing (5.635292ms)
+✔ MCP protocol exposes only two tools, relays aggregate/draft calls and returns same retry ID (21.29125ms)
+✔ transport forwards only opaque bearer plus gateway key; redirects and foreign origins fail closed (1.545958ms)
+✔ new object ACLs block anonymous/authenticated RPC access and direct tables; review cannot be called by service role (8.432833ms)
+✔ production RPC client pins existing project, fixed function names, HTTPS headers and redirect policy (0.500917ms)
+✔ refresh audit failure rolls back consumption and minted tokens, permitting a safe retry (3.272042ms)
+✔ transport never exposes upstream exception text or follows upstream redirects on a tool call (1.530209ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 525.017333
