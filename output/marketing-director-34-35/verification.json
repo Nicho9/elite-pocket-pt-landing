@@ -1,0 +1,33 @@
+{
+  "captured_at": "2026-12-13T08:15:45.343Z",
+  "scope": "Local isolated synthetic staging only; no production SQL/deployments",
+  "checks": [
+    {
+      "name": "oauth-adapter-workflow",
+      "exit_code": 0,
+      "log": "oauth-adapter-workflow.log"
+    },
+    {
+      "name": "dashboard-traffic",
+      "exit_code": 0,
+      "log": "dashboard-traffic.log"
+    },
+    {
+      "name": "typescript",
+      "exit_code": 0,
+      "log": "typescript.log"
+    },
+    {
+      "name": "lint",
+      "exit_code": 0,
+      "log": "lint.log"
+    },
+    {
+      "name": "hosted-build-http",
+      "exit_code": 0,
+      "log": "hosted-build-http.log"
+    }
+  ],
+  "final_sql_regression_at": "2026-12-13T08:20:59.900204+00:00",
+  "unique_targeted_tests_passed": 45
+}

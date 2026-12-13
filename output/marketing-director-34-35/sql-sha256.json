@@ -1,0 +1,8 @@
+{
+  "docs/sql/marketing-director-predeployment-gate.sql": "9d97bc561fcb80efb5d85aee9f3a6c7004a3a8eb60f42085d3941fa095359578",
+  "docs/sql/marketing-director-core.proposed.sql": "73525a90538c49fc4fd5495b23ce09a1d9caff54ba18a7758d0961adc5597f53",
+  "docs/sql/marketing-director-workflow.proposed.sql": "cac7b30e342485071966667f79fb114d2f4eb6976dc817eca657c192b73d4f5e",
+  "docs/sql/marketing-director-preflight.sql": "0cdb633543afef289046d72924cf7137bfe2a386c13aa37206ae5f8100e2b853",
+  "docs/sql/marketing-director-maintenance.proposed.sql": "478216ff657ecc4025cf3bbf2f3baf13a5430f3027096407d7280bb1cd6bc1a2",
+  "output/marketing-director-34-35/production-review.sql": "12952a804d13d96bbf8f730a3fe5260c82976df5b0d472dedfd2dc6208c3f96f"
+}

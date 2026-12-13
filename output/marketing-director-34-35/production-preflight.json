@@ -1,0 +1,1660 @@
+{
+  "captured_at": "2026-12-13T09:02:37.300965+00:00",
+  "project": "bbxhhjyvzwkddazcioqr",
+  "metadata_only": true,
+  "read_only": true,
+  "identity": [
+    {
+      "database": "postgres",
+      "read_only": "on",
+      "version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit"
+    }
+  ],
+  "contracts": [
+    {
+      "nspname": "public",
+      "proname": "marketing_acquisition_funnel_v1",
+      "arguments": "p_from timestamp with time zone, p_to timestamp with time zone, p_campaign_id uuid",
+      "owner": "postgres",
+      "prosecdef": false,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "247281cf54214eda046c15ebdc1b4ca0217d306393f12a3ccaa9ac15ebd8d40d"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_business_dashboard_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "110b3fce84a4723863201993642df077512ca5c10e5252c17f78f347d5b8b7b8"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_commercial_report_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": false,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "1916703f77439fa700f6a3930e04ba8ab274e3100e32e1473f241ba9c6e6815f"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_consultation_activity_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "53dd8055f1700bb86a0839a788ebaed8c2f6e9b69112f6a4806056e37f683a8f"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_historical_payments_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "3c47e157c332e4f46e085027a31798854f6a6db96726faefcd4ff55c08c3b070"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_newsletter_campaigns_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "3997871afffa377943e0fe391c419cfacfcf7b0e84f1695130c55a2786556117"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_organic_report_v1",
+      "arguments": "p_section text, p_account uuid, p_publication uuid, p_from date, p_to date",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog",
+        "TimeZone=UTC"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "4937fc6d07d585424b136ca7c78b28e18c5c86ee4c6cc8ec939e5177f3ae40f1"
+    },
+    {
+      "nspname": "public",
+      "proname": "marketing_webinar_activity_v1",
+      "arguments": "",
+      "owner": "postgres",
+      "prosecdef": true,
+      "provolatile": "s",
+      "proconfig": [
+        "search_path=pg_catalog"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "definition_sha256": "0f44549f43eabdce548d4b6b9b74f73c8a5a812665865f8f9df8f583be56c77a"
+    }
+  ],
+  "roles": [
+    {
+      "rolname": "anon",
+      "rolsuper": false,
+      "rolcreatedb": false,
+      "rolcreaterole": false,
+      "rolinherit": true,
+      "rolbypassrls": false,
+      "rolreplication": false,
+      "rolcanlogin": false
+    },
+    {
+      "rolname": "authenticated",
+      "rolsuper": false,
+      "rolcreatedb": false,
+      "rolcreaterole": false,
+      "rolinherit": true,
+      "rolbypassrls": false,
+      "rolreplication": false,
+      "rolcanlogin": false
+    },
+    {
+      "rolname": "postgres",
+      "rolsuper": false,
+      "rolcreatedb": true,
+      "rolcreaterole": true,
+      "rolinherit": true,
+      "rolbypassrls": true,
+      "rolreplication": true,
+      "rolcanlogin": true
+    },
+    {
+      "rolname": "service_role",
+      "rolsuper": false,
+      "rolcreatedb": false,
+      "rolcreaterole": false,
+      "rolinherit": true,
+      "rolbypassrls": true,
+      "rolreplication": false,
+      "rolcanlogin": false
+    }
+  ],
+  "mcp_namespace": [],
+  "existing_mcp_objects": [],
+  "public_schema_privileges": [
+    {
+      "nspname": "net",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "nspname": "public",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    }
+  ],
+  "public_relations": [
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "DELETE"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "INSERT"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "MAINTAIN"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "SELECT"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "nspname": "net",
+      "relname": "_http_response",
+      "relkind": "r",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "DELETE"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "INSERT"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "MAINTAIN"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "SELECT"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue",
+      "relkind": "r",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue_id_seq",
+      "relkind": "S",
+      "privilege_type": "SELECT"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue_id_seq",
+      "relkind": "S",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "nspname": "net",
+      "relname": "http_request_queue_id_seq",
+      "relkind": "S",
+      "privilege_type": "USAGE"
+    }
+  ],
+  "public_functions": [
+    {
+      "nspname": "net",
+      "proname": "_await_response",
+      "arguments": "request_id bigint",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "_encode_url_with_params_array",
+      "arguments": "url text, params_array text[]",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "_http_collect_response",
+      "arguments": "request_id bigint, async boolean",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "_urlencode_string",
+      "arguments": "string character varying",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "check_worker_is_up",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "http_collect_response",
+      "arguments": "request_id bigint, async boolean",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "http_delete",
+      "arguments": "url text, params jsonb, headers jsonb, timeout_milliseconds integer, body jsonb",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "http_get",
+      "arguments": "url text, params jsonb, headers jsonb, timeout_milliseconds integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "http_post",
+      "arguments": "url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "wait_until_running",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "wake",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "net",
+      "proname": "worker_restart",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "supabase_admin"
+    },
+    {
+      "nspname": "public",
+      "proname": "add_app_signup_to_email_list",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "add_core_stability_flow_item",
+      "arguments": "p_flow_id uuid, p_exercise_id uuid, p_sort_order integer, p_sets_override integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "apply_each_side_to_prescription_json",
+      "arguments": "p_prescription_json jsonb, p_bilateral_unilateral text",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "award_gamification_points",
+      "arguments": "p_user_email text, p_event_type text, p_points integer, p_idempotency_key text, p_source_table text, p_source_id uuid, p_metadata jsonb",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "block_user",
+      "arguments": "p_blocked_user_id uuid, p_blocked_user_email text, p_reason text, p_details text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "calculate_estimated_1rm",
+      "arguments": "weight_kg double precision, reps integer, rpe integer",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "cancel_core_stability_flow",
+      "arguments": "p_flow_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "complete_core_stability_flow",
+      "arguments": "p_flow_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "complete_core_stability_flow_item",
+      "arguments": "p_flow_item_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "complete_my_mobility_flow_item_v1",
+      "arguments": "p_flow_item_id uuid, p_is_completed boolean",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "complete_my_workout_generator_session_log",
+      "arguments": "p_week_number integer, p_session_number integer, p_session_date date, p_started_at timestamp with time zone, p_completed_at timestamp with time zone, p_duration_minutes integer, p_avg_rpe integer, p_avg_heart_rate integer, p_total_volume numeric, p_client_notes text, p_photos jsonb, p_videos jsonb",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_candidate_score",
+      "arguments": "p_user_email text, p_exercise_id uuid, p_exercise_difficulty text, p_selected_difficulty text",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_difficulty_is_allowed",
+      "arguments": "p_exercise_difficulty text, p_selected_difficulty text",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_difficulty_rank",
+      "arguments": "input text",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_equipment_is_available",
+      "arguments": "p_equipment_required jsonb, p_equipment_optional jsonb, p_available_equipment jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_exercise_family_id",
+      "arguments": "p_exercise_id uuid",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_focus_matches",
+      "arguments": "p_exercise_focus_areas jsonb, p_requested_focus text",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "core_stability_repetition_penalty",
+      "arguments": "p_user_email text, p_exercise_id uuid",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "create_community_text_post",
+      "arguments": "p_caption text, p_visibility shared_content_visibility_enum, p_photos jsonb, p_videos jsonb, p_title text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "delete_my_external_workout_v1",
+      "arguments": "p_session_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "delete_my_personal_best",
+      "arguments": "p_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "delete_my_progress_photo",
+      "arguments": "p_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "delete_my_weight_log",
+      "arguments": "p_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "enforce_workout_selection_profile_v1",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "evaluate_badges_after_health_age_result",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "evaluate_badges_after_readiness_snapshot",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "evaluate_user_badges",
+      "arguments": "p_user_email text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "format_seconds_mmss",
+      "arguments": "p_seconds numeric",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_core_stability_flow",
+      "arguments": "p_duration_minutes integer, p_focus_area text, p_difficulty_level text, p_equipment_available jsonb, p_selection_seed text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_my_mobility_flow_v1",
+      "arguments": "p_duration_minutes integer, p_focus_area text, p_equipment_available text[]",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_my_onboarding_macros",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_program_seed",
+      "arguments": "p_user_id uuid, p_goal text, p_days_per_week integer, p_block_number integer, p_week_number integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_week_workout_hyrox_v1",
+      "arguments": "p_user_email text, p_week_number integer, p_replace_existing boolean",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "generate_week_workout_sonny_tribrid_v1",
+      "arguments": "p_user_email text, p_week_number integer, p_replace_existing boolean",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_context",
+      "arguments": "p_user_email text, p_workout_limit integer, p_nutrition_limit integer",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_context",
+      "arguments": "p_workout_limit integer, p_nutrition_limit integer",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_problem_snapshot",
+      "arguments": "p_days integer",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_problem_snapshot",
+      "arguments": "p_user_email text, p_days integer",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_review_my_week",
+      "arguments": "p_user_email text, p_week_start date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_coach_mike_review_my_week",
+      "arguments": "p_week_start date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_core_stability_candidates",
+      "arguments": "p_user_email text, p_flow_role text, p_requested_focus text, p_selected_difficulty text, p_available_equipment jsonb, p_excluded_exercise_ids jsonb, p_excluded_family_ids jsonb",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_core_stability_flow_targets",
+      "arguments": "p_duration_minutes integer",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_core_stability_set_override",
+      "arguments": "p_duration_minutes integer, p_flow_role text",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_completed_workout_history_v1",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_mobility_flow_detail_v1",
+      "arguments": "p_flow_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_mobility_flow_home_v1",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_personal_bests",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_program_context_for_date",
+      "arguments": "p_local_date date",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_progress_photos",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_today_workout_contract_v1",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_today_workout_contract_v2",
+      "arguments": "p_local_date date",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_today_workout_summary_v1",
+      "arguments": "p_local_date date",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_training_activity_for_date",
+      "arguments": "p_date date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_weight_logs",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_workout_generator_session_log",
+      "arguments": "p_week_number integer, p_session_number integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_my_workout_session_resolved_contract_v1",
+      "arguments": "p_week_number integer, p_session_number integer",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "get_recent_completed_core_stability_exercise_history",
+      "arguments": "p_user_email text",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "handle_new_auth_user",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "is_admin",
+      "arguments": "p_uid uuid",
+      "prosecdef": true,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "is_valid_core_stability_equipment",
+      "arguments": "input jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "is_valid_core_stability_focus_areas",
+      "arguments": "input jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "is_valid_mobility_equipment",
+      "arguments": "input jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "jsonb_array_items_are_objects",
+      "arguments": "j jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "jsonb_text_array_all_in",
+      "arguments": "j jsonb, allowed text[]",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "log_core_stability_flow_item_set",
+      "arguments": "p_flow_item_set_id uuid, p_actual_reps integer, p_actual_left_reps integer, p_actual_right_reps integer, p_actual_duration_seconds integer, p_actual_distance_value numeric, p_actual_distance_unit text, p_actual_load numeric, p_load_unit text, p_actual_rpe numeric, p_actual_left_duration_seconds integer, p_actual_right_duration_seconds integer, p_actual_left_distance_value numeric, p_actual_right_distance_value numeric",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "migrate_program_to_diary",
+      "arguments": "p_user_email text, p_program_id uuid, p_start_date date, p_training_days integer[]",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "newsletter_audience_selection_valid",
+      "arguments": "j jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "normalize_isometric_hold_prescription_v1",
+      "arguments": "p_raw jsonb, p_v1_resolved jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "pick_core_stability_candidate",
+      "arguments": "p_user_email text, p_flow_role text, p_requested_focus text, p_selected_difficulty text, p_available_equipment jsonb, p_excluded_exercise_ids jsonb, p_excluded_family_ids jsonb, p_selection_seed text",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "prevent_workout_selection_reassignment_v1",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "process_nutrition_log_gamification",
+      "arguments": "p_nutrition_log_id uuid",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "protect_archived_workout_selection_v1",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "recalculate_user_workout_streak",
+      "arguments": "p_user_email text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "refresh_core_stability_flow_summary",
+      "arguments": "p_flow_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "refresh_hydration_daily_aggregate",
+      "arguments": "p_user_email text, p_logged_date date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "replace_core_stability_flow_item",
+      "arguments": "p_flow_item_id uuid, p_selection_seed text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "report_content",
+      "arguments": "p_content_type text, p_content_id text, p_reported_user_id uuid, p_reported_user_email text, p_reason text, p_details text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "resolve_conditioning_prescription_exact",
+      "arguments": "p_piece_style text, p_format_type text, p_duration_minutes_min integer, p_duration_minutes_max integer, p_target_rpe_min integer, p_target_rpe_max integer, p_raw jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "resolve_hyrox_block_prescription_exact",
+      "arguments": "p_block_type text, p_load_prescription_type text, p_raw jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "resolve_prescription_json_exact",
+      "arguments": "p_block_type text, p_load_prescription_type text, p_raw jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "resolve_prescription_json_exact_v2",
+      "arguments": "p_block_type text, p_load_prescription_type text, p_programming_tier text, p_exercise_role text, p_movement_pattern text, p_raw jsonb",
+      "prosecdef": false,
+      "provolatile": "i",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "save_my_external_workout_v1",
+      "arguments": "p_session_id uuid, p_title text, p_workout_type text, p_entry_source text, p_session_date date, p_started_at timestamp with time zone, p_completed_at timestamp with time zone, p_status text, p_duration_minutes integer, p_avg_rpe integer, p_avg_heart_rate integer, p_total_volume numeric, p_client_notes text, p_photos jsonb, p_videos jsonb, p_exercises jsonb",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "save_strength_assessment",
+      "arguments": "p_user_email text, p_user_name text, p_assessment jsonb, p_date_tested date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_hydration_feature_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_sharedcontent_created_by",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_whoop_connection_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "set_whoop_daily_snapshot_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "start_core_stability_flow",
+      "arguments": "p_flow_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "start_my_mobility_flow_item_v1",
+      "arguments": "p_flow_item_id uuid",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "sync_hydration_entry_aggregate",
+      "arguments": "",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_badge_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_community_event_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_communitychallenge_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_communitymessage_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_daily_nutrition_feedback_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_goal_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_hydration_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_meal_plan_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_message_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_my_weight_log",
+      "arguments": "p_weight_log_id uuid, p_date date, p_weight_kg double precision, p_body_fat_percentage double precision, p_notes text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_notification_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_nutrition_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_personal_best_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_personal_workout_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_progress_photo_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_push_device_token_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_saved_food_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_saved_recipe_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_sharedcontent_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_supplement_item_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_supplement_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_supplement_plan_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_updated_date_column",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_user_strength_metrics_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_user_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_user_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_user_workout_streak",
+      "arguments": "p_user_email text, p_completed_date date",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_userbadge_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_userconnection_updated_date",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_weight_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_workout_block_slot_rule_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_workout_block_variety_rule_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_workout_generator_exercise_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "update_workout_generator_session_log_updated_at",
+      "arguments": "",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_active_workout_generator_profile",
+      "arguments": "p_goal text, p_program_type text, p_days_per_week integer, p_total_weeks integer, p_difficulty text, p_equipment_profile jsonb, p_limitations jsonb, p_has_event boolean, p_event_name text, p_event_type text, p_event_date date, p_weeks_to_event integer, p_event_distance text, p_rehab_context text, p_injury_region text",
+      "prosecdef": true,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_health_weight_log",
+      "arguments": "p_date date, p_weight_kg double precision, p_source_provider text, p_measured_at timestamp with time zone, p_body_fat_percentage double precision",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_personal_best",
+      "arguments": "p_exercise_name personal_best_exercise_enum, p_value double precision, p_unit personal_best_unit_enum, p_date_achieved date, p_notes text, p_video_url text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_personal_best",
+      "arguments": "p_exercise_name personal_best_exercise_enum, p_value double precision, p_unit personal_best_unit_enum, p_date_achieved date, p_notes text, p_video_url text, p_photo_url text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_progress_photo",
+      "arguments": "p_date date, p_photo_url text, p_angle progress_photo_angle, p_notes text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_weight_log",
+      "arguments": "p_date date, p_weight_kg double precision, p_body_fat_percentage double precision, p_notes text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_workout_generator_exercise_log",
+      "arguments": "p_week_number integer, p_session_number integer, p_block_order integer, p_exercise_order integer, p_exercise_id uuid, p_exercise_name text, p_display_name text, p_block_type text, p_block_name text, p_load_prescription_type text, p_prescribed jsonb, p_actual_result jsonb, p_completed boolean, p_skipped boolean, p_client_notes text",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "upsert_my_workout_generator_session_log",
+      "arguments": "p_week_number integer, p_session_number integer, p_session_date date, p_started_at timestamp with time zone, p_completed_at timestamp with time zone, p_status text, p_duration_minutes integer, p_avg_rpe integer, p_avg_heart_rate integer, p_total_volume numeric, p_client_notes text, p_photos jsonb, p_videos jsonb",
+      "prosecdef": false,
+      "provolatile": "v",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "user_has_app_access",
+      "arguments": "uid uuid",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "workout_session_series",
+      "arguments": "p_start integer, p_stop integer",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    },
+    {
+      "nspname": "public",
+      "proname": "workout_week_series",
+      "arguments": "p_start integer, p_stop integer",
+      "prosecdef": false,
+      "provolatile": "s",
+      "owner": "postgres"
+    }
+  ],
+  "public_column_grants": [],
+  "defaults": [
+    {
+      "owner": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "nspname": "storage",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "nspname": "storage",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "nspname": "storage",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "cron",
+      "defaclobjtype": "S",
+      "acl": "{postgres=r*w*U*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "cron",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "cron",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*w*d*D*x*t*m*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "extensions",
+      "defaclobjtype": "S",
+      "acl": "{postgres=r*w*U*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "extensions",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "extensions",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*w*d*D*x*t*m*/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql_public",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql_public",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "graphql_public",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "realtime",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,dashboard_user=rwU/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "realtime",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,dashboard_user=X/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "nspname": "realtime",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*wdDxtm/supabase_admin,dashboard_user=arwdDxtm/supabase_admin}"
+    },
+    {
+      "owner": "supabase_auth_admin",
+      "nspname": "auth",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_auth_admin,dashboard_user=rwU/supabase_auth_admin}"
+    },
+    {
+      "owner": "supabase_auth_admin",
+      "nspname": "auth",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_auth_admin,dashboard_user=X/supabase_auth_admin}"
+    },
+    {
+      "owner": "supabase_auth_admin",
+      "nspname": "auth",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin}"
+    }
+  ],
+  "auth_dependencies": [
+    {
+      "auth_uid": true,
+      "user_uuid": true,
+      "user_role": true
+    }
+  ],
+  "api_schema_settings": [],
+  "complete_capture_sha256": "36e22db48bd2a221990f6be1c44be7a61f14268f7212e1a7de502dc55cbd1da6"
+}

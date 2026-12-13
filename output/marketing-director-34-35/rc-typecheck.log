@@ -1,0 +1,6 @@
+Isolated release tree based on 3488947.
+Command: node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
+Exit code: 0
+No stdout/stderr. Existing installed dependencies used; no environment files copied.
+Reason: verify four-line dashboard integration on clean Git base, excluding unrelated dirty changes.
+Prior 45 automated tests were not rerun.

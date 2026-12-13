@@ -1,0 +1,89 @@
+{
+  "captured_at": "2026-12-13T08:19:30.703Z",
+  "command": "npm audit --omit=dev --json",
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 3,
+      "high": 0,
+      "critical": 0,
+      "total": 3
+    },
+    "dependencies": {
+      "prod": 157,
+      "dev": 345,
+      "optional": 101,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 556
+    }
+  },
+  "vulnerabilities": {
+    "resend": {
+      "severity": "moderate",
+      "isDirect": true,
+      "range": "6.2.0-canary.0 - 6.12.2",
+      "nodes": [
+        "node_modules/resend"
+      ],
+      "via": [
+        "svix"
+      ],
+      "fixAvailable": {
+        "name": "resend",
+        "version": "6.44.0",
+        "isSemVerMajor": false
+      }
+    },
+    "svix": {
+      "severity": "moderate",
+      "isDirect": false,
+      "range": "1.68.0 - 1.91.1",
+      "nodes": [
+        "node_modules/svix"
+      ],
+      "via": [
+        "uuid"
+      ],
+      "fixAvailable": {
+        "name": "resend",
+        "version": "6.44.0",
+        "isSemVerMajor": false
+      }
+    },
+    "uuid": {
+      "severity": "moderate",
+      "isDirect": false,
+      "range": "<11.1.1",
+      "nodes": [
+        "node_modules/uuid"
+      ],
+      "via": [
+        {
+          "source": 1119441,
+          "name": "uuid",
+          "dependency": "uuid",
+          "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-787",
+            "CWE-1285"
+          ],
+          "cvss": {
+            "score": 7.5,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+          },
+          "range": "<11.1.1"
+        }
+      ],
+      "fixAvailable": {
+        "name": "resend",
+        "version": "6.44.0",
+        "isSemVerMajor": false
+      }
+    }
+  },
+  "note": "Remaining findings are the pre-existing resend/svix/uuid chain. MCP SDK cross-spawn was updated within its existing range."
+}

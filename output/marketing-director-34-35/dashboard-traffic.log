@@ -1,0 +1,22 @@
+✔ dashboard shows recommendation, evidence, rationale, action, priority, measurement and Dubai creation date (77.896084ms)
+✔ dashboard distinguishes empty, unavailable and revoked administrator access (12.335333ms)
+✔ filter races cannot show records from the previous status; pagination uses server cursor (11.0675ms)
+✔ review saves explicitly, retries the same decision idempotently and never requests execution (18.860625ms)
+✔ admin API binds the user JWT, requests a bounded page and exposes a stable cursor (6.892125ms)
+✔ admin API rejects unauthorized requests, cross-origin changes, duplicate filters and malformed reviews before RPC (10.432875ms)
+✔ admin API forwards only review fields and preserves conflict and unavailable states (19.689292ms)
+✔ hosted runtime is disabled by default and refuses privileged or unverified database configurations (3.310542ms)
+✔ 7/14/30-day totals, daily bins and hourly breakdowns share completed UTC boundaries (74.263084ms)
+✔ plan errors and incompatible coverage affect only the relevant section (12.011584ms)
+✔ administrator guard, period validation and complete outage remain explicit (15.036625ms)
+✔ traffic presentation distinguishes coverage, UTC bins, Dubai times, visitors and attribution (36.939333ms)
+✔ failed period refresh retains correctly labelled prior data, controls and independent sections (16.629959ms)
+✔ zero remains zero while missing history, daily series and pages remain unavailable (13.030167ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 388.154584

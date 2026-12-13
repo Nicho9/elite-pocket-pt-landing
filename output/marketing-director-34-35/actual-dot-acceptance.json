@@ -1,0 +1,966 @@
+{
+  "captured_at": "2026-12-13T09:01:51.991Z",
+  "user_reported_run": {
+    "start": "2026-12-13T08:56:26Z",
+    "end": "2026-12-13T08:57:46Z",
+    "identity": "Actual Marketing Director Dot",
+    "owner_intervention": false
+  },
+  "database": "eppt_marketing_mcp_staging",
+  "read_only": true,
+  "recommendation": [
+    {
+      "id": "c67016db-4770-4b44-bd85-638bf4898352",
+      "subject": "staging-owner",
+      "idempotency_key": "7d4ca0d7-2af6-4832-8428-cd323b1c1e47",
+      "payload_hash": "7adc78c5bd5205e4b05998f913accaacbd61b971a4b18378a9b5d594e2b3cea3",
+      "payload": {
+        "title": "D3.4–3.5 synthetic unattended acceptance",
+        "priority": "Medium",
+        "recommendation": "Synthetic staging validation only. Review the sample paying-account count as a reporting baseline.",
+        "proposed_action": "Review the synthetic metric reference only; do not execute anything.",
+        "success_measurement": "The API returns one review-only draft; the identical retry returns the same ID.",
+        "supporting_evidence": [
+          {
+            "section": "commercial",
+            "report_id": "f651c003-d484-46d7-830f-7beeb35fd1a9",
+            "metric_path": "/sources/0/data/accounts/paying"
+          }
+        ],
+        "commercial_rationale": "Verifies that review-only recommendations can be grounded in an auditable commercial metric."
+      },
+      "status": "draft",
+      "created_at": "2026-12-13T08:57:36.859Z",
+      "payload_version": 2,
+      "evidence_snapshot": [
+        {
+          "value": 32,
+          "source": {
+            "data": {
+              "as_of": "2026-12-13T07:00:00.000Z",
+              "accounts": {
+                "paying": 32,
+                "excluded": 3,
+                "registered": 150,
+                "with_access": 45
+              },
+              "contacts": {
+                "unique_contacts": 250,
+                "without_app_accounts": 100
+              },
+              "newsletter": {
+                "accepted": 200,
+                "lead_only": 80,
+                "all_newsletter_contacts": 220
+              },
+              "schema_version": 1,
+              "acquisition_sources": [
+                {
+                  "source": "webinar",
+                  "registrations": 20,
+                  "paying_customers": 6,
+                  "accounts_with_access": 10
+                }
+              ],
+              "channel_performance": [
+                {
+                  "channel": "email",
+                  "contacts": 30,
+                  "app_accounts": 15,
+                  "paying_customers": 5
+                }
+              ]
+            },
+            "status": "available",
+            "contract": "marketing_business_dashboard_v1"
+          },
+          "section": "commercial",
+          "report_id": "f651c003-d484-46d7-830f-7beeb35fd1a9",
+          "definition": "Current eligible accounts and verified historical payments are separate from acquisition-attributed first observed purchases. Decimal money stays in source currency and major units; currencies are never summed. Archived purchase values are not refund-adjusted after expiry. Net revenue and first-ever-purchase guarantees are unavailable.",
+          "environment": "staging",
+          "metric_path": "/sources/0/data/accounts/paying",
+          "report_generated_at": "2026-12-13T08:57:24.946Z"
+        }
+      ],
+      "review_status": "New",
+      "review_version": 1,
+      "reviewed_at": null
+    }
+  ],
+  "report": [
+    {
+      "id": "f651c003-d484-46d7-830f-7beeb35fd1a9",
+      "subject": "staging-owner",
+      "created_at": "2026-12-13T08:57:24.975Z",
+      "body": {
+        "sections": {
+          "traffic": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "daily": {
+                    "data": [
+                      {
+                        "visitors": 10,
+                        "pageviews": 20,
+                        "timestamp": "2026-12-06T00:00:00.000Z"
+                      }
+                    ],
+                    "query": {
+                      "since": "2026-12-06T00:00:00.000Z",
+                      "until": "2026-12-12T23:59:59.999Z"
+                    },
+                    "version": 1
+                  },
+                  "totals": {
+                    "data": {
+                      "visitors": 120,
+                      "pageviews": 250
+                    },
+                    "query": {
+                      "since": "2026-12-06T00:00:00.000Z",
+                      "until": "2026-12-12T23:59:59.999Z"
+                    },
+                    "version": 1
+                  },
+                  "lifetime": null,
+                  "period_days": 7,
+                  "schema_version": 1,
+                  "section_errors": {
+                    "lifetime": "not_available_on_plan"
+                  },
+                  "reporting_period": {
+                    "since": "2026-12-06T00:00:00.000Z",
+                    "until": "2026-12-12T23:59:59.999Z",
+                    "bucket_timezone": "UTC"
+                  },
+                  "engagement_duration": null
+                },
+                "status": "available",
+                "contract": "existing_website_traffic_v1"
+              }
+            ],
+            "definition": "Existing Vercel contract: 7/14/30 completed UTC days, excluding today; provider coverage must match. Visitors are not marketing sessions, app accounts or attributable customers. Lifetime has its own period. Engagement duration is not measured.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "webinars": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "webinars": [
+                    {
+                      "id": "8a61cffc-6eae-4e61-b7f9-5fc296162fa8",
+                      "slug": "synthetic-webinar",
+                      "title": "Synthetic webinar",
+                      "access_tier": "free",
+                      "is_published": true,
+                      "last_progress_at": "2026-12-13T07:00:00.000Z",
+                      "progress_records": 12,
+                      "first_progress_at": "2026-12-13T07:00:00.000Z",
+                      "server_completions": 4,
+                      "server_participants": 10,
+                      "registration_coverage": "no_dedicated_registration_source",
+                      "recorded_registrations": null,
+                      "identifiable_registrants": null
+                    }
+                  ],
+                  "schema_version": 1
+                },
+                "status": "available",
+                "contract": "marketing_webinar_activity_v1"
+              }
+            ],
+            "definition": "All retained eligible activity. Registrations, distinct server participants and stored completions are separate measures, not a sequential funnel. Missing dedicated registration sources stay null; guest/browser-only progress is unavailable.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "commercial": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "accounts": {
+                    "paying": 32,
+                    "excluded": 3,
+                    "registered": 150,
+                    "with_access": 45
+                  },
+                  "contacts": {
+                    "unique_contacts": 250,
+                    "without_app_accounts": 100
+                  },
+                  "newsletter": {
+                    "accepted": 200,
+                    "lead_only": 80,
+                    "all_newsletter_contacts": 220
+                  },
+                  "schema_version": 1,
+                  "acquisition_sources": [
+                    {
+                      "source": "webinar",
+                      "registrations": 20,
+                      "paying_customers": 6,
+                      "accounts_with_access": 10
+                    }
+                  ],
+                  "channel_performance": [
+                    {
+                      "channel": "email",
+                      "contacts": 30,
+                      "app_accounts": 15,
+                      "paying_customers": 5
+                    }
+                  ]
+                },
+                "status": "available",
+                "contract": "marketing_business_dashboard_v1"
+              },
+              {
+                "data": {
+                  "generated_at": "2026-12-13T07:00:00.000Z",
+                  "schema_version": 1,
+                  "campaign_metrics": [],
+                  "customer_metrics": [
+                    {
+                      "customers": 6,
+                      "transactions": 7,
+                      "refund_status": "unknown",
+                      "attribution_status": "confirmed",
+                      "acquisition_classification": "new"
+                    }
+                  ],
+                  "monetary_metrics": [
+                    {
+                      "currency": "AED",
+                      "campaign_id": null,
+                      "transactions": 7,
+                      "attribution_status": "confirmed",
+                      "verified_purchase_value": "1234.50"
+                    }
+                  ],
+                  "acquisition_status": {
+                    "enabled": true,
+                    "acquisition_start_at": "2026-10-01T00:00:00Z"
+                  },
+                  "last_successful_sync": "2026-12-12T10:00:00Z",
+                  "unknown_refund_status": 1,
+                  "unknown_monetary_values": 2,
+                  "archived_campaign_metrics": [],
+                  "archived_values_refund_adjusted_after_expiry": false
+                },
+                "status": "available",
+                "contract": "marketing_commercial_report_v1"
+              },
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "currencies": [
+                    {
+                      "currency": "AED",
+                      "transactions": 10,
+                      "last_verified_at": "2026-12-13T07:00:00.000Z",
+                      "first_verified_at": "2026-10-01T00:00:00Z",
+                      "verified_transaction_value": "2000.10",
+                      "transactions_marked_refunded": 1
+                    },
+                    {
+                      "currency": "USD",
+                      "transactions": 3,
+                      "last_verified_at": "2026-12-13T07:00:00.000Z",
+                      "first_verified_at": "2026-12-13T07:00:00.000Z",
+                      "verified_transaction_value": "59.97",
+                      "transactions_marked_refunded": 0
+                    }
+                  ],
+                  "schema_version": 1,
+                  "zero_value_transactions": 1,
+                  "non_payment_transactions": 4,
+                  "last_ledger_verification_at": "2026-12-13T07:00:00.000Z",
+                  "first_ledger_verification_at": "2026-10-01T00:00:00Z",
+                  "verified_payment_transactions": 13,
+                  "unavailable_value_transactions": 2
+                },
+                "status": "available",
+                "contract": "marketing_historical_payments_v1"
+              }
+            ],
+            "definition": "Current eligible accounts and verified historical payments are separate from acquisition-attributed first observed purchases. Decimal money stays in source currency and major units; currencies are never summed. Archived purchase values are not refund-adjusted after expiry. Net revenue and first-ever-purchase guarantees are unavailable.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "newsletter": {
+            "status": "available",
+            "sources": [
+              {
+                "data": [
+                  {
+                    "id": "8a61cffc-6eae-4e61-b7f9-5fc296162fa8",
+                    "legacy": false,
+                    "subject": "Synthetic campaign",
+                    "analytics": {
+                      "total": 100,
+                      "opened": 25,
+                      "clicked": 8,
+                      "accepted": 90,
+                      "delivered": 85,
+                      "openEvents": 35,
+                      "clickEvents": 12,
+                      "completionPercent": 100
+                    },
+                    "sent_date": "2026-12-13T07:00:00.000Z"
+                  }
+                ],
+                "status": "available",
+                "contract": "marketing_newsletter_campaigns_v1"
+              }
+            ],
+            "definition": "Campaign-level cumulative recorded engagement, not customer records. Legacy sent is sender acknowledgement, not delivery. Accepted and delivered differ. Open/click events can include privacy proxies, scanners and bots. No human-engagement claim or recomputed denominator.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "acquisition": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "accounts": {
+                    "paying": 32,
+                    "excluded": 3,
+                    "registered": 150,
+                    "with_access": 45
+                  },
+                  "contacts": {
+                    "unique_contacts": 250,
+                    "without_app_accounts": 100
+                  },
+                  "newsletter": {
+                    "accepted": 200,
+                    "lead_only": 80,
+                    "all_newsletter_contacts": 220
+                  },
+                  "schema_version": 1,
+                  "acquisition_sources": [
+                    {
+                      "source": "webinar",
+                      "registrations": 20,
+                      "paying_customers": 6,
+                      "accounts_with_access": 10
+                    }
+                  ],
+                  "channel_performance": [
+                    {
+                      "channel": "email",
+                      "contacts": 30,
+                      "app_accounts": 15,
+                      "paying_customers": 5
+                    }
+                  ]
+                },
+                "status": "available",
+                "contract": "marketing_business_dashboard_v1"
+              },
+              {
+                "data": {
+                  "campaign_id": null,
+                  "generated_at": "2026-12-13T07:00:00.000Z",
+                  "unique_leads": 0,
+                  "webinar_leads": 0,
+                  "schema_version": 1,
+                  "newsletter_leads": 0,
+                  "observed_sessions": 42,
+                  "apple_store_clicks": 0,
+                  "google_play_clicks": 0,
+                  "recorded_touchpoints": 0,
+                  "likely_paying_customers": 0,
+                  "likely_app_registrations": 0,
+                  "confirmed_paying_customers": 0,
+                  "unattributed_paying_customers": 0
+                },
+                "status": "available",
+                "contract": "marketing_acquisition_funnel_v1",
+                "requested_period": {
+                  "to": "2026-12-07T20:00:00.000Z",
+                  "from": "2026-11-30T20:00:00.000Z",
+                  "end_exclusive": true,
+                  "calendar_timezone": "Asia/Dubai",
+                  "clipped_to_acquisition_start_by_source": true
+                }
+              },
+              {
+                "data": {
+                  "generated_at": "2026-12-13T07:00:00.000Z",
+                  "schema_version": 1,
+                  "campaign_metrics": [],
+                  "customer_metrics": [
+                    {
+                      "customers": 6,
+                      "transactions": 7,
+                      "refund_status": "unknown",
+                      "attribution_status": "confirmed",
+                      "acquisition_classification": "new"
+                    }
+                  ],
+                  "monetary_metrics": [
+                    {
+                      "currency": "AED",
+                      "campaign_id": null,
+                      "transactions": 7,
+                      "attribution_status": "confirmed",
+                      "verified_purchase_value": "1234.50"
+                    }
+                  ],
+                  "acquisition_status": {
+                    "enabled": true,
+                    "acquisition_start_at": "2026-10-01T00:00:00Z"
+                  },
+                  "last_successful_sync": "2026-12-12T10:00:00Z",
+                  "unknown_refund_status": 1,
+                  "unknown_monetary_values": 2,
+                  "archived_campaign_metrics": [],
+                  "archived_values_refund_adjusted_after_expiry": false
+                },
+                "status": "available",
+                "contract": "marketing_commercial_report_v1"
+              }
+            ],
+            "definition": "Business snapshot covers retained eligible records and current paying/access status. The tracking funnel uses consented records from the acquisition start, with optional Dubai-day bounds; it is not total business acquisition. Confirmed, candidate and unattributed outcomes remain distinct. Audiences overlap.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "consultations": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "as_of": "2026-12-13T07:00:00.000Z",
+                  "clients": 12,
+                  "assessments": 0,
+                  "appointments": 8,
+                  "schema_version": 1,
+                  "reports_approved": 0,
+                  "reports_released": 0,
+                  "reports_delivered": 0,
+                  "appointment_statuses": {
+                    "booked": 5,
+                    "completed": 3
+                  },
+                  "last_client_registered_at": "2026-12-13T07:00:00.000Z",
+                  "first_client_registered_at": "2026-12-13T07:00:00.000Z",
+                  "subsequent_app_registrations": 0,
+                  "subsequent_registrations_currently_paying": 0
+                },
+                "status": "available",
+                "contract": "marketing_consultation_activity_v1"
+              }
+            ],
+            "definition": "All retained registered clients with verified email in the existing cohort. Subsequent app registration and currently-paying overlaps retain the existing eligibility rules. No appointments, assessments, health information or reports at customer level are returned.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          },
+          "organic_social": {
+            "status": "available",
+            "sources": [
+              {
+                "data": {
+                  "account": {
+                    "id": "b12c72c8-df64-43f3-8f17-cbc620daec11",
+                    "status": "connected",
+                    "enabled": true,
+                    "platform": "instagram",
+                    "last_success_at": "2026-12-13T07:00:00.000Z"
+                  },
+                  "metrics": [
+                    {
+                      "name": "instagram.followers.follower_count",
+                      "unit": "count",
+                      "basis": "snapshot",
+                      "value": 500,
+                      "retained": true,
+                      "period_to": null,
+                      "provenance": {
+                        "stale": true,
+                        "cached": true
+                      },
+                      "observed_at": "2026-12-13T07:00:00.000Z",
+                      "period_from": null,
+                      "availability": "available",
+                      "source_as_of": "2026-12-12T00:00:00Z",
+                      "reporting_date": "2026-12-12"
+                    }
+                  ],
+                  "retrieved_at": "2026-12-13T07:00:00.000Z"
+                },
+                "status": "available",
+                "contract": "marketing_organic_report_v1/account"
+              }
+            ],
+            "definition": "Only explicitly permitted connected accounts and scalar aggregate metrics. Preserve source units, basis, windows, freshness and retained/stale flags. Cumulative snapshots and distinct measurement windows are never summed. No restricted metrics, payloads, demographics, captions or native identities.",
+            "retrieved_at": "2026-12-13T08:57:24.946Z"
+          }
+        },
+        "report_id": "f651c003-d484-46d7-830f-7beeb35fd1a9",
+        "environment": "staging",
+        "limitations": "Aggregate projection of existing contracts. Retrieval time is not source freshness. Missing sections are unavailable, never fabricated zero. No customer-level information or execution capability.",
+        "generated_at": "2026-12-13T08:57:24.946Z",
+        "schema_version": 2,
+        "requested_filters": {
+          "sections": [
+            "commercial",
+            "acquisition",
+            "newsletter",
+            "webinars",
+            "consultations",
+            "traffic",
+            "organic_social"
+          ],
+          "acquisition_to": "2026-12-07",
+          "acquisition_from": "2026-12-01",
+          "traffic_period_days": 7
+        }
+      }
+    }
+  ],
+  "duplicates": [
+    {
+      "count": 1,
+      "ids": [
+        "c67016db-4770-4b44-bd85-638bf4898352"
+      ]
+    }
+  ],
+  "audit": [
+    {
+      "id": "1446",
+      "at": "2026-12-13T08:43:34.093Z",
+      "request_id": "8d844fac-47a1-4a2f-b620-73d969aa1e82",
+      "event": "token",
+      "outcome": "refreshed",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1447",
+      "at": "2026-12-13T08:43:43.618Z",
+      "request_id": "b597bf37-07d9-451a-be59-0bdddddad5e2",
+      "event": "mcp_protocol",
+      "outcome": "400",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1449",
+      "at": "2026-12-13T08:43:45.050Z",
+      "request_id": "93466f43-de53-4fce-8b19-bd2ce9b9639b",
+      "event": "mcp_protocol",
+      "outcome": "200",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1450",
+      "at": "2026-12-13T08:43:45.749Z",
+      "request_id": "074e772a-241e-4c9f-b385-50cdb2aa896b",
+      "event": "mcp_protocol",
+      "outcome": "202",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1451",
+      "at": "2026-12-13T08:43:46.639Z",
+      "request_id": "3e21be42-8aad-4c3e-83e1-2f0e1a879a2b",
+      "event": "mcp_protocol",
+      "outcome": "200",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1452",
+      "at": "2026-12-13T08:57:23.028Z",
+      "request_id": "087a66a4-a72a-4291-8916-b4fc434b461c",
+      "event": "token",
+      "outcome": "refreshed",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1453",
+      "at": "2026-12-13T08:57:23.757Z",
+      "request_id": "650a5c91-91a0-4168-9ccf-da684e40c572",
+      "event": "mcp_protocol",
+      "outcome": "400",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1455",
+      "at": "2026-12-13T08:57:24.110Z",
+      "request_id": "6827f342-6903-4d88-b822-e4e044ca455c",
+      "event": "mcp_protocol",
+      "outcome": "200",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1456",
+      "at": "2026-12-13T08:57:24.535Z",
+      "request_id": "fd0504dc-54cf-4fce-a28a-ba26df591802",
+      "event": "mcp_protocol",
+      "outcome": "202",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1457",
+      "at": "2026-12-13T08:57:24.975Z",
+      "request_id": "752623ac-0ceb-41ed-a30c-dd27e9de3e10",
+      "event": "get_marketing_report",
+      "outcome": "success",
+      "subject": "staging-owner",
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1458",
+      "at": "2026-12-13T08:57:31.938Z",
+      "request_id": "b0d992e1-9afe-4430-a5f0-028fa4aa0cf7",
+      "event": "token",
+      "outcome": "refreshed",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1459",
+      "at": "2026-12-13T08:57:32.874Z",
+      "request_id": "ef1a9095-2ec5-4780-9763-558689c92481",
+      "event": "mcp_protocol",
+      "outcome": "400",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1461",
+      "at": "2026-12-13T08:57:34.105Z",
+      "request_id": "895b594e-0ba0-4301-b2ed-8ebfb2cde1ee",
+      "event": "mcp_protocol",
+      "outcome": "200",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1462",
+      "at": "2026-12-13T08:57:36.055Z",
+      "request_id": "d032984d-8033-4f08-ba8b-270252b2ea28",
+      "event": "mcp_protocol",
+      "outcome": "202",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1463",
+      "at": "2026-12-13T08:57:36.859Z",
+      "request_id": "2d3698eb-aa64-4574-b0ca-727ad45f2188",
+      "event": "submit_marketing_recommendation",
+      "outcome": "created",
+      "subject": "staging-owner",
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": "c67016db-4770-4b44-bd85-638bf4898352"
+    },
+    {
+      "id": "1464",
+      "at": "2026-12-13T08:57:42.374Z",
+      "request_id": "ecbfcd56-8a44-4e32-82c8-fa4954c7bd95",
+      "event": "token",
+      "outcome": "refreshed",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1465",
+      "at": "2026-12-13T08:57:43.303Z",
+      "request_id": "29eabbbe-bc5e-4046-af2a-0597a4032815",
+      "event": "mcp_protocol",
+      "outcome": "400",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1467",
+      "at": "2026-12-13T08:57:44.254Z",
+      "request_id": "d4346f58-7fdb-4073-ac59-5dfbe48fcfba",
+      "event": "mcp_protocol",
+      "outcome": "200",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1468",
+      "at": "2026-12-13T08:57:45.047Z",
+      "request_id": "a574551c-02cf-4b21-b16a-7c2878bdb037",
+      "event": "mcp_protocol",
+      "outcome": "202",
+      "subject": null,
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": null
+    },
+    {
+      "id": "1469",
+      "at": "2026-12-13T08:57:46.447Z",
+      "request_id": "e16732f5-216c-4667-a9cc-e9b91cf0f03b",
+      "event": "submit_marketing_recommendation",
+      "outcome": "replayed",
+      "subject": "staging-owner",
+      "grant_id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "draft_id": "c67016db-4770-4b44-bd85-638bf4898352"
+    }
+  ],
+  "grants": [
+    {
+      "id": "902c96fa-bc0e-40ad-84cd-dc697025a011",
+      "subject": "staging-owner",
+      "client_id": "eppt-marketing-staging",
+      "resource": "https://localhost:8789/mcp",
+      "scopes": [
+        "marketing:read",
+        "marketing:submit"
+      ],
+      "expires_at": "2027-01-12T07:31:18.952Z",
+      "revoked_at": null
+    }
+  ],
+  "runtime_role": [
+    {
+      "rolname": "eppt_mcp_runtime",
+      "rolsuper": false,
+      "rolcreatedb": false,
+      "rolcreaterole": false,
+      "rolinherit": false,
+      "rolbypassrls": false,
+      "rolreplication": false,
+      "rolconnlimit": 8
+    }
+  ],
+  "memberships": [],
+  "tables": [
+    {
+      "relname": "audit",
+      "relrowsecurity": true,
+      "can_select": false,
+      "can_insert": true,
+      "can_update": false,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "codes",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": true,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "consent",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": true,
+      "can_delete": true,
+      "can_truncate": false
+    },
+    {
+      "relname": "drafts",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": false,
+      "can_update": false,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "grants",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": true,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "limits",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": true,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "organic_permissions",
+      "relrowsecurity": true,
+      "can_select": false,
+      "can_insert": false,
+      "can_update": false,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "report_snapshots",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": false,
+      "can_delete": false,
+      "can_truncate": false
+    },
+    {
+      "relname": "tokens",
+      "relrowsecurity": true,
+      "can_select": true,
+      "can_insert": true,
+      "can_update": true,
+      "can_delete": false,
+      "can_truncate": false
+    }
+  ],
+  "draft_columns": [
+    {
+      "attname": "id",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "subject",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "idempotency_key",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "payload_hash",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "payload",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "status",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "created_at",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "payload_version",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "evidence_snapshot",
+      "can_insert": true,
+      "can_update": false
+    },
+    {
+      "attname": "review_status",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "review_version",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "reviewed_at",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "reviewed_by",
+      "can_insert": false,
+      "can_update": false
+    },
+    {
+      "attname": "review_request_id",
+      "can_insert": false,
+      "can_update": false
+    }
+  ],
+  "external_relations": [],
+  "definer_functions": [
+    {
+      "nspname": "mcp",
+      "proname": "report_contract_v1",
+      "arguments": "p_section text, p_from timestamp with time zone, p_to timestamp with time zone, p_account uuid"
+    }
+  ],
+  "review_permission": [
+    {
+      "r": "eppt_mcp_runtime",
+      "can_review": false
+    },
+    {
+      "r": "anon",
+      "can_review": false
+    },
+    {
+      "r": "authenticated",
+      "can_review": true
+    },
+    {
+      "r": "service_role",
+      "can_review": false
+    }
+  ],
+  "schema_create": [],
+  "triggers": [],
+  "constraints": [
+    {
+      "conname": "drafts_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "conname": "drafts_status_check",
+      "definition": "CHECK ((status = 'draft'::text))"
+    },
+    {
+      "conname": "drafts_subject_idempotency_key_key",
+      "definition": "UNIQUE (subject, idempotency_key)"
+    },
+    {
+      "conname": "marketing_director_payload",
+      "definition": "CHECK (((payload_version = ANY (ARRAY[1, 2])) AND ((payload_version = 1) OR (((jsonb_typeof(payload) = 'object'::text) AND (octet_length((payload)::text) <= 32768) AND (octet_length((evidence_snapshot)::text) <= 600000) AND (payload ?& ARRAY['title'::text, 'recommendation'::text, 'supporting_evidence'::text, 'commercial_rationale'::text, 'proposed_action'::text, 'priority'::text, 'success_measurement'::text]) AND (jsonb_typeof((payload -> 'title'::text)) = 'string'::text) AND (jsonb_typeof((payload -> 'recommendation'::text)) = 'string'::text) AND (jsonb_typeof((payload -> 'commercial_rationale'::text)) = 'string'::text) AND (jsonb_typeof((payload -> 'proposed_action'::text)) = 'string'::text) AND (jsonb_typeof((payload -> 'success_measurement'::text)) = 'string'::text) AND ((payload ->> 'priority'::text) = ANY (ARRAY['Low'::text, 'Medium'::text, 'High'::text])) AND ((length((payload ->> 'title'::text)) >= 5) AND (length((payload ->> 'title'::text)) <= 120)) AND ((length((payload ->> 'recommendation'::text)) >= 10) AND (length((payload ->> 'recommendation'::text)) <= 2000)) AND ((length((payload ->> 'commercial_rationale'::text)) >= 10) AND (length((payload ->> 'commercial_rationale'::text)) <= 2000)) AND ((length((payload ->> 'proposed_action'::text)) >= 10) AND (length((payload ->> 'proposed_action'::text)) <= 2000)) AND ((length((payload ->> 'success_measurement'::text)) >= 10) AND (length((payload ->> 'success_measurement'::text)) <= 1000)) AND (jsonb_typeof((payload -> 'supporting_evidence'::text)) = 'array'::text) AND ((jsonb_array_length((payload -> 'supporting_evidence'::text)) >= 1) AND (jsonb_array_length((payload -> 'supporting_evidence'::text)) <= 12)) AND (jsonb_typeof(evidence_snapshot) = 'array'::text) AND ((jsonb_array_length(evidence_snapshot) >= 1) AND (jsonb_array_length(evidence_snapshot) <= 12))) IS TRUE))))"
+    },
+    {
+      "conname": "marketing_director_review_status",
+      "definition": "CHECK ((review_status = ANY (ARRAY['New'::text, 'Reviewed'::text, 'Accepted'::text, 'Dismissed'::text])))"
+    }
+  ]
+}

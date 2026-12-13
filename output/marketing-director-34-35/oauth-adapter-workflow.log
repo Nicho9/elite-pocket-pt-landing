@@ -1,0 +1,43 @@
+
+> eppt-marketing-mcp-staging@0.1.0 test
+> node --test --test-concurrency=1 test/*.test.mjs
+
+✔ real loopback HTTPS, OAuth and official MCP SDK interoperate with certificate verification (322.615458ms)
+✔ configuration refuses non-local databases, HTTP and untrusted redirects (17.998666ms)
+✔ OAuth metadata, no anonymous tool access, no caching (21.354084ms)
+✔ unknown scopes, target, client, redirect and weak PKCE fail without redirects (4.26125ms)
+✔ consent requires same-origin cookie, nonce, owner secret and explicit approval (5.756459ms)
+✔ expired consent and authorization codes fail (5.308958ms)
+✔ code exchange binds PKCE, redirect, resource and confidential client (6.313125ms)
+✔ authorization code replay revokes the issued grant (4.368916ms)
+✔ SDK client initializes, discovers exactly two tools and calls report (21.665292ms)
+✔ read and submit scopes are enforced independently (10.570834ms)
+✔ unknown fields, invalid data, executable actions and unknown tools fail validation (6.78325ms)
+✔ concurrent duplicate requests yield one persistent draft; changed payload conflicts (15.212208ms)
+✔ refresh survives access expiry; scope escalation fails; rotation reuse revokes family (10.019375ms)
+✔ refresh downscoping persists and expired refresh/grants fail (5.817875ms)
+✔ revocation invalidates access and refresh immediately; unknown tokens return success (5.004167ms)
+✔ Basic client authentication supported; duplicate form parameters rejected (2.584209ms)
+✔ DNS rebinding, foreign Origin, invalid protocol, oversized body and batches rejected (4.662959ms)
+✔ owner login throttling is durable (9.240625ms)
+✔ runtime role cannot alter drafts, read/alter audit or create tables (6.3ms)
+✔ audit failure rolls back draft; no success without durable audit (8.148042ms)
+✔ audit and stored tokens contain no plaintext credentials or recommendation text (7.877709ms)
+✔ all seven real contract adapters preserve amounts, nulls, periods and freshness; strip extra and restricted data (54.504833ms)
+✔ source outages, incompatible contracts and unavailable organic permissions fail closed per section (1.807291ms)
+✔ strict inputs and SQL constraints reject invalid dates, evidence, executable fields and null/non-text recommendations (1.945708ms)
+✔ fabricated, cross-owner, stale, null and restricted evidence cannot create recommendations (25.433166ms)
+✔ rich recommendation persists with resolved evidence; duplicate retry survives a new application and stale report (10.011375ms)
+✔ admin review supports all statuses, optimistic concurrency and idempotency, with no execution or draft mutation (13.898875ms)
+✔ admin listing is scoped, cursor paginated and excludes legacy connectivity drafts (12.322958ms)
+✔ MCP runtime cannot review, set Accepted, change evidence, read source tables or bypass permitted accounts (14.699333ms)
+✔ review and report snapshot are atomic with audit logging (19.504ms)
+✔ hosted mount advertises exact HTTPS OAuth/resource routes and rejects foreign hosts (1.565542ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1182.374708
