@@ -1,3 +1,4 @@
+// Accepted local synthetic staging adapter only. Hosted runtime uses oauth.mjs + gateway.mjs.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';

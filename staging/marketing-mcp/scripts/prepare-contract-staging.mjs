@@ -35,11 +35,10 @@ try {
     REVOKE ALL ON FUNCTION public.marketing_organic_report_v1(text,uuid,uuid,date,date) FROM PUBLIC;`);
   const installed = (await db.query("SELECT to_regprocedure('public.marketing_director_review_v1(uuid,text,integer,uuid)') IS NOT NULL AS installed")).rows[0].installed;
   if (!installed) {
-    await db.query(readFileSync(new URL('../../../docs/sql/marketing-director-core.proposed.sql', import.meta.url), 'utf8'));
-    await db.query(readFileSync(new URL('../../../docs/sql/marketing-director-workflow.proposed.sql', import.meta.url), 'utf8'));
+    await db.query(readFileSync(new URL('../contracts-local.sql', import.meta.url), 'utf8'));
   } else {
     // Refresh only our additive functions while iterating on this isolated fixture.
-    const sql = readFileSync(new URL('../../../docs/sql/marketing-director-workflow.proposed.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../contracts-local.sql', import.meta.url), 'utf8');
     for (const statement of sql.matchAll(/CREATE FUNCTION (?:mcp\.report_contract_v1|public\.marketing_director_[a-z_0-9]+)[\s\S]*?END \$\$;/g))
       await db.query(statement[0].replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION'));
     const constraint = sql.match(/ALTER TABLE mcp\.drafts ADD CONSTRAINT marketing_director_payload CHECK \([\s\S]*?\n\);/)[0];

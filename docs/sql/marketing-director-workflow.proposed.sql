@@ -41,11 +41,6 @@ ALTER TABLE mcp.drafts ADD CONSTRAINT marketing_director_payload CHECK (
   ) IS TRUE)
 );
 CREATE INDEX IF NOT EXISTS mcp_recommendation_review_date ON mcp.drafts(review_status,created_at DESC,id DESC) WHERE payload_version=2;
-GRANT SELECT, INSERT ON mcp.report_snapshots TO eppt_mcp_runtime;
-REVOKE INSERT ON mcp.drafts FROM eppt_mcp_runtime;
-GRANT INSERT(id,subject,idempotency_key,payload_hash,payload,payload_version,evidence_snapshot) ON mcp.drafts TO eppt_mcp_runtime;
--- OAuth submission cannot set review status/version or execute a review.
-
 CREATE FUNCTION mcp.report_contract_v1(p_section text, p_from timestamptz DEFAULT NULL,
   p_to timestamptz DEFAULT NULL, p_account uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -80,7 +75,7 @@ BEGIN
   END CASE;
 END $$;
 REVOKE ALL ON FUNCTION mcp.report_contract_v1(text,timestamptz,timestamptz,uuid) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION mcp.report_contract_v1(text,timestamptz,timestamptz,uuid) TO eppt_mcp_runtime;
+-- Only the private owner-executed RPC calls this wrapper.
 
 CREATE FUNCTION public.marketing_director_recommendations_v1(p_status text DEFAULT NULL,
   p_before timestamptz DEFAULT NULL,p_before_id uuid DEFAULT NULL,p_limit integer DEFAULT 5)
@@ -128,18 +123,16 @@ BEGIN
   RETURN jsonb_build_object('id',d.id,'review_status',d.review_status,'review_version',d.review_version,'executes_actions',false);
 END $$;
 REVOKE ALL ON FUNCTION public.marketing_director_recommendations_v1(text,timestamptz,uuid,integer) FROM PUBLIC,anon,service_role;
-REVOKE ALL ON FUNCTION public.marketing_director_review_v1(uuid,text,integer,uuid) FROM PUBLIC,anon,service_role,eppt_mcp_runtime;
+REVOKE ALL ON FUNCTION public.marketing_director_review_v1(uuid,text,integer,uuid) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.marketing_director_recommendations_v1(text,timestamptz,uuid,integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.marketing_director_review_v1(uuid,text,integer,uuid) TO authenticated;
 
--- Private schema is not added to PostgREST's exposed schemas. RLS is additional
--- protection; SQL privileges still restrict the runtime's commands/columns.
+-- No exposed private schema, runtime policy, table grant or new database role.
+REVOKE ALL ON ALL TABLES IN SCHEMA mcp FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA mcp FROM PUBLIC,anon,authenticated,service_role;
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['consent','grants','codes','tokens','drafts','audit','limits','report_snapshots','organic_permissions'] LOOP
     EXECUTE format('ALTER TABLE mcp.%I ENABLE ROW LEVEL SECURITY',t);
-    IF t<>'organic_permissions' THEN
-      EXECUTE format('CREATE POLICY mcp_runtime ON mcp.%I TO eppt_mcp_runtime USING (true) WITH CHECK (true)',t);
-    END IF;
   END LOOP;
 END $$;
 COMMIT;

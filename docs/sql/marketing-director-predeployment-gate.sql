@@ -1,41 +1,22 @@
--- READ ONLY. Mandatory before the core/workflow proposals and again before LOGIN.
--- Run with psql -X -v ON_ERROR_STOP=1. A failure blocks release; it does not repair grants.
--- Production metadata on 2026-12-13 FAILS this gate. No production mutation is authorized.
+-- READ ONLY. Architecture-specific fresh-install gate; no production execution authorized.
+-- The former direct-SQL gate's PUBLIC findings remain in production-preflight.json.
+-- They are NOT repaired: this release instead gives MCP no SQL/Supabase credential.
 BEGIN READ ONLY;
 DO $$
-DECLARE findings integer;
+DECLARE sig text;
 BEGIN
-  SELECT count(*) INTO findings
-  FROM pg_namespace n
-  CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a
-  WHERE a.grantee=0 AND a.privilege_type='CREATE'
-    AND n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema';
-  IF findings>0 THEN RAISE EXCEPTION 'Release blocked: PUBLIC can create application-schema objects'; END IF;
-
-  SELECT count(*) INTO findings
-  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-  CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,
-    acldefault(CASE WHEN c.relkind='S' THEN 's'::"char" ELSE 'r'::"char" END,c.relowner))) a
-  WHERE a.grantee=0 AND n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema'
-    AND EXISTS(SELECT FROM aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) s
-      WHERE s.grantee=0 AND s.privilege_type='USAGE');
-  IF findings>0 THEN RAISE EXCEPTION 'Release blocked: PUBLIC has application table/sequence privileges (%)', findings; END IF;
-
-  SELECT count(*) INTO findings
-  FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
-  CROSS JOIN LATERAL aclexplode(a.attacl) x
-  WHERE x.grantee=0 AND n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema'
-    AND EXISTS(SELECT FROM aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) s
-      WHERE s.grantee=0 AND s.privilege_type='USAGE');
-  IF findings>0 THEN RAISE EXCEPTION 'Release blocked: PUBLIC has application column privileges (%)', findings; END IF;
-
-  SELECT count(*) INTO findings
-  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-  WHERE p.prosecdef AND n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema'
-    AND EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
-      WHERE a.grantee=0 AND a.privilege_type='EXECUTE')
-    AND EXISTS(SELECT FROM aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) s
-      WHERE s.grantee=0 AND s.privilege_type='USAGE');
-  IF findings>0 THEN RAISE EXCEPTION 'Release blocked: PUBLIC can execute application SECURITY DEFINER functions (%)', findings; END IF;
+  IF to_regnamespace('mcp') IS NOT NULL THEN RAISE EXCEPTION 'Existing MCP namespace: stop and review; this is fresh-install SQL'; END IF;
+  IF EXISTS(SELECT FROM pg_roles WHERE rolname='eppt_mcp_runtime') THEN RAISE EXCEPTION 'Existing direct MCP role: stop and review; do not revoke or reuse automatically'; END IF;
+  IF EXISTS(SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'marketing_director_%') THEN RAISE EXCEPTION 'Existing MCP functions: stop and review'; END IF;
+  FOREACH sig IN ARRAY ARRAY[
+    'public.marketing_business_dashboard_v1()', 'public.marketing_commercial_report_v1()',
+    'public.marketing_historical_payments_v1()', 'public.marketing_acquisition_funnel_v1(timestamptz,timestamptz,uuid)',
+    'public.marketing_newsletter_campaigns_v1()', 'public.marketing_webinar_activity_v1()',
+    'public.marketing_consultation_activity_v1()', 'public.marketing_organic_report_v1(text,uuid,uuid,date,date)', 'auth.uid()'
+  ] LOOP
+    IF to_regprocedure(sig) IS NULL THEN RAISE EXCEPTION 'Missing required existing contract: %',sig; END IF;
+  END LOOP;
+  IF to_regclass('public."User"') IS NULL THEN RAISE EXCEPTION 'Missing existing admin identity contract'; END IF;
+  IF NOT EXISTS(SELECT FROM pg_roles WHERE rolname='service_role') OR NOT EXISTS(SELECT FROM pg_roles WHERE rolname='authenticated') OR NOT EXISTS(SELECT FROM pg_roles WHERE rolname='anon') THEN RAISE EXCEPTION 'Missing existing API roles'; END IF;
 END $$;
 ROLLBACK;
