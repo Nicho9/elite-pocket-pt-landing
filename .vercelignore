@@ -9,3 +9,7 @@ output
 tmp
 *.tsbuildinfo
 next-env.d.ts
+
+# MCP local credentials, fixtures and acceptance artifacts never deploy.
+staging
+**/.local

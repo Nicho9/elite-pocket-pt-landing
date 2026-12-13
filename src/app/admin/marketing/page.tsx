@@ -6,6 +6,7 @@ import BusinessOverview from "./BusinessOverview";
 import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
 import TrafficAnalytics from "./TrafficAnalytics";
+import MarketingDirectorRecommendations from "./MarketingDirectorRecommendations";
 import { useAdminAccess } from "../_components/useAdminAccess";
 import ManagementState from "../_components/ManagementState";
 import styles from "../_components/Management.module.css";
@@ -156,6 +157,7 @@ type AcquisitionReport = {
 
 const marketingSections = [
   ["overview", "Overview"],
+  ["recommendations", "Marketing Director Recommendations"],
   ["customers", "Paying customers"],
   ["acquisition", "Customer acquisition"],
   ["revenue", "Revenue"],
@@ -447,7 +449,10 @@ function MarketingPage() {
           <TrafficAnalytics getToken={getBusinessToken} />
         )}
 
+        {activeSection === "recommendations" && <MarketingDirectorRecommendations getToken={getBusinessToken} />}
+
         {activeSection !== "traffic" &&
+          activeSection !== "recommendations" &&
           activeSection !== "campaigns" &&
           activeSection !== "revenue" && (
           <BusinessOverview

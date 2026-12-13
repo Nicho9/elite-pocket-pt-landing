@@ -78,9 +78,7 @@ class Clock extends Date {
 }
 function adapter(overrides = {}) {
   const requests = [];
-  const route = load("app/api/admin/marketing/traffic/route.ts", {
-    "../../newsletter/auth": { requireNewsletterAdmin: async () => overrides.auth ?? {} },
-  }, async input => {
+  const fetchFixture = async input => {
     const u = new URL(input); requests.push(u);
     const by = u.searchParams.get("by"), lifetime = !u.searchParams.has("since");
     if (overrides.reject === by || overrides.allFail) return Response.json({}, { status: by === "utmSource" ? 402 : 503 });
@@ -97,7 +95,12 @@ function adapter(overrides = {}) {
     if (by === "day" && overrides.extraBucket) data.push({ timestamp: until, visitors: 1, pageviews: 2 });
     if (by === overrides.mismatch) until = new Date(Date.parse(until) + 3600000).toISOString();
     return Response.json({ version: 1, query: { since, until }, data });
-  }, { Date: Clock, process: { env: { VERCEL_ANALYTICS_TOKEN: "synthetic-token" } } });
+  };
+  const shared = load("lib/marketing/trafficReport.ts", {}, fetchFixture, { Date: Clock });
+  const route = load("app/api/admin/marketing/traffic/route.ts", {
+    "../../newsletter/auth": { requireNewsletterAdmin: async () => overrides.auth ?? {} },
+    "../../../../../lib/marketing/trafficReport": shared,
+  }, fetchFixture, { Date: Clock, process: { env: { VERCEL_ANALYTICS_TOKEN: "synthetic-token" } } });
   return { requests, get: period => route.GET(new Request(`http://local/api/admin/marketing/traffic?period=${period}`)) };
 }
 
