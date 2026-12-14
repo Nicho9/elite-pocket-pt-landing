@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Period } from "./organic";
 
-const sections = ["overview", "customers", "acquisition", "revenue", "leads", "newsletter", "consultations", "traffic", "webinars", "social", "advertising", "campaigns"] as const;
+const sections = ["overview", "recommendations", "customers", "acquisition", "revenue", "leads", "newsletter", "consultations", "traffic", "webinars", "social", "advertising", "campaigns"] as const;
 const periods: Period[] = ["7", "30", "90", "month", "previous", "all", "custom"];
 const sorts = ["posts.views", "posts.engagement", "posts.reach", "newest", "oldest"] as const;
 export type MarketingNavigation = {
