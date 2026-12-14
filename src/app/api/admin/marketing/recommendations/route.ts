@@ -22,16 +22,17 @@ export async function GET(request: Request) {
   try {
     const auth = await authorized(request); if ("error" in auth) return auth.error;
     const p = new URL(request.url).searchParams;
-    if ([...p.keys()].some(k => !["status", "before", "before_id"].includes(k)) || [...p.keys()].some(k => p.getAll(k).length !== 1)) return reply({ error: "Invalid filter" }, 400);
+    if ([...p.keys()].some(k => !["status", "priority", "before", "before_id"].includes(k)) || [...p.keys()].some(k => p.getAll(k).length !== 1)) return reply({ error: "Invalid filter" }, 400);
+    const priority = p.get("priority");
     const status = p.get("status"), before = p.get("before"), beforeId = p.get("before_id");
-    if ((status && !["New", "Reviewed", "Accepted", "Dismissed"].includes(status)) || !!before !== !!beforeId ||
+    if ((priority && !["Low", "Medium", "High"].includes(priority)) || (status && !["New", "Reviewed", "Accepted", "Dismissed"].includes(status)) || !!before !== !!beforeId ||
       (before && !Number.isFinite(Date.parse(before))) || (beforeId && !/^[a-f0-9-]{36}$/i.test(beforeId))) return reply({ error: "Invalid filter" }, 400);
-    const { data, error } = await auth.client.rpc("marketing_director_recommendations_v1", {
-      p_status: status || null, p_before: before, p_before_id: beforeId, p_limit: pageSize,
+    const { data, error } = await auth.client.rpc("marketing_director_recommendations_v2", {
+      p_status: status || null, p_priority: priority || null, p_before: before, p_before_id: beforeId, p_limit: pageSize,
     }).abortSignal(AbortSignal.any([request.signal, AbortSignal.timeout(10000)]));
-    if (error || data?.schema_version !== 1 || !Array.isArray(data.items)) return reply({ error: "Recommendations unavailable" }, error?.code === "42501" ? 403 : 503);
+    if (error || data?.schema_version !== 2 || !Array.isArray(data.items)) return reply({ error: "Recommendations unavailable" }, error?.code === "42501" ? 403 : 503);
     const items = data.items.slice(0, pageSize), last = items.at(-1);
-    return reply({ schema_version: 1, items, next: data.items.length > pageSize ? { before: last.created_at, before_id: last.id } : null });
+    return reply({ schema_version: 2, totals: data.totals, items, next: data.items.length > pageSize ? { before: last.created_at, before_id: last.id } : null });
   } catch { return reply({ error: "Recommendations unavailable" }, 503); }
 }
 export async function PATCH(request: Request) {
