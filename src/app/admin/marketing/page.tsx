@@ -409,13 +409,14 @@ function MarketingPage() {
     return <ManagementState error={access.error} onRetry={access.retry} />;
   }
 
+  const recommendations = activeSection === "recommendations";
   const fieldStyle = "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900";
 
   return (
-    <main className={activeSection === "social" ? "min-h-screen bg-slate-50 text-slate-900" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
+    <main className={activeSection === "social" ? "min-h-screen bg-slate-50 text-slate-900" : recommendations ? "min-h-screen bg-slate-50 px-3 py-4 text-slate-900 sm:px-6 lg:px-10" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
       <div className={activeSection === "social" ? "mx-auto max-w-[1600px]" : styles.container}>
         {activeSection !== "social" && <>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-5">
+        <div className={recommendations ? "sr-only" : "mb-8 flex flex-wrap items-center justify-between gap-5"}>
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700">Customer acquisition</p>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Marketing</h1>
@@ -425,15 +426,22 @@ function MarketingPage() {
           </div>
         </div>
 
+        {recommendations && <nav aria-label="Marketing reports" className="mb-4 lg:hidden">
+          <select aria-label="Marketing report" value={activeSection}
+            onChange={event => setActiveSection(event.target.value as MarketingSection)}
+            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800">
+            {marketingSections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </nav>}
         <nav aria-label="Marketing reports"
-          className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+          className={recommendations ? "mb-5 hidden flex-wrap gap-1 border-b border-slate-200 pb-3 lg:flex" : "mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4"}>
           {marketingSections.map(([key, label]) => (
             <button
               key={key}
               type="button"
               aria-current={activeSection === key ? "page" : undefined}
               onClick={() => setActiveSection(key)}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+              className={`rounded-lg ${recommendations ? "px-3 py-2" : "px-4 py-2.5"} text-sm font-medium transition-colors ${
                 activeSection === key
                   ? "bg-blue-600 text-white"
                   : "bg-white text-slate-700 hover:bg-slate-100"
