@@ -61,7 +61,7 @@ const accountMetrics = new Set(['accounts.followers', 'accounts.postCount', 'acc
 const metric = z.object({ name: label, value: z.number().finite().nullable(), availability: z.enum(['available', 'unavailable', 'unsupported', 'restricted']),
   basis: label.nullable(), unit: label.nullable(), ...times('observed_at source_as_of last_attempt_at period_from period_to reporting_date'), retained: z.boolean().optional(),
   provenance: z.object({ stale: z.boolean().nullable().optional(), staleSince: optionalTime, cached: z.boolean().nullable().optional(),
-    dataDelay: label.nullable().optional(), provisionalSince: optionalTime, syncPending: z.boolean().nullable().optional(),
+    dataDelay: z.string().max(1024).nullable().optional(), provisionalSince: optionalTime, syncPending: z.boolean().nullable().optional(),
     attribution: z.enum(['publish', 'received']).nullish().catch(undefined),
     granularity: z.enum(['day', 'daily', 'week', 'month', 'total']).nullish().catch(undefined),
     providerReportingDate: optionalTime.catch(undefined), unavailableReason: label.nullable().optional() }).optional(),

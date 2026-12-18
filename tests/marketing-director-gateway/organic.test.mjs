@@ -210,3 +210,43 @@ test('larger non-organic sections keep their space and the existing hard limit s
   });
   await assert.rejects(read(1500), /Report exceeds safe response limit/);
 });
+
+test('TikTok accepts long provider data-delay metadata without losing account analytics', async () => {
+  const delay = "follower_count, following_count, likes_count and video_count are lifetime counters whose time series come from Zernio daily snapshots. video_views, likes, comments, shares and profile_views are TikTok's own daily account figures: the latest day available is yesterday and TikTok can take 24-48 hours to settle a day. Watch time, impression sources and account-level reach/impressions are not available on this endpoint.";
+
+  assert.ok(delay.length > 240);
+
+  const tiktok = reports.find(r => r.account.platform === 'tiktok');
+  const original = tiktok.metrics;
+
+  try {
+    tiktok.metrics = original.map(m => ({
+      ...m,
+      provenance: { ...m.provenance, dataDelay: delay },
+    }));
+
+    const { call } = harness();
+    const result = await call({ sections: ['organic_social'] });
+
+    assert.ok(!result.isError);
+
+    const section = result.structuredContent.sections.organic_social;
+    assert.equal(section.status, 'available');
+    assert.equal(section.sources.length, 7);
+
+    const source = section.sources.find(
+      s => s.data?.account?.platform === 'tiktok'
+    );
+
+    assert.ok(source);
+    assert.equal(source.status, 'available');
+    assert.ok(source.data.metrics.length > 0);
+    assert.ok(source.data.metrics.some(
+      m => m.provenance?.dataDelay === delay
+    ));
+
+    assert.ok(bytes(result.structuredContent) <= 512 * 1024);
+  } finally {
+    tiktok.metrics = original;
+  }
+});
