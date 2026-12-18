@@ -55,20 +55,28 @@ export const projections = {
   }),
 };
 
-const metricNames = new Set('views impressions reach likes comments shares saves clicks engagement follows replays page_media_view page_video_views page_follows follower_count following_count likes_count video_count averageWatchTime totalWatchTime page_video_view_time estimatedMinutesWatched averageViewDuration'.split(' '));
+const metricNames = new Set('subscriber_count subscribers page_post_engagements accounts_engaged total_interactions views impressions reach likes comments shares saves clicks engagement follows replays page_media_view page_video_views page_follows follower_count following_count likes_count video_count averageWatchTime totalWatchTime page_video_view_time estimatedMinutesWatched averageViewDuration'.split(' '));
+const accountMetrics = new Set(['accounts.followers', 'accounts.postCount', 'accounts.mediaCount', 'accounts.channelViews', 'accounts.engagementRate',
+  'accounts.followersGrowth', 'accounts.followersGrowthPercent']);
 const metric = z.object({ name: label, value: z.number().finite().nullable(), availability: z.enum(['available', 'unavailable', 'unsupported', 'restricted']),
   basis: label.nullable(), unit: label.nullable(), ...times('observed_at source_as_of last_attempt_at period_from period_to reporting_date'), retained: z.boolean().optional(),
   provenance: z.object({ stale: z.boolean().nullable().optional(), staleSince: optionalTime, cached: z.boolean().nullable().optional(),
     dataDelay: label.nullable().optional(), provisionalSince: optionalTime, syncPending: z.boolean().nullable().optional(),
-    unavailableReason: label.nullable().optional() }).optional(),
+    attribution: z.enum(['publish', 'received']).nullish().catch(undefined),
+    granularity: z.enum(['day', 'daily', 'week', 'month', 'total']).nullish().catch(undefined),
+    providerReportingDate: optionalTime.catch(undefined), unavailableReason: label.nullable().optional() }).optional(),
 });
-export function projectOrganic(raw) {
+export function projectOrganic(raw, permitted = raw.account) {
   const account = z.object({ id: z.uuid(), platform: label, enabled: z.literal(true), status: label, last_success_at: timestamp }).parse(raw.account);
-  if (['restricted', 'expired', 'disconnected'].includes(account.status)) throw new Error('restricted');
+  if (account.id !== permitted.id || ['restricted', 'expired', 'disconnected'].includes(account.status)) throw new Error('restricted');
+  const name = permitted.name;
+  if (typeof name === 'string' && name.trim() && name.length <= 240 && name !== permitted.native_id && name !== raw.account.native_id &&
+    name !== account.id && !/https?:|@|[\r\n]|^\d+$/i.test(name.trim())) account.name = name;
   const metrics = z.array(z.unknown()).max(5000).parse(raw.metrics).flatMap(item => {
     // Payloads, demographics, provider-native identities and content never cross this boundary.
     const suffix = typeof item?.name === 'string' ? item.name.split('.').at(-1) : '';
-    if (!metricNames.has(suffix) || item.availability === 'restricted' ||
+    if ((!metricNames.has(suffix) && !accountMetrics.has(item?.name)) || /demographic/i.test(item.name) ||
+      item.availability === 'restricted' ||
       ['restricted', 'permission_missing'].includes(item.provenance?.unavailableReason)) return [];
     return [metric.parse(item)];
   });
@@ -95,5 +103,5 @@ export const definitions = {
   webinars: 'All retained eligible activity. Registrations, distinct server participants and stored completions are separate measures, not a sequential funnel. Missing dedicated registration sources stay null; guest/browser-only progress is unavailable.',
   consultations: 'All retained registered clients with verified email in the existing cohort. Subsequent app registration and currently-paying overlaps retain the existing eligibility rules. No appointments, assessments, health information or reports at customer level are returned.',
   traffic: 'Existing Vercel contract: 7/14/30 completed UTC days, excluding today; provider coverage must match. Visitors are not marketing sessions, app accounts or attributable customers. Lifetime has its own period. Engagement duration is not measured.',
-  organic_social: 'Only explicitly permitted connected accounts and scalar aggregate metrics. Preserve source units, basis, windows, freshness and retained/stale flags. Cumulative snapshots and distinct measurement windows are never summed. No restricted metrics, payloads, demographics, captions or native identities.',
+  organic_social: 'Only explicitly permitted connected accounts and scalar aggregate metrics. Preserve source units, basis, windows, freshness and retained/stale flags. Publish attribution measures lifetime results of content published in the window, not activity received in that window. Selection counts indicate a subset of permitted readings, prioritising latest values and prior dates by metric, basis, unit and window length. Compare only matching, fresh observations. Missing history is not zero. Never sum cumulative snapshots or overlapping windows. No restricted metrics, payloads, demographics, captions or native identities.',
 };

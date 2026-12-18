@@ -5,6 +5,82 @@ const contractNames = { business: 'marketing_business_dashboard_v1', commercial:
   payments: 'marketing_historical_payments_v1', funnel: 'marketing_acquisition_funnel_v1',
   newsletter: 'marketing_newsletter_campaigns_v1', webinars: 'marketing_webinar_activity_v1', consultations: 'marketing_consultation_activity_v1' };
 
+const reportLimit = 512 * 1024;
+// One recommendation can embed the same account source 12 times. Leave room
+// for evidence metadata and jsonb formatting under both existing storage caps.
+const accountLimit = 28 * 1024;
+const bytes = value => Buffer.byteLength(JSON.stringify(value));
+const day = 86400000;
+const endTime = m => Date.parse(m.period_to ?? m.provenance?.providerReportingDate ?? m.reporting_date ??
+  m.source_as_of ?? m.observed_at) || 0;
+const windowDays = m => m.basis === 'period' && m.period_from && m.period_to
+  ? Math.round((Date.parse(m.period_to) - Date.parse(m.period_from)) / day) + 1 : 0;
+
+function selectMetrics(metrics, budget) {
+  if (bytes(metrics) <= budget) return metrics;
+  const series = new Map();
+  for (const m of metrics) {
+    const key = JSON.stringify([m.name, m.basis, m.unit, m.provenance?.attribution, m.provenance?.granularity, windowDays(m)]);
+    if (!series.has(key)) series.set(key, []);
+    series.get(key).push(m);
+  }
+  // Prioritise breadth over long daily histories. Compare only like definitions,
+  // preserving the exact source rows (including stale flags and failed attempts).
+  const candidates = [];
+  for (const group of series.values()) {
+    group.sort((a, b) => endTime(b) - endTime(a) ||
+      Date.parse(b.source_as_of ?? b.observed_at) - Date.parse(a.source_as_of ?? a.observed_at) ||
+      Date.parse(b.observed_at) - Date.parse(a.observed_at));
+    const latest = group[0];
+    const audience = /(?:^|\.)(followers|follower_count|subscriber_count|subscribers|page_follows)$/.test(latest.name);
+    const core = audience || /(?:^|\.)(views|engagement|reach|postCount)$/.test(latest.name);
+    const current = group.find(m => m.availability === 'available' && m.value !== null);
+    candidates.push([audience ? 0 : core ? 1 : 2, latest]);
+    if (!current) continue;
+    if (current !== latest) candidates.push([audience ? 0 : core ? 1 : 3, current]);
+    const end = endTime(current);
+    const offsets = current.basis === 'snapshot' ? [7, 30, 90] : [windowDays(current) || 1];
+    for (const days of offsets) {
+      const prior = group.find(m => endTime(m) === end - days * day && m.availability === 'available' && m.value !== null);
+      if (prior) candidates.push([core ? 1 : 4, prior]);
+    }
+    // A sparse history can still provide a dated observation, never a derived comparison.
+    const earlier = group.find(m => endTime(m) < end && m.availability === 'available' && m.value !== null);
+    if (earlier) candidates.push([5, earlier]);
+  }
+  candidates.sort(([a, x], [b, y]) => a - b || endTime(y) - endTime(x) || x.name.localeCompare(y.name));
+  const selected = new Set();
+  let remaining = budget - 2;
+  for (const [, m] of candidates) {
+    if (selected.has(m)) continue;
+    const cost = bytes(m) + 1;
+    if (cost > remaining) continue;
+    selected.add(m);
+    remaining -= cost;
+  }
+  if (metrics.length && !selected.size) throw new Error('Report exceeds safe response limit; request fewer sections');
+  return [...selected];
+}
+
+function boundOrganic(report) {
+  const sources = report.sections.organic_social?.sources.filter(s => s.status === 'available');
+  if (!sources?.length) return;
+  // Reserve all other sections first. Divide the available space fairly, without
+  // dropping an account or letting the first provider consume the entire budget.
+  const histories = sources.map(s => s.data.metrics);
+  for (const source of sources) source.data.metrics = [];
+  const share = Math.floor((reportLimit - bytes(report)) / sources.length);
+  sources.forEach((source, i) => {
+    const metrics = histories[i];
+    // Reserve space for the selection counts, which live outside citable data.
+    const budget = Math.min(accountLimit - bytes(source), share) - 128;
+    source.data.metrics = selectMetrics(metrics, budget);
+    if (source.data.metrics.length < metrics.length) {
+      source.selection = { eligible_measurements: metrics.length, returned_measurements: source.data.metrics.length };
+    }
+  });
+}
+
 export function createReportingAdapter({ queryContract, traffic, environment = 'production', now = () => new Date() }) {
   return async input => {
     const reads = new Map();
@@ -38,7 +114,7 @@ export function createReportingAdapter({ queryContract, traffic, environment = '
           const accounts = raw.accounts.filter(a => a.enabled === true && !['restricted', 'expired', 'disconnected'].includes(a.status));
           if (accounts.length > 20) throw new Error('account_limit');
           sources = await Promise.all(accounts.map(async a => {
-            try { return { status: 'available', contract: 'marketing_organic_report_v1/account', data: projectOrganic(await queryContract('organic_account', { account: a.id })) }; }
+            try { return { status: 'available', contract: 'marketing_organic_report_v1/account', data: projectOrganic(await queryContract('organic_account', { account: a.id }), a) }; }
             catch { return { status: 'unavailable', contract: 'marketing_organic_report_v1/account', reason: 'source_unavailable_or_restricted', data: null }; }
           }));
           if (!sources.length) sources = [{ status: 'unavailable', contract: 'marketing_organic_report_v1', reason: 'no_permitted_connected_accounts', data: null }];
@@ -51,7 +127,8 @@ export function createReportingAdapter({ queryContract, traffic, environment = '
     const result = { schema_version: 2, report_id: randomUUID(), environment,
       generated_at: generated, requested_filters: input, sections: Object.fromEntries(await Promise.all(tasks)),
       limitations: 'Aggregate projection of existing contracts. Retrieval time is not source freshness. Missing sections are unavailable, never fabricated zero. No customer-level information or execution capability.' };
-    if (Buffer.byteLength(JSON.stringify(result)) > 512 * 1024) throw new Error('Report exceeds safe response limit; request fewer sections');
+    boundOrganic(result);
+    if (bytes(result) > reportLimit) throw new Error('Report exceeds safe response limit; request fewer sections');
     return result;
   };
 }
