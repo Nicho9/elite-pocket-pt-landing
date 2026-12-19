@@ -409,13 +409,12 @@ function MarketingPage() {
     return <ManagementState error={access.error} onRetry={access.retry} />;
   }
 
-  const compactHeader = activeSection === "recommendations" || activeSection === "advertising";
+  const compactHeader = activeSection === "recommendations" || activeSection === "advertising" || activeSection === "social";
   const fieldStyle = "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900";
 
   return (
-    <main className={activeSection === "social" ? "min-h-screen bg-slate-50 text-slate-900" : compactHeader ? "min-h-screen bg-slate-50 px-3 py-4 text-slate-900 sm:px-6 lg:px-10" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
+    <main className={compactHeader ? "min-h-screen bg-slate-50 px-3 py-4 text-slate-900 sm:px-6 lg:px-10" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
       <div className={activeSection === "social" ? "mx-auto max-w-[1600px]" : styles.container}>
-        {activeSection !== "social" && <>
         <div className={compactHeader ? "sr-only" : "mb-8 flex flex-wrap items-center justify-between gap-5"}>
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700">Customer acquisition</p>
@@ -451,7 +450,6 @@ function MarketingPage() {
             </button>
           ))}
         </nav>
-        </>}
 
         {activeSection === "traffic" && (
           <TrafficAnalytics getToken={getBusinessToken} />

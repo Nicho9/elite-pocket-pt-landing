@@ -8,7 +8,9 @@ function load(){
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const m={exports:{}},calls=[],stored=new Map(),window={location:{pathname:'/admin/marketing',search:'?unrelated=keep',hash:'#dashboard'},sessionStorage:{setItem:(k,v)=>stored.set(k,v)},dispatchEvent:()=>{},history:{}};
  for(const method of ['pushState','replaceState'])window.history[method]=(state,unused,url)=>{calls.push({method,state,url});window.location.search=new URL(url,'http://local').search;};
- vm.runInNewContext(code,{module:m,exports:m.exports,URLSearchParams,Event,window,require:name=>['react','next/navigation'].includes(name)?{}:assert.fail(name)});
+ window.sessionStorage.getItem=k=>stored.get(k)??null;
+ const hooks={useEffect:run=>run(),useSyncExternalStore:(_,read)=>read(),useSearchParams:()=>new URLSearchParams(window.location.search)};
+ vm.runInNewContext(code,{module:m,exports:m.exports,URLSearchParams,Event,window,require:name=>['react','next/navigation'].includes(name)?hooks:assert.fail(name)});
  return {...m.exports,window,calls,stored};
 }
 test('URL selections round-trip without touching unrelated parameters',()=>{
@@ -17,6 +19,18 @@ test('URL selections round-trip without touching unrelated parameters',()=>{
 });
 test('default Overview remains explicit rather than restoring a different saved section',()=>{
  const h=load(),q=h.writeMarketingNavigation('',{});assert.equal(q,'section=overview');assert.equal(h.readMarketingNavigation(q).section,'overview');
+});
+test('management Overview keeps saved social filters without restoring Social or adding a history entry',()=>{
+ const h=load();
+ h.stored.set('eppt.marketing.navigation.v1','section=social&socialTab=content&socialPeriod=90&socialSearch=running');
+ h.window.location.search='?section=overview';
+ h.useMarketingNavigation();
+ assert.equal(h.window.location.search,'?section=overview&socialTab=content&socialPeriod=90&socialSearch=running');
+ assert.deepEqual(h.calls.map(c=>c.method),['replaceState']);
+ h.window.location.search='?section=social&socialPeriod=7';
+ const {navigation}=h.useMarketingNavigation();
+ assert.equal(navigation.section,'social');assert.equal(navigation.socialPeriod,'7');assert.equal(navigation.socialSearch,'');
+ assert.equal(h.calls.length,1);
 });
 test('invalid dates, accounts, page numbers and enum values fail to safe UI defaults',()=>{
  const h=load(),s=h.readMarketingNavigation('section=invalid&socialTab=bad&socialPeriod=365&socialAccount=javascript:bad&socialFrom=2026-02-30&socialSort=bad&socialFormat=bad&socialPage=-1&socialPost=bad');

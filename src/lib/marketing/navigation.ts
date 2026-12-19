@@ -79,10 +79,14 @@ export function useMarketingNavigation() {
   const query = useSyncExternalStore(subscribeSelections, currentQuery, serverQuery);
   useEffect(() => {
     const current = new URLSearchParams(window.location.search);
-    if (!keys.some(key => current.has(key))) {
+    const overviewEntry = current.size === 1 && current.get("section") === "overview";
+    if (overviewEntry || !keys.some(key => current.has(key))) {
       let saved = "";
       try { saved = window.sessionStorage.getItem(storageKey) ?? ""; } catch { /* Optional preferences. */ }
-      updateMarketingNavigation(readMarketingNavigation(saved), true);
+      const restored = readMarketingNavigation(saved);
+      // The management link selects Overview without resetting the member's social filters.
+      if (overviewEntry) restored.section = "overview";
+      updateMarketingNavigation(restored, true);
     } else remember(current.toString());
   }, [query, routerQuery]);
   return { navigation: readMarketingNavigation(query), updateNavigation: updateMarketingNavigation };

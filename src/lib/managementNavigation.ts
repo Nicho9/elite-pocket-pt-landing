@@ -37,7 +37,7 @@ export const managementAreas = [
   {
     id: "marketing",
     title: "Marketing",
-    href: "/admin/marketing",
+    href: "/admin/marketing?section=overview",
     description: "Campaigns, customer acquisition and marketing performance.",
     action: "Manage marketing",
   },
@@ -48,7 +48,8 @@ export type ManagementArea = (typeof managementAreas)[number]["id"];
 export function activeManagementArea(pathname: string): ManagementArea | "portal" {
   if (pathname === "/admin/portal" || pathname.startsWith("/admin/portal/")) return "portal";
   for (const area of managementAreas.slice(1)) {
-    if (pathname === area.href || pathname.startsWith(`${area.href}/`)) return area.id;
+    const [path] = area.href.split("?");
+    if (pathname === path || pathname.startsWith(`${path}/`)) return area.id;
   }
   return "admin";
 }

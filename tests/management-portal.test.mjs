@@ -196,7 +196,7 @@ function portal(status = "authorized", continuation = "/admin/newsletter") {
 }
 test("portal cards retain exact order and functioning destinations", () => {
   const cards = nodes(portal(), (node) => node.props["data-area"]);
-  assert.deepEqual(cards.map((node) => node.props.href), ["/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing"]);
+  assert.deepEqual(cards.map((node) => node.props.href), ["/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing?section=overview"]);
   assert.deepEqual(cards.map((node) => nodes(node, (child) => child.type === "h2")[0].props.children), ["Admin", "VIP Clients", "Newsletter", "Webinars", "Consultations", "Marketing"]);
   const continueLink = nodes(portal(), (node) => node.props.children === "Continue to requested page")[0];
   assert.equal(continueLink.props.href, "/admin/newsletter"); assert.equal(continueLink.props.prefetch, false);
@@ -240,7 +240,7 @@ function shellFixture({ failure = false, accessStatus = "authorized", consultati
 test("shared navigation includes portal return, all areas and current nested section", () => {
   const f = shellFixture(), tree = f.d.render({ children: React.createElement("main", {}, "Existing page") });
   const nav = nodes(tree, (node) => node.type === "nav")[0];
-  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin/portal", "/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing"]);
+  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin/portal", "/admin", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing?section=overview"]);
   assert.equal(nodes(nav, (node) => node.props["aria-current"] === "page")[0].props.href, "/admin/newsletter");
   assert.equal(nodes(tree, (node) => node.props.children === "Return to portal")[0].props.href, "/admin/portal");
 });
