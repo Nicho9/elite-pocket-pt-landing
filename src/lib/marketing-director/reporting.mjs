@@ -1,3 +1,4 @@
+import { paidSection } from './paid.mjs';
 import { randomUUID } from 'node:crypto';
 import { definitions, projections, projectOrganic, projectTraffic } from './contracts.mjs';
 
@@ -81,7 +82,7 @@ function boundOrganic(report) {
   });
 }
 
-export function createReportingAdapter({ queryContract, traffic, environment = 'production', now = () => new Date() }) {
+export function createReportingAdapter({ queryContract, traffic, paid, environment = 'production', now = () => new Date() }) {
   return async input => {
     const reads = new Map();
     const source = (name, args = {}) => {
@@ -94,6 +95,9 @@ export function createReportingAdapter({ queryContract, traffic, environment = '
     };
     const generated = now().toISOString();
     const tasks = input.sections.map(async section => {
+      if (section === 'paid_advertising') {
+        return [section, { retrieved_at: generated, definition: definitions[section], ...await paidSection(input, paid) }];
+      }
       let sources;
       if (section === 'commercial') sources = await Promise.all(['business', 'commercial', 'payments'].map(n => source(n)));
       if (section === 'acquisition') {

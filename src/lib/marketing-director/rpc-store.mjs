@@ -4,6 +4,7 @@ const names = Object.freeze({
   consentBegin: 'marketing_director_consent_begin_internal_v1', consentFinish: 'marketing_director_consent_finish_internal_v1',
   exchange: 'marketing_director_code_exchange_internal_v1', refresh: 'marketing_director_refresh_internal_v1',
   revoke: 'marketing_director_revoke_internal_v1', authenticate: 'marketing_director_authenticate_internal_v1',
+  paid: 'marketing_paid_report_v1',
   source: 'marketing_director_report_source_internal_v1', commitReport: 'marketing_director_report_commit_internal_v1',
   submit: 'marketing_director_submit_internal_v1', audit: 'marketing_director_audit_internal_v1',
 });

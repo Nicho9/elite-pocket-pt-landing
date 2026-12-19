@@ -35,6 +35,7 @@ export function createGateway(config, store, { traffic = async () => { throw new
       if (!parsed.success) return await reject('invalid_request', 400);
       if (scope === READ) {
         const report = await createReportingAdapter({ environment: config.environment ?? 'production', traffic,
+          paid: args => store.paid(args),
           queryContract: async (section, { from = null, to = null, account = null } = {}) => {
             const r = await store.source({ ...authArgs, p_section: section, p_from: from, p_to: to, p_account: account });
             if (r.error) throw new Error('source_unavailable');

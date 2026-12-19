@@ -7,14 +7,17 @@ import { createRpcStore } from '../../src/lib/marketing-director/rpc-store.mjs';
 
 export async function setup() {
   // Fixed local endpoint + verified data directory, never an environment-provided URL.
+  const socket = process.env.EPPT_MCP_TEST_SOCKET;
+  if (socket) assert.match(socket, /^\/private\/tmp\/eppt-meta-[\w-]+$/);
   let password;
-  try { password = execFileSync('/usr/bin/security', ['find-generic-password','-s','elite-pocket-pt-organic-staging-db','-a','nicho','-w'], { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] }).trim(); }
+  if (!socket) try { password = execFileSync('/usr/bin/security', ['find-generic-password','-s','elite-pocket-pt-organic-staging-db','-a','nicho','-w'], { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] }).trim(); }
   catch { throw new Error('Local staging Keychain credential unavailable'); }
-  const options = { host: '127.0.0.1', port: 55432, user: 'nicho', password, connectionTimeoutMillis: 3000 };
+  const options = socket ? { host: socket, port: 55828, user: 'postgres', connectionTimeoutMillis: 3000 } : { host: '127.0.0.1', port: 55432, user: 'nicho', password, connectionTimeoutMillis: 3000 };
   const control = new pg.Client({ ...options, database: 'eppt_marketing_mcp_staging' }); await control.connect();
-  assert.equal((await control.query('SHOW data_directory')).rows[0].data_directory, `${process.env.HOME}/eppt-organic-staging/db`);
+  assert.equal((await control.query('SHOW data_directory')).rows[0].data_directory, socket ? socket + '/db' : `${process.env.HOME}/eppt-organic-staging/db`);
+  if (socket) assert.equal((await control.query('SHOW listen_addresses')).rows[0].listen_addresses, '');
   const database = `eppt_mcp_gateway_test_${process.pid}`;
-  await control.query(`CREATE DATABASE ${database}`); await control.end();
+  await control.query(`CREATE DATABASE ${database}${socket ? " TEMPLATE paid_fixture" : ""}`); await control.end();
   const pool = new pg.Pool({ ...options, database, max: 8 });
   const admin = await pool.connect();
   await admin.query(`CREATE SCHEMA fixture; CREATE TABLE fixture.contracts(name text PRIMARY KEY, body jsonb NOT NULL);
@@ -35,7 +38,7 @@ export async function setup() {
   assert.deepEqual(await sharedAcl(),before);
   await admin.query('INSERT INTO mcp.organic_permissions(account_id,permitted) VALUES($1,true)',[accountId]);
   const store = createRpcStore(async (name, args) => {
-    assert.match(name,/^marketing_director_[a-z_]+_internal_v1$/);
+    assert.match(name,/^(marketing_director_[a-z_]+_internal_v1|marketing_paid_report_v1)$/);
     const entries = Object.entries(args); entries.forEach(([key])=>assert.match(key,/^p_[a-z_]+$/));
     const client = await pool.connect();
     try {

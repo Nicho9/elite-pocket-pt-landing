@@ -1,3 +1,4 @@
+import { paidFixture } from './paid-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -52,7 +53,7 @@ async function queryContract(name, { account } = {}) {
   if (name === 'organic_account') return reports.find(report => report.account.id === account);
   return fixtures[name];
 }
-const adapter = createReportingAdapter({ queryContract, traffic: trafficFixture, now: () => new Date(at) });
+const adapter = createReportingAdapter({ queryContract, paid: paidFixture, traffic: trafficFixture, now: () => new Date(at) });
 
 // Exercise both production request handlers in memory, with no external calls or database.
 function harness() {
@@ -60,6 +61,7 @@ function harness() {
   const state = { snapshots: new Map(), evidence: [] };
   const gateway = createGateway({ origin, resource, clientId: 'fixture', gatewayKeyHash: hash(gatewayKey) }, {
     authenticate: async () => ({ scopes: ['marketing:read', 'marketing:submit'] }),
+    paid: paidFixture,
     source: async ({ p_section, p_account }) => ({ data: await queryContract(p_section, { account: p_account }) }),
     commitReport: async ({ p_report }) => { state.snapshots.set(p_report.report_id, p_report); return { ok: true }; },
     submit: async ({ p_payload }) => {
@@ -98,7 +100,7 @@ test('incident volume fits organic-only and full reports with seven complete acc
     const report = result.structuredContent;
     assert.deepEqual(JSON.parse(result.content[0].text), report);
     assert.deepEqual(report, state.snapshots.get(report.report_id));
-    assert.equal(Object.keys(report.sections).length, input.sections ? 1 : 7);
+    assert.equal(Object.keys(report.sections).length, input.sections ? 1 : 8);
     assert.ok(Object.values(report.sections).every(s => s.status === 'available'));
     assert.ok(bytes(report) <= 512 * 1024);
     assert.ok(storageBound(report) <= 1048576);
@@ -165,11 +167,23 @@ test('maximum 12 organic citations retain source context within both evidence li
   t.diagnostic(JSON.stringify({ largestSource: bytes(largest), evidence: bytes(state.evidence), storageUpperBound: storageBound(state.evidence) }));
 });
 
+test('an existing seven-section request makes no paid call and preserves the previous business and organic projection', async () => {
+  const legacy = readInput.parse({ sections: ['commercial', 'acquisition', 'newsletter', 'webinars', 'consultations', 'traffic', 'organic_social'] });
+  let calls = 0;
+  const oldClient = createReportingAdapter({ queryContract, traffic: trafficFixture, now: () => new Date(at),
+    paid: () => { calls++; return paidFixture(); } });
+  const original = await oldClient(legacy);
+  assert.equal(calls, 0);
+  const full = await oldClient(readInput.parse({}));
+  assert.equal(calls, 1);
+  for (const key of legacy.sections) assert.deepEqual(full.sections[key], original.sections[key]);
+});
+
 test('adding organic reporting does not change any non-organic source or definition', async () => {
   const input = readInput.parse({ acquisition_from: '2026-12-01', acquisition_to: '2026-12-07', traffic_period_days: 7 });
   const only = await adapter({ ...input, sections: input.sections.filter(s => s !== 'organic_social') });
   const full = await adapter(input);
-  assert.equal(Object.keys(only.sections).length, 6);
+  assert.equal(Object.keys(only.sections).length, 7);
   for (const [name, section] of Object.entries(only.sections)) assert.deepEqual(full.sections[name], section);
 });
 

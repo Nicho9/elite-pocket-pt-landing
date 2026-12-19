@@ -72,7 +72,7 @@ test('gateway rejects arbitrary execution targets, forged identity/status/snapsh
 });
 test('trusted backend filters raw source payloads, checks organic permissions, and commits only aggregate snapshots',async()=>{
   const g=await grant();const {body:r,status}=await call(g,'get_marketing_report',{});assert.equal(status,200);
-  assert.equal(JSON.stringify(r).includes('DO_NOT_RETURN'),false);assert.equal(Object.keys(r.sections).length,7);
+  assert.equal(JSON.stringify(r).includes('DO_NOT_RETURN'),false);assert.equal(Object.keys(r.sections).length,8);
   assert.equal(r.sections.commercial.sources[0].data.accounts.paying,32);
   const stored=(await db.admin.query('SELECT body FROM mcp.report_snapshots WHERE id=$1',[r.report_id])).rows[0].body;assert.deepEqual(stored,r);
   await assert.rejects(db.store.source({p_hash:hash(g.access),p_client:config.clientId,p_resource:config.resource,p_request_id:randomUUID(),p_section:'organic_account',p_from:null,p_to:null,p_account:blockedId}));
@@ -138,6 +138,10 @@ test('MCP protocol exposes only two tools, relays aggregate/draft calls and retu
   const request=(method,params)=>new Request(config.resource,{method:'POST',headers:{authorization:`Bearer ${g.access}`,'content-type':'application/json',accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
   const metadata=await (await transport(new Request('https://mcp.elitepocketpt.com/.well-known/oauth-protected-resource/mcp'))).json();assert.equal(metadata.authorization_servers[0],config.origin);assert.equal(metadata.resource,config.resource);
   const listing=await (await transport(request('tools/list'))).json();assert.deepEqual(listing.result.tools.map(t=>t.name),['get_marketing_report','submit_marketing_recommendation']);
+  const [read, submit] = listing.result.tools.map(t => t.inputSchema.properties);
+  assert.ok(read.sections.items.enum.includes('paid_advertising'));
+  assert.ok(read.paid_compare_from && read.paid_campaign && read.paid_adset);
+  assert.ok(submit.supporting_evidence.items.properties.section.enum.includes('paid_advertising'));
   assert.deepEqual(listing.result.tools.map(t=>t.securitySchemes[0].scopes),[['marketing:read'],['marketing:submit']]);
   const report=(await (await transport(request('tools/call',{name:'get_marketing_report',arguments:{}}))).json()).result.structuredContent;
   assert.equal(JSON.stringify(report).includes('DO_NOT_RETURN'),false);
@@ -167,6 +171,9 @@ test('production RPC client pins existing project, fixed function names, HTTPS h
   const store=createHostedStore({SB_URL:'https://bbxhhjyvzwkddazcioqr.supabase.co',SB_SERVICE_ROLE_KEY:'synthetic-test-only'},async(url,init)=>{call={url,init};return Response.json({ok:true});});
   await store.audit({p_request_id:randomUUID(),p_event:'gateway',p_outcome:'denied'});
   assert.equal(call.url,'https://bbxhhjyvzwkddazcioqr.supabase.co/rest/v1/rpc/marketing_director_audit_internal_v1');assert.equal(call.init.redirect,'error');assert.equal(call.init.cache,'no-store');assert.equal(store.query,undefined);
+  await store.paid({p_period:'30'});
+  assert.equal(call.url,'https://bbxhhjyvzwkddazcioqr.supabase.co/rest/v1/rpc/marketing_paid_report_v1');
+  assert.equal(call.init.redirect,'error');
   assert.throws(()=>createHostedStore({SB_URL:'https://wrong.supabase.co',SB_SERVICE_ROLE_KEY:'synthetic'}));
 });
 test('refresh audit failure rolls back consumption and minted tokens, permitting a safe retry',async()=>{
@@ -189,3 +196,60 @@ test('transport never exposes upstream exception text or follows upstream redire
   const response=await handler(new Request(config.resource,{method:'POST',headers:{authorization:`Bearer ${g.access}`,'content-type':'application/json',accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'get_marketing_report',arguments:{}}})}));
   const text=await response.text();assert.equal(text.includes('PRIVATE_UPSTREAM_SENTINEL'),false);assert.equal(JSON.parse(text).result.isError,true);
 });
+
+test('paid RPC through both MCP tools stores only scoped evidence in a single review-only draft',
+  { skip: !process.env.EPPT_MCP_TEST_SOCKET && 'Requires paid-postgres.py with the paid RPC migration' }, async t => {
+    const g = await grant();
+    const invoke = async (name, args) => {
+      const response = await transport(new Request(config.resource, { method: 'POST',
+        headers: { authorization: 'Bearer ' + g.access, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+      }));
+      const { result } = await response.json();
+      assert.ok(result.structuredContent, result.content[0].text.slice(0, 150));
+      return result.structuredContent;
+    };
+    const selection = { sections: ['paid_advertising'] };
+    const read = async args => (await invoke('get_marketing_report', args)).sections.paid_advertising;
+    const overview = await invoke('get_marketing_report', selection);
+    const all = overview.sections.paid_advertising;
+    assert.equal(all.status, 'available');
+    assert.equal(all.entities, 9);
+    assert.equal(all.next_page, 2);
+    const check = (await db.admin.query("SELECT sum(spend) AS total FROM meta_paid.daily WHERE grain='campaign' AND report_day BETWEEN $1 AND $2",
+      [all.sources[0].data.from, all.sources[0].data.to])).rows[0];
+    assert.equal(Number(all.sources[0].data.metrics[0].value), Number(check.total));
+    const campaign = all.sources.find(s => s.data.scope === 'entity' && s.data.coverage.observations > 0).data;
+    const sets = await read({ ...selection, paid_campaign: campaign.campaign_ref });
+    assert.equal(sets.sources[1].data.grain, 'adset');
+    const report = await invoke('get_marketing_report', { ...selection, paid_campaign: campaign.campaign_ref,
+      paid_adset: sets.sources[1].data.adset_ref });
+    const ad = report.sections.paid_advertising.sources[1].data;
+    assert.equal(ad.grain, 'ad');
+    assert.equal(ad.name, 'Training film');
+    const ref = index => ({ report_id: report.report_id, section: 'paid_advertising', metric_path: '/sources/1/data/metrics/' + index + '/value' });
+    const input = { idempotency_key: randomUUID(), ...recommendation(report.report_id), title: 'Review the training film',
+      supporting_evidence: [...ad.metrics.flatMap((m, i) => m.availability === 'available' ? [ref(i)] : []).slice(0, 11),
+        { report_id: overview.report_id, section: 'paid_advertising', metric_path: '/sources/0/data/metrics/0/value' }] };
+    assert.equal(input.supporting_evidence.length, 12);
+    const submit = 'submit_marketing_recommendation';
+    assert.equal((await call(await grant(), submit, input)).body.error, 'invalid_evidence');
+    assert.equal((await call(g, submit, { ...input, supporting_evidence: [ref(8)] })).body.error, 'invalid_evidence');
+    assert.equal((await call(g, submit, { ...input, supporting_evidence: [{ ...ref(0), metric_path: '/sources/1/data/name' }] })).status, 400);
+    const first = await invoke(submit, input), retry = await invoke(submit, input);
+    assert.equal(first.review_status, 'New');
+    assert.equal(first.executes_actions, false);
+    assert.equal(first.recommendation_id, retry.recommendation_id);
+    const saved = (await db.admin.query('SELECT evidence_snapshot AS evidence, octet_length(evidence_snapshot::text) AS bytes FROM mcp.drafts WHERE subject=$1', [g.subject])).rows;
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].evidence[0].value, ad.metrics[0].value);
+    assert.equal(saved[0].evidence[0].source.data.currency, 'AED');
+    assert.ok(saved[0].bytes < 600000);
+    t.diagnostic('12 paid evidence references in PostgreSQL: ' + saved[0].bytes + ' bytes');
+    const revoked = createGateway(config, { ...db.store, paid: async args => {
+      const paid = await db.store.paid(args);
+      await db.admin.query('UPDATE mcp.grants SET revoked_at=now() WHERE id=$1', [g.id]);
+      return paid;
+    } });
+    assert.equal((await call(g, 'get_marketing_report', selection, revoked)).status, 401);
+  });

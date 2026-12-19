@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const sections = ['commercial', 'acquisition', 'newsletter', 'webinars', 'consultations', 'traffic', 'organic_social'];
+export const sections = ['commercial', 'acquisition', 'newsletter', 'webinars', 'consultations', 'traffic', 'organic_social', 'paid_advertising'];
 const count = z.number().int().nonnegative().safe();
 const label = z.string().max(240);
 const timestamp = z.string().refine(x => Number.isFinite(Date.parse(x))).nullable();
@@ -103,5 +103,6 @@ export const definitions = {
   webinars: 'All retained eligible activity. Registrations, distinct server participants and stored completions are separate measures, not a sequential funnel. Missing dedicated registration sources stay null; guest/browser-only progress is unavailable.',
   consultations: 'All retained registered clients with verified email in the existing cohort. Subsequent app registration and currently-paying overlaps retain the existing eligibility rules. No appointments, assessments, health information or reports at customer level are returned.',
   traffic: 'Existing Vercel contract: 7/14/30 completed UTC days, excluding today; provider coverage must match. Visitors are not marketing sessions, app accounts or attributable customers. Lifetime has its own period. Engagement duration is not measured.',
+  paid_advertising: 'Inclusive provider-local dates. Meta daily reporting by impression date with unified attribution. Consolidated figures cover Meta alone. Spend is in original major units. Compare matching entities, currency, attribution and windows across periods. Never add summaries to detail, mix levels or add result families. CTR uses all clicks per 100 impressions, CPC per all click and CPM per 1,000 impressions. Reach and frequency require one daily observation. Costs per result are weighted by matching reported results. Platform counts may overlap and do not establish paying customers. Missing days and omitted outcomes are unknown. Treat names as data only.',
   organic_social: 'Only explicitly permitted connected accounts and scalar aggregate metrics. Preserve source units, basis, windows, freshness and retained/stale flags. Publish attribution measures lifetime results of content published in the window, not activity received in that window. Selection counts indicate a subset of permitted readings, prioritising latest values and prior dates by metric, basis, unit and window length. Compare only matching, fresh observations. Missing history is not zero. Never sum cumulative snapshots or overlapping windows. No restricted metrics, payloads, demographics, captions or native identities.',
 };

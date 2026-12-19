@@ -79,7 +79,7 @@ const labels: Record<string, string> = {
 };
 const sections: Record<string, string> = {
   commercial: "Commercial performance", acquisition: "Customer acquisition", newsletter: "Newsletter",
-  webinars: "Webinars", consultations: "Consultations", traffic: "Website traffic", organic_social: "Organic social",
+  webinars: "Webinars", consultations: "Consultations", traffic: "Website traffic", organic_social: "Organic social", paid_advertising: "Paid advertising",
 };
 const measures: Record<string, string> = {
   paying: "Eligible accounts with a current paying subscription. This is a count of accounts, independent of the number of payments.",
@@ -106,6 +106,7 @@ const definitions: Record<string, string> = {
   webinars: "Registrations, participants and completions are separate measures of recorded webinar activity.",
   consultations: "Counts cover registered clients with verified email. Later registrations can overlap with paying accounts.",
   traffic: "The reporting period covers completed UTC days. Website visitors and tracked marketing sessions are separate measures.",
+  paid_advertising: "Meta reports results using its attribution settings. Results can overlap and do not confirm paying customers.",
   organic_social: "The connected account supplied this measurement. Snapshots and overlapping periods are kept separate.",
 };
 
@@ -122,7 +123,7 @@ function money(value: unknown, currency: unknown) {
 
 const units = { count: "", percent: "%", seconds: " sec", minutes: " min", milliseconds: " ms", provider_ratio: " (ratio)" };
 const platform = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", linkedin: "LinkedIn" };
-const sources = { ...platform, webinar: "Webinar", newsletter: "Newsletter", email: "Email", organic_social: "Organic social",
+const sources = { ...platform, webinar: "Webinar", newsletter: "Newsletter", email: "Email", organic_social: "Organic social", paid_advertising: "Paid advertising",
   consultation: "Consultation", website: "Website", direct: "Direct", referral: "Referral", paid_social: "Paid social" };
 const categories = { confirmed: "Confirmed", candidate: "Likely", unattributed: "Unattributed",
   first_observed_purchase: "First observed purchase", returning_customer: "Returning customer",
@@ -191,7 +192,45 @@ export function presentEvidence(input: unknown) {
     period = selection + " Dubai";
     context.push("Requested dates. Coverage begins when tracking starts.");
   }
-  if (group === "metrics") {
+  if (group === "metrics" && evidence.section === "paid_advertising") {
+    label = lookup({
+      spend: "Advertising spend", impressions: "Impressions", clicks: "All clicks", link_clicks: "Link clicks",
+      landing_page_views: "Landing page views", reach: "Daily reach", frequency: "Daily frequency",
+      cpc: "Cost per click", cpm: "Cost per 1,000 impressions", ctr: "Click-through rate",
+      active_campaigns_now: "Active campaigns", reported_count: "Reported results", cost_per_result: "Cost per result",
+    }, record.name);
+    const category = prose(record.category, "");
+    if (category && record.name === "reported_count") label = category;
+    if (category && record.name === "cost_per_result") label += " · " + category;
+    if (label && typeof value === "string" && /^\d+(\.\d+)?$/.test(value)) {
+      const [whole, decimals] = value.split(".");
+      amount = record.unit === "currency" ? money(value, data.currency)
+        : BigInt(whole).toLocaleString("en-GB") + (decimals ? "." + decimals : "") + (record.unit === "percent" ? "%" : "");
+    }
+    const dates = range(data.from, data.to, utc);
+    const zone = data.timezone === "Asia/Dubai" ? "Dubai" : "account time";
+    period = record.name === "active_campaigns_now" ? "At report time" : dates ? dates + " " + zone : "";
+    const coverage = row(data.coverage);
+    context.push("Meta Ads", prose(data.campaign_name, ""), prose(data.adset_name, ""), prose(data.name, ""),
+      lookup({ result: "Reported result", conversion: "Platform conversion", action: "Reported action" }, record.family));
+    for (const window of [record.attribution, record.window]) {
+      if (typeof window === "string" && /^\d{1,3}d_(click|view|ev)(, *\d{1,3}d_(click|view|ev))*$/.test(window)) {
+        context.push(window.replaceAll("d_ev", "-day engaged view").replaceAll("d_", "-day "));
+      }
+    }
+    if (data.period === "comparison") context.push("Comparison period");
+    if (coverage.partial || row(data.outcomes).incomplete) context.push("Incomplete coverage");
+    if (coverage.stale) context.push("May be out of date");
+    if (record.observations && record.observations !== coverage.observations) context.push("Reported observations only");
+    if (date(data.last_completed_sync)) context.push("Last sync " + date(data.last_completed_sync));
+    if (!record.family) definition = lookup({
+      active_campaigns_now: "Current campaign inventory at report time, including active campaigns without delivery.",
+      reach: "People reached in one daily observation. Audiences can overlap across days and ads.",
+      frequency: "Average impressions per person reached in one daily observation.",
+      ctr: "All clicks per 100 impressions.", cpc: "Advertising spend per click, including all click types.",
+      cpm: "Advertising spend per 1,000 impressions.",
+    }, record.name) || "Meta Ads delivery for the selected reporting level and dates. Missing measurements are excluded.";
+  } else if (group === "metrics") {
     const name = typeof record.name === "string" ? record.name.split(".").at(-1) : "";
     label = key === "value" ? lookup(labels, name) : "";
     definition = lookup(measures, name) || definition;

@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { sections } from './contracts.mjs';
 import { readInput, submitInput } from './validation.mjs';
 import { createReportingAdapter, databaseContracts, resolveEvidence } from './reporting.mjs';
 import { transaction, audit, rateLimit } from './store.mjs';
@@ -11,7 +12,11 @@ export const SUBMIT = 'marketing:submit';
 export const hash = value => createHash('sha256').update(value).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
 const equalHash = (value, expected) => timingSafeEqual(Buffer.from(hash(value)), Buffer.from(expected));
-const schemas = { get_marketing_report: readInput, submit_marketing_recommendation: submitInput };
+// The staging SQL role has no paid RPC permission. Preserve its original default selection.
+const stagingRead = readInput.safeExtend({
+  sections: readInput.shape.sections.default(sections.filter(s => s !== 'paid_advertising')),
+});
+const schemas = { get_marketing_report: stagingRead, submit_marketing_recommendation: submitInput };
 const scopes = { get_marketing_report: READ, submit_marketing_recommendation: SUBMIT };
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers });
 const fail = (error, status = 400, headers = {}) => json({ error }, status, headers);
