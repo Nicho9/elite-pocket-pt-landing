@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import NewsletterReport from "./NewsletterReport";
 import ActivityReport from "./ActivityReport";
+import PaidAdvertising from "./PaidAdvertising";
 import OrganicSocial from "./OrganicSocial";
 
 type BusinessReport = {
@@ -111,11 +112,7 @@ export default function BusinessOverview({
 
   if (section === "social") return <OrganicSocial getToken={getToken} revision={revision} onBack={() => onNavigate("overview")} />;
 
-  if (section === "advertising") return <section className="mb-6 rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm">
-    <h2 className="text-2xl font-semibold">Marketing expenditure</h2>
-    <p className="mt-3 text-sm text-slate-500">This dashboard has no connected measurement source for these figures. Unavailable does not mean zero.</p>
-    <div className="mt-4 grid gap-3 text-sm">{["Advertising spend", "Customer acquisition cost", "Return on advertising spend", "Attributed revenue"].map(label => <p key={label}>{label}: Unavailable</p>)}</div>
-  </section>;
+  if (section === "advertising") return <PaidAdvertising getToken={getToken} />;
 
   if (!report) {
     return (
@@ -164,7 +161,7 @@ export default function BusinessOverview({
     { key: "traffic", title: "Website traffic", value: "Explore traffic", detail: "Visitors, sources and page views" },
     { key: "webinars", title: "Webinars", value: format(webinar?.contacts), detail: "Historical free webinar registrations" },
     { key: "social", title: "Organic social", value: "Explore accounts", detail: "Account performance, content and synchronisation" },
-    { key: "advertising", title: "Paid advertising", value: "Not connected", detail: "Spend, acquisition cost and return" },
+    { key: "advertising", title: "Paid advertising", value: "Explore advertising", detail: "Spend, campaign performance and platform results" },
   ] as const;
 
   if (section === "overview") {
