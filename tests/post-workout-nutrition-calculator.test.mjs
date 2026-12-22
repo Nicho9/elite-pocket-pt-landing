@@ -63,6 +63,8 @@ const comparison = loadSource("src/app/_components/OfferComparison.tsx", {
   react: React, "react/jsx-runtime": jsx, "next/link": "a", "./OfferComparison.module.css": {},
   "@/lib/commercialOffers": terms, "@/lib/resolveCommercialAction": actions,
   // SSR has no live admission decision. The browser test exercises D03's actual indicator.
+  "./CoachingVideo": { CoachingVideo: () => null },
+  "../6-week-transformation/useChallengeWindow": { useChallengeWindow: () => ({registration:false}) },
   "./VipCapacity": { useVipAvailability: () => null },
   "@/lib/vipCoaching/intake": { routes: {}, validSnapshot: () => false },
 });

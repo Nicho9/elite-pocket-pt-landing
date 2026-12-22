@@ -7,6 +7,7 @@ import { resolveCommercialAction, type Availability, type CommercialRoutes } fro
 import VipCapacity, {useVipAvailability} from "./VipCapacity";
 import {routes as approvedRoutes, validSnapshot} from "@/lib/vipCoaching/intake";
 import { useChallengeWindow } from "../6-week-transformation/useChallengeWindow";
+import { CoachingVideo } from "./CoachingVideo";
 import styles from "./OfferComparison.module.css";
 
 type Props = {
@@ -97,6 +98,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                   }}>{action.label}</a>}
                 <details className={styles.details}>
                   <summary>{offer.detailsTitle}</summary>
+                  <CoachingVideo id={id} />
                   <p>{offer.details}</p>
                   {id === "vip" && !vip.enabled &&
                     <Link href={approvedRoutes.apply} className="underline">Check VIP application availability</Link>}

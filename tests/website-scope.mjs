@@ -23,7 +23,7 @@ const allowed=[
   /^tests\/(commercial-offers\.test|post-workout-nutrition-calculator\.test|public-navigation\.test|subscription-checkout\.test|webinar-catalogue\.test|website-only\.test|website-scope)\.mjs$/,
   /^src\/app\/(page|(?:terms|privacy|elite-band)\/page)\.tsx$/,
   /^src\/app\/(6-week-transformation|elite-8-week-transformation|vip-coaching|vip-webinars)\/.*\.(tsx|ts|css)$/,
-  /^src\/app\/_components\/(PublicHeader|OfferComparison|VipCapacity)(\.module\.css|\.tsx)$/,
+  /^src\/app\/_components\/(PublicHeader|OfferComparison|VipCapacity|CoachingVideo)(\.module\.css|\.tsx)$/,
   /^src\/app\/admin\/vip-clients\/(VipClientDirectory|applications\/page)\.tsx$/,
   /^src\/app\/api\/(admin\/vip-clients\/applications|vip-coaching\/(applications|waitlist|availability|\[action\])|stripe\/create-(transformation-)?checkout-session|transformation\/(?:checkout|registration))\/route\.ts$/,
   /^src\/lib\/(commercialOffers|publicNavigation|resolveCommercialAction|vipCoaching\/intake(Server)?)\.ts$/
@@ -59,6 +59,7 @@ for (const page of pages) {
   }
   collect(dom);
   const content=text.join(" ").replace(/\s+/g," ");
+  assert.doesNotMatch(content,/Video placeholder/i,page);
   assert.ok(!links.some(href=>/buy\.stripe\.com|\/(?:6-week|elite-8-week)-transformation\/signup|\/vip-coaching\/invite|\/api\/stripe/.test(href)),page);
   if (page==="index") {
     for (const term of ["App Membership","VIP Coaching","6-Week Transformation Challenge","$29","$199","Enrolment closed"]) assert.ok(content.includes(term),term);

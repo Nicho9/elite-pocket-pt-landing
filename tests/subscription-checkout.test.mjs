@@ -203,6 +203,7 @@ function homepageHarness() {
     "next/link": "a",
     "./_components/PublicHeader": () => null,
     "./_components/OfferComparison": "offer-comparison",
+    "./_components/CoachingVideo": { CoachVideos: () => null },
     "@/lib/commercialOffers": loadSource("src/lib/commercialOffers.ts", {}),
     "@/lib/eliteBandPricing": loadSource("src/lib/eliteBandPricing.ts", {}),
   }, {

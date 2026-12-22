@@ -9,16 +9,16 @@ import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-function load(path, imports = {}) {
+function load(path, imports = {}, env = {}) {
   const source = ts.transpileModule(read(path), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
     esModuleInterop: true,
   } }).outputText;
   const exports = {};
-  Function("exports", "require", source)(exports, id => {
+  Function("exports", "require", "process", "requestAnimationFrame", source)(exports, id => {
     assert.ok(Object.hasOwn(imports, id), "Unexpected import " + id);
     return imports[id];
-  });
+  }, { env }, fn => fn());
   return exports;
 }
 const config = load("src/lib/commercialOffers.ts");
@@ -27,10 +27,13 @@ const capacityModule = load("src/app/_components/VipCapacity.tsx", {
   react: React, "react/jsx-runtime": require("react/jsx-runtime"),
   "@/lib/commercialOffers": config, "@/lib/vipCoaching/intake": {}, "./VipCapacity.module.css": {},
 });
+const videoModule = (files = "", react = React) => load("src/app/_components/CoachingVideo.tsx", {
+  react, "react/jsx-runtime": require("react/jsx-runtime"), "./CoachingVideo.module.css": {},
+}, { EPPT_COACHING_FILES: files });
 const Comparison = load("src/app/_components/OfferComparison.tsx", {
   react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
   "@/lib/commercialOffers": config, "@/lib/resolveCommercialAction": actions,
-  "./OfferComparison.module.css": {}, "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
+  "./OfferComparison.module.css": {}, "./CoachingVideo": videoModule(), "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
   "./VipCapacity":{__esModule:true,default:capacityModule.default,useVipAvailability:()=>null}, "@/lib/vipCoaching/intake": {routes:{},validSnapshot:()=>false},
 }).default;
 const routes = { join: "/6-week-transformation", apply: "/fixture/application", wait: "/fixture/list" };
@@ -142,7 +145,7 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
       react: { useState: () => [now, () => {}], useEffect: () => {} },
       "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
       "@/lib/commercialOffers": config, "@/lib/resolveCommercialAction": actions,
-      "./OfferComparison.module.css": {}, "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
+      "./OfferComparison.module.css": {}, "./CoachingVideo": videoModule(), "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
       "./VipCapacity":{__esModule:true,default:capacityModule.default,useVipAvailability:()=>null}, "@/lib/vipCoaching/intake": {routes:{},validSnapshot:()=>false},
     }).default;
     const html = renderToStaticMarkup(React.createElement(View, {
@@ -162,3 +165,62 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
     assert.doesNotMatch(html, /<form|<input|stripe|checkout/i);
   });
 }
+
+const slots = {
+  founder: ["coach-mike-founder-story.mp4", "1:30"],
+  longevity: ["functional-longevity-explained.mp4", "1:30"],
+  membership: ["app-membership-explained.mp4", "1:00"],
+  challenge: ["six-week-transformation-explained.mp4", "1:00"],
+  vip: ["vip-coaching-explained.mp4", "1:00"],
+};
+test("unpublished coaching clips leave no public players, wrappers, placeholders or media requests", () => {
+  const hidden = videoModule("unrelated.mp4,coach-mike-founder-story.vtt");
+  assert.equal(renderToStaticMarkup(React.createElement(hidden.CoachVideos)), "");
+  for (const id of Object.keys(slots))
+    assert.equal(renderToStaticMarkup(React.createElement(hidden.CoachingVideo, { id })), "");
+  const single = videoModule(slots.longevity[0]);
+  const html = renderToStaticMarkup(React.createElement(single.CoachVideos));
+  assert.match(html, /data-coaching-video="longevity"/);
+  assert.doesNotMatch(html, /data-coaching-video="founder"|placeholder|autoPlay|src=/i);
+});
+
+test("owner preview labels all five placements without interactive or playable substitutes", () => {
+  const { CoachingVideo } = videoModule("review-only");
+  for (const [id, [, time]] of Object.entries(slots)) {
+    const html = renderToStaticMarkup(React.createElement(CoachingVideo, { id }));
+    assert.match(html, /Video placeholder/);
+    assert.ok(html.includes(time));
+    assert.doesNotMatch(html, /<video|<button|<source|src=|\.mp4/);
+  }
+});
+
+test("each approved clip loads only on play and pauses when its offer closes", () => {
+  for (const [id, [file]] of Object.entries(slots)) {
+    const calls = [];
+    let toggle;
+    const details = {
+      open: true, addEventListener(name, fn) { assert.equal(name, "toggle"); toggle = fn; },
+    };
+    const player = {
+      closest: () => details, play: async () => { calls.push("play"); }, pause: () => calls.push("pause"),
+    };
+    const hooks = { useRef: () => ({current: player}), useEffect: fn => fn(), useState: v => [v, () => {}] };
+    const el = videoModule(file, hooks).CoachingVideo({ id });
+    const [video, button] = el.type(el.props).props.children.props.children;
+    assert.equal(video.props.preload, "none");
+    assert.equal(video.props.playsInline, true);
+    assert.equal(video.props.controls, true);
+    assert.equal(video.props.autoPlay, undefined);
+    assert.equal(video.props.src, undefined);
+    assert.equal(button.props.type, "button");
+    toggle();
+    assert.equal(player.src, undefined);
+    assert.deepEqual(calls, []);
+    button.props.onClick();
+    assert.equal(player.src, "/videos/coaching/" + file);
+    assert.deepEqual(calls, ["play"]);
+    details.open = false;
+    toggle();
+    assert.deepEqual(calls, ["play","pause"]);
+  }
+});

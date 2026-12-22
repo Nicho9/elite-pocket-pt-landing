@@ -6,6 +6,7 @@ import Link from "next/link";
 import PublicHeader from "./_components/PublicHeader";
 import { eliteBandPricing } from "@/lib/eliteBandPricing";
 import OfferComparison from "./_components/OfferComparison";
+import { CoachVideos } from "./_components/CoachingVideo";
 import { appStores, billingOptions as fullAppBillingOptions, iosTrialNotice, type BillingInterval } from "@/lib/commercialOffers";
 
 type SystemPillarImageLayout = "standard" | "health" | "single";
@@ -406,6 +407,7 @@ export default function Home() {
               <a href="#integrated-system" className="mt-1 inline-flex min-h-11 items-center font-bold text-[#1157D8]">Explore the integrated system →</a>
             </div>
           </div>
+          <CoachVideos />
         </div>
       </section>
 
