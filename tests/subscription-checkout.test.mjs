@@ -62,7 +62,7 @@ function checkoutHarness({ env = {}, signupFails = false, stripeFails = false } 
       stripeKeys.push(key);
       this.checkout = {
         sessions: {
-          async create(params) {
+          async create(params,opts) {
             checkoutCalls.push(JSON.parse(JSON.stringify(params)));
             if (stripeFails) throw new Error("Isolated Stripe failure");
             return { url: "https://checkout.example.test/session" };
@@ -102,8 +102,6 @@ for (const [label, fields, price, metadata] of [
   ["omitted interval defaults to monthly", {}, fakeEnv.STRIPE_FULL_APP_PRICE_ID, { user_id: "test-user-id", plan: "full_app" }],
   ["explicit monthly", { billingInterval: "monthly" }, fakeEnv.STRIPE_FULL_APP_PRICE_ID, { user_id: "test-user-id", plan: "full_app" }],
   ["annual", { billingInterval: "annual" }, fakeEnv.STRIPE_FULL_APP_ANNUAL_PRICE_ID, { user_id: "test-user-id", plan: "full_app" }],
-  ["legacy VIP", { plan: "vip" }, fakeEnv.STRIPE_VIP_PRICE_ID, { user_id: "test-user-id", plan: "vip", tier: "vip" }],
-  ["explicit monthly VIP", { plan: "vip", billingInterval: "monthly" }, fakeEnv.STRIPE_VIP_PRICE_ID, { user_id: "test-user-id", plan: "vip", tier: "vip" }],
 ]) {
   test(`${label}: trusted price, unchanged metadata and redirect contract`, async () => {
     const h = checkoutHarness();
@@ -138,10 +136,14 @@ for (const interval of ["weekly", "year", "MONTHLY", "", null, 1, {}, []]) {
   });
 }
 
+for (const fields of [{plan:"vip"}, {plan:"vip",billingInterval:"monthly"}]) test("direct VIP checkout disabled " + JSON.stringify(fields), async()=>{
+  const h=checkoutHarness();assert.equal((await h.submit({...validBody,...fields})).status,403);
+  assert.equal(h.signupCalls.length+h.checkoutCalls.length,0);
+});
 test("VIP cannot accidentally use the Full App annual price", async () => {
   const h = checkoutHarness();
   const response = await h.submit({ ...validBody, plan: "vip", billingInterval: "annual" });
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 403);
   assert.equal(h.signupCalls.length, 0);
   assert.equal(h.checkoutCalls.length, 0);
 });
@@ -155,12 +157,12 @@ test("missing annual configuration fails before signup without falling back", as
   assert.equal(h.checkoutCalls.length, 0);
 });
 
-test("missing annual configuration does not disrupt monthly or VIP", async () => {
+test("missing annual configuration does not disrupt monthly", async () => {
   const h = checkoutHarness({ env: { STRIPE_FULL_APP_ANNUAL_PRICE_ID: undefined } });
   assert.equal((await h.submit(validBody)).status, 200);
-  assert.equal((await h.submit({ ...validBody, plan: "vip" })).status, 200);
+  assert.equal((await h.submit({ ...validBody, plan: "vip" })).status, 403);
   assert.deepEqual(h.checkoutCalls.map((call) => call.line_items[0].price), [
-    fakeEnv.STRIPE_FULL_APP_PRICE_ID, fakeEnv.STRIPE_VIP_PRICE_ID,
+    fakeEnv.STRIPE_FULL_APP_PRICE_ID,
   ]);
 });
 
@@ -200,6 +202,8 @@ function homepageHarness() {
     "next/image": ({ src, alt, width, height, className }) => React.createElement("img", { src, alt, width, height, className }),
     "next/link": "a",
     "./_components/PublicHeader": () => null,
+    "./_components/OfferComparison": "offer-comparison",
+    "@/lib/commercialOffers": loadSource("src/lib/commercialOffers.ts", {}),
     "@/lib/eliteBandPricing": loadSource("src/lib/eliteBandPricing.ts", {}),
   }, {
     window: { location },
@@ -242,10 +246,13 @@ for (const interval of ["monthly", "annual"]) {
   test(`homepage ${interval}: shared mobile/desktop markup and selected interval survives signup`, async () => {
     const h = homepageHarness();
     let tree = h.render();
+    assert.equal(findAll(tree, node => node.props.id === "membership-options").length, 0);
+    findAll(tree, node => node.type === "offer-comparison")[0].props.onMembership();
+    tree = h.render();
     const selector = findAll(tree, (node) => node.type === "input" && node.props.type === "radio" && node.props.value === interval)[0];
     selector.props.onChange();
     tree = h.render();
-    const pricing = findAll(tree, (node) => node.props.id === "pricing")[0];
+    const pricing = findAll(tree, (node) => node.props.id === "membership-options")[0];
     const html = renderToStaticMarkup(pricing);
     assert.match(html, /Monthly/);
     assert.match(html, /Annual/);
@@ -255,7 +262,7 @@ for (const interval of ["monthly", "annual"]) {
     const checked = findAll(pricing, (node) => node.type === "input" && node.props.checked);
     assert.deepEqual(checked.map((node) => node.props.value), [interval]);
 
-    button(tree, "Start your training").props.onClick();
+    button(tree, "Start web checkout").props.onClick();
     tree = h.render();
     const dialog = findAll(tree, (node) => node.props.role === "dialog")[0];
     assert.ok(textOf(dialog).includes(interval === "annual" ? "Annual subscription — $199 USD/year" : "Monthly subscription — $29 USD/month"));
@@ -272,26 +279,17 @@ for (const interval of ["monthly", "annual"]) {
   });
 }
 
-test("generic web checkout uses the selected Full App interval; VIP payload stays unchanged", async () => {
+test("annual checkout can be cancelled without offering a VIP purchase", () => {
   const h = homepageHarness();
   let tree = h.render();
-  findAll(tree, (node) => node.type === "input" && node.props.value === "annual")[0].props.onChange();
+  findAll(tree, node => node.type === "offer-comparison")[0].props.onMembership();
   tree = h.render();
-  const webCheckout = findAll(tree, (node) => node.type === "button" && textOf(node).includes("WEB CHECKOUT"))[0];
-  webCheckout.props.onClick();
+  findAll(tree, node => node.type === "input" && node.props.value === "annual")[0].props.onChange();
+  button(h.render(), "Start web checkout").props.onClick();
   tree = h.render();
-  assert.ok(textOf(findAll(tree, (node) => node.props.role === "dialog")[0]).includes("Annual subscription — $199 USD/year"));
+  assert.ok(textOf(findAll(tree, node => node.props.role === "dialog")[0]).includes("Annual subscription — $199 USD/year"));
   button(tree, "Cancel").props.onClick();
-  tree = h.render();
-  button(tree, "Apply for VIP coaching").props.onClick();
-  tree = h.render();
-  const dialog = findAll(tree, (node) => node.props.role === "dialog")[0];
-  assert.ok(!textOf(dialog).includes("Annual subscription"));
-  const fields = findAll(dialog, (node) => node.type === "input");
-  for (const [index, value] of ["Example Member", "member@example.test", "test-password-only", "test-password-only"].entries()) {
-    fields[index].props.onChange({ target: { value } });
-  }
-  tree = h.render();
-  await findAll(tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
-  assert.deepEqual(h.requests, [{ ...validBody, plan: "vip" }]);
+  assert.equal(findAll(h.render(), node => node.props.role === "dialog").length, 0);
+  assert.equal(findAll(h.render(), node => node.type === "button" && /VIP/i.test(textOf(node))).length, 0);
+  assert.equal(h.requests.length, 0);
 });

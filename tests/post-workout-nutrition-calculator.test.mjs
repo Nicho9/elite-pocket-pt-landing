@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
 import React from "react";
+import { parseFragment, serializeOuter } from "parse5";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
@@ -56,16 +57,79 @@ const salesMedia = loadSource(salesMediaPath, salesMediaImports);
 const accordionsPath = "src/app/vip-webinars/_components/PostWorkoutSalesAccordions.tsx";
 const accordionImports = {react: React, "react/jsx-runtime": jsx, "./PostWorkoutWebinarContent": presentation, "./postWorkoutSalesAssets": salesAssets};
 const accordions = loadSource(accordionsPath, accordionImports);
-const salesImports = { react: React, "react/jsx-runtime": jsx, "./PostWorkoutWebinarContent": presentation, "./postWorkoutSalesAssets": salesAssets,
+const terms = loadSource("src/lib/commercialOffers.ts");
+const actions = loadSource("src/lib/resolveCommercialAction.ts", { "./commercialOffers": terms });
+const comparison = loadSource("src/app/_components/OfferComparison.tsx", {
+  react: React, "react/jsx-runtime": jsx, "next/link": "a", "./OfferComparison.module.css": {},
+  "@/lib/commercialOffers": terms, "@/lib/resolveCommercialAction": actions,
+  // SSR has no live admission decision. The browser test exercises D03's actual indicator.
+  "./VipCapacity": { useVipAvailability: () => null },
+  "@/lib/vipCoaching/intake": { routes: {}, validSnapshot: () => false },
+});
+const salesImports = { "@/app/_components/OfferComparison": comparison, react: React, "react/jsx-runtime": jsx, "./PostWorkoutWebinarContent": presentation, "./postWorkoutSalesAssets": salesAssets,
   "./PostWorkoutSalesAccordions": accordions, "./PostWorkoutSalesMedia": salesMedia, "./PostWorkoutSales.module.css": {sales: "section-seven-sales"} };
 const sales = loadSource(salesPath, salesImports);
 const salesUrl = "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840";
 const playUrl = "https://play.google.com/store/apps/details?id=com.elitepocketpt.app";
-function expectedInvitation(body) {
-  return body.replace(/Visit:\s*https:\/\/www\.elitepocketpt\.com\/#pricing\s*Choose the monthly membership and follow the subscription instructions\./,
-    "Download Elite Pocket PT from the Apple App Store or Google Play Store using the buttons above.\n\nThen select your membership through the subscription options available in the app.");
+function parts(html, name, value) {
+  const output = [];
+  function visit(node) {
+    if (node.attrs?.some(a => a.name === name && (value === undefined || a.value === value))) output.push(serializeOuter(node));
+    node.childNodes?.forEach(visit);
+  }
+  visit(parseFragment(html));
+  return output;
 }
-
+function slot(html, id) {
+  const matches = parts(html, "data-sales-media-slot", id);
+  assert.equal(matches.length, 1, id);
+  return matches[0];
+}
+const publicMedia = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/";
+const pinned = {
+  founder: ["Video-07-Why-I-Created-Elite-Pocket-PT.mp4", "Video-07-Thumbnail.jpg"],
+  nutrition: ["EPP_Video08_My_Nutrition_Philosophy_1080x1920%20%281%29.mp4", "Video08_Thumbnail_1080x1920.jpg"],
+  training: ["My-Training-Philosophy.mp4", "EPP_Training_Philosophy_Thumbnail_1080x1920.png"],
+  "testimonial-01": ["EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4", "EPP_VIP_Testimonial_Sam_Thumbnail.jpg"],
+};
+function checkMedia(html, ids) {
+  for (const id of ids) {
+    const player = slot(html,id);
+    const [src, poster] = pinned[id];
+    assert.equal((player.match(/<video /g)||[]).length,1);
+    assert.ok(player.includes(`src="${publicMedia}${src}"`),id);
+    assert.ok(player.includes(`poster="${publicMedia}${poster}"`),id);
+    assert.equal(html.split(publicMedia + src).length,2);
+    assert.doesNotMatch(player,/autoplay|data-sales-placeholder/);
+    assert.match(player,/<video [^>]*controls/);
+    assert.match(player,/<video [^>]*playsinline/i);
+  }
+}
+function checkReserved(html, ids) {
+  for (const id of ids) {
+    const placeholder = slot(html,id);
+    assert.match(placeholder,/data-sales-placeholder/);
+    assert.match(placeholder,/VIDEO TO BE ADDED/);
+    assert.doesNotMatch(placeholder,/<video|<a |<button|<img|tabindex=|fixture\.mp4/);
+  }
+}
+const portraits = ["nutrition","training","testimonial-01"];
+const reserved = ["testimonial-02","testimonial-03","testimonial-04"];
+function checkOffers(html) {
+  assert.equal(parts(html,"data-placement","webinar").length,1);
+  assert.equal(parts(html,"data-offer").length,3);
+  assert.equal(parts(html,"data-pwn-options").length,1);
+  assert.match(html,/Start Your Membership/);
+  assert.doesNotMatch(html,/data-app-store=|#get-started|stripe|checkout|Join the Transformation Challenge|Apply for VIP Coaching|Join the VIP Waiting List|data-vip-capacity/);
+}
+function expectedBody(id,body) {
+  if (id === sales.salesSourceIds.benefits) return body.replace("Elite Pocket PT is an app-based coaching system", "App Membership is an app-based coaching system");
+  if (id !== sales.salesSourceIds.closing) return body;
+  // Pin the reviewed paragraph count. A changed invitation needs explicit review.
+  const paragraphs = body.trim().split(/\n\s*\n/);
+  assert.equal(paragraphs.length,18);
+  return [0,1,3,4,5,6,15,16,17].map(i=>paragraphs[i]).join(" ");
+}
 function salesBlocks() {
   return JSON.parse(readFileSync(new URL("./fixtures/post-workout-webinar.json", import.meta.url), "utf8")).contentBlocks
     .filter(block => block.section_id === membershipSectionId).map(block => ({id: block.id, title: block.title, body: block.body || "", type: block.content_type, mediaUrl: block.media_url || ""}));
@@ -85,11 +149,13 @@ test("database founder video replaces the existing slot once without relaxing sa
   const before = JSON.stringify(blocks);
   const media = {...salesAssets.postWorkoutSalesMedia, coach: {...approvedVideoFixture, orientation: "landscape"}};
   const html = renderToStaticMarkup(React.createElement(sales.default, {blocks, media}));
-  assert.equal((html.match(/<video /g) || []).length, 2);
+  assert.equal((html.match(/<video /g) || []).length, 4);
+  checkMedia(html, Object.keys(pinned));
+  checkReserved(html,reserved);
   assert.equal((html.match(/data-sales-media-slot="training"/g) || []).length, 1);
   assert.ok(html.includes("My-Training-Philosophy.mp4"));
   assert.equal((html.match(/data-sales-media-slot="founder"/g) || []).length, 1);
-  assert.equal((html.match(/data-sales-placeholder=/g) || []).length, 5);
+  assert.equal((html.match(/data-sales-placeholder=/g) || []).length, 3);
   assert.ok(html.includes(`src="${founderRow.media_url}"`));
   assert.match(html, /Video-07-Thumbnail.jpg/);
   assert.ok(html.indexOf('<video ') > html.indexOf('data-sales-founder='));
@@ -140,7 +206,13 @@ test("published videos 1–7 stay in their sections with original URLs and thumb
   const thumbnails = ["EPP_Masterclass_Video01_thumbnail_PROPOSED.png", undefined, "EPP_Masterclass_Video03_thumbnail_PROPOSED.png", "EPP_Masterclass_Video04_thumbnail_PROPOSED.png", "EPP_Masterclass_Video05_thumbnail_PROPOSED.png", "Video06_Thumbnail.jpg", "Video-07-Thumbnail.jpg"];
   for (const [index, row] of publishedVideos.entries()) {
     const html = renderToStaticMarkup(sectionNode(tree, row.section_id));
-    assert.equal((html.match(/<video /g) || []).length, index === 6 ? 2 : 1, row.title);
+    assert.equal((html.match(/<video /g) || []).length, index === 6 ? 4 : 1, row.title);
+    assert.equal(html.split(row.media_url).length,2);
+    if (index === 6) {
+      checkMedia(html,Object.keys(pinned));
+      checkReserved(html,reserved);
+      checkOffers(html);
+    }
     assert.ok(html.includes(`src="${row.media_url}"`), row.title);
     if (thumbnails[index]) assert.ok(html.includes(thumbnails[index]), row.title);
     else assert.doesNotMatch(html, /<video[^>]*poster=/);
@@ -168,7 +240,9 @@ test("Section 7 keeps all approved body text, hero and one product infographic, 
   const blocks = salesBlocks(), before = JSON.stringify(blocks);
   const html = renderToStaticMarkup(React.createElement(sales.default, {blocks}));
   assert.equal(JSON.stringify(blocks), before);
-  assert.equal((html.match(/<video /g)||[]).length,1);
+  assert.equal((html.match(/<video /g)||[]).length,3);
+  checkMedia(html,portraits);
+  checkReserved(html,["founder",...reserved]);
   assert.ok(html.includes("My-Training-Philosophy.mp4"));
   for (const key of ["hero", "product"]) {
     const src = blocks.find(b => b.id === sales.salesSourceIds[key]).mediaUrl;
@@ -176,13 +250,13 @@ test("Section 7 keeps all approved body text, hero and one product infographic, 
   }
   for (const block of blocks.filter(b => ["text", "infographic"].includes(b.type))) {
     const text = readableHtml(html).replace(/\s+([,.])/g, "$1");let offset = 0;
-    for (const word of expectedInvitation(block.body).replace("And do you have a clear way to monitor your progress?", "Do you have a clear way to monitor your progress?").split(/\s+/).filter(Boolean)) {
+    const preserved = expectedBody(block.id,block.body);
+    for (const word of preserved.replace("And do you have a clear way to monitor your progress?", "Do you have a clear way to monitor your progress?").split(/\s+/).filter(Boolean)) {
       const found = text.indexOf(word, offset);assert.ok(found >= 0, `${block.title}: ${word}`);offset = found + word.length;
     }
   }
   assert.doesNotMatch(html, /coming soon|Reserved for|Film after|10,000|<track/);
-  assert.equal((html.match(/data-sales-cta=/g) || []).length, 4);
-  assert.ok(html.includes(salesUrl));
+  checkOffers(html);
   for (const block of [6]) assert.ok(!html.includes(`data-sales-block="${block}"`));
   for (const block of [1,2,3,4,5,7,8,9,10,11]) assert.ok(html.includes(`data-sales-block="${block}"`));
 });
@@ -209,7 +283,7 @@ test("all five problem selections show the corresponding genuine screen without 
     assert.equal(picture.props.src, presentation.postWorkoutProductScreens[screenIndex].src);
     assert.equal(nodes(tree,n => n.props["aria-live"] === "polite").length, 1);
     if (index === 2) assert.match(renderToStaticMarkup(tree), /connected data.*No single metric/);
-    if (index === 4) assert.match(renderToStaticMarkup(tree), /Not unlimited one-to-one/);
+    if (index === 4) assert.match(renderToStaticMarkup(tree), /most affordable.*independently.*weekly feedback/);
   }
   assert.doesNotMatch(readFileSync(new URL(`../${salesPath}`,import.meta.url),"utf8"), /localStorage|sessionStorage|fetch\(|supabase|analytics|onComplete/);
 });
@@ -261,29 +335,38 @@ test("four testimonial slots never expose unapproved identities or quotes, and r
   const member={slot:"03",memberName:"Isolated approved test member",category:"Test only",marketingConsentConfirmed:true,video:approvedVideoFixture,quote:"Approved fixture quotation."};
   for(const changed of [{marketingConsentConfirmed:false},{memberName:""},{video:{...approvedVideoFixture,approved:false}}]) {
     const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members:[{...member,...changed}]}));
-    assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,4);
-    assert.doesNotMatch(html,/Isolated approved test member|Approved fixture quotation|<video/);
+    assert.equal(parts(html,"data-sales-placeholder").length,3);
+    checkMedia(html,["testimonial-01"]);
+    checkReserved(html,reserved);
+    assert.doesNotMatch(html,/Isolated approved test member|Approved fixture quotation|fixture\.mp4/);
+    assert.doesNotMatch(slot(html,"testimonial-03"),/<video/);
   }
   const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members:[member]}));
   assert.equal((html.match(/data-sales-media-slot=/g)||[]).length,4);
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,3);
-  assert.equal((html.match(/<video /g)||[]).length,1);
+  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,2);
+  assert.equal((html.match(/<video /g)||[]).length,2);
+  checkMedia(html,["testimonial-01"]);
+  checkReserved(html,["testimonial-02","testimonial-04"]);
+  assert.match(slot(html,"testimonial-03"),/Isolated approved test member.*fixture\.mp4.*Approved fixture quotation/s);
   assert.ok(html.indexOf('testimonial-02')<html.indexOf('Isolated approved test member'));
   assert.ok(html.indexOf('Isolated approved test member')<html.indexOf('testimonial-04'));
   assert.doesNotMatch(html,/Client Testimonial 03/);
 });
-test("all eleven conversion blocks and secondary CTA are available only with approved media and consent", () => {
+test("all eleven blocks and the single comparison follow approved demonstrations and testimonials", () => {
   const media={...salesAssets.postWorkoutSalesMedia,coach:approvedVideoFixture,demos:{exercise:approvedVideoFixture},testimonials:[{memberName:"Test fixture only",category:"Test",marketingConsentConfirmed:true,video:approvedVideoFixture}]};
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks(),media}));
   for(let block=1;block<=11;block++)assert.ok(html.includes(`data-sales-block="${block}"`));
-  assert.equal((html.match(/data-sales-cta=/g)||[]).length,4);
-  assert.ok(html.indexOf('data-sales-testimonials')<html.indexOf('data-sales-cta="secondary"'));
+  checkOffers(html);
+  assert.ok(html.indexOf('data-sales-block="6"') < html.indexOf("data-sales-testimonials"));
+  assert.ok(html.indexOf("data-sales-testimonials") < html.indexOf("Start Your Membership"));
 });
-test("final membership focus selector resolves to the purchase CTA, not image enlargement", () => {
-  const tree=sales.default({blocks:salesBlocks()});
-  const holder=nodes(tree,n=>n.props["data-pwn-membership"]!==undefined)[0].node;
-  const html=renderToStaticMarkup(holder);
-  assert.equal((html.match(/<a /g)||[]).length,2);assert.ok(html.includes(`href="${salesUrl}"`));
+test("final focus target labels only the coaching comparison, never a store or enlargement", () => {
+  const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks()}));
+  const [holder]=parts(html,"data-pwn-options");
+  assert.match(holder,/tabindex="-1"/i);
+  assert.match(holder,/aria-label="Coaching options"/);
+  checkOffers(holder);
+  assert.doesNotMatch(holder,/full-size|data-app-store/);
 });
 test("FAQ, app/private coaching distinction, illustrative pricing and standard monthly terms remain accessible", () => {
   const tree=sales.default({blocks:salesBlocks()});
@@ -291,9 +374,12 @@ test("FAQ, app/private coaching distinction, illustrative pricing and standard m
   assert.equal(nodes(faq,n=>n.type==="details").length,6);
   assert.ok(nodes(faq,n=>n.type==="details").every(({node})=>!node.props.open));
   const html=renderToStaticMarkup(tree);
-  assert.match(html,/Illustrative comparison, not like-for-like services/);
-  assert.match(html,/The \$1,000\/month example below is illustrative, not a like-for-like service comparison/);
-  assert.match(html,/not unlimited one-to-one personal coaching/);
+  const [example] = parts(html,"data-sales-context");
+  assert.equal(html.split("$1,000").length,2);
+  assert.match(example,/<details(?![^>]*open).*\$1,000.*illustrative.*outside provider/s);
+  assert.doesNotMatch(parts(html,"data-pwn-options")[0],/1,000/);
+  assert.match(html,/App Membership is an app-based coaching system/);
+  assert.match(readableHtml(html),/not an unlimited one-to-one personal coaching subscription/);
   assert.match(html,/not a webinar-exclusive discount/);
   assert.match(html,/Purchasing is optional and is not required to complete this webinar/);
   assert.match(html,/no official partnership or endorsement implied/);
@@ -672,7 +758,7 @@ function pageDriver(options = {}) {
           vip_webinar_sections: sections,
           vip_webinar_section_content: blocks,
           vip_webinar_quiz_questions: questions,
-          vip_webinar_user_progress: { completed_section_ids: completed },
+          vip_webinar_user_progress: options.progressPointerOnly ? { current_section_id: sectionId, completed: false } : { completed_section_ids: completed },
         };
         assert.ok(Object.hasOwn(data, table), `Unexpected table: ${table}`);
         return { data: data[table], error: null };
@@ -700,7 +786,7 @@ function pageDriver(options = {}) {
       scrollIntoView(options) { focusCalls.push({ action: "scroll", id, selector, options }); },
     }; } }; } },
     window: {
-      localStorage: { getItem() { return JSON.stringify(completed); }, setItem(key, value) {
+      localStorage: { getItem() { return options.progressPointerOnly ? null : JSON.stringify(completed); }, setItem(key, value) {
         if (saveControl.storageFailures-- > 0) throw new Error("Fixture browser storage unavailable");
         storageWrites.push({ key, value });
       } },
@@ -858,7 +944,7 @@ for (const guest of [true, false]) {
     const section = () => nodes(tree, (node) => node.type === "article" && node.key === sectionId)[0].node;
     await nodes(section(), (node) => node.type === "button" && node.props.children === "Complete section and continue")[0].node.props.onClick();
     tree = driver.render();
-    assert.match(renderToStaticMarkup(tree), /Apple App Store — Download Elite Pocket PT/);
+    checkOffers(renderToStaticMarkup(tree));
     assert.deepEqual(guest ? JSON.parse(driver.storageWrites[0].value) : driver.writes[0].row.completed_section_ids, [...driver.completed, sectionId]);
     assert.equal(guest ? driver.writes.length : driver.storageWrites.length, 0);
     assert.ok(driver.queries.every((query) => query.table === "vip_webinar_user_progress"));
@@ -1075,7 +1161,7 @@ test("title matching normalizes whitespace without deleting letter s", async () 
   }
 });
 
-const ctaLabel = "Apple App Store — Download Elite Pocket PT";
+const ctaLabel = "Start Your Membership";
 const completedToSix = ["section-1", "section-2", "section-3", "section-4", "section-5", sectionId];
 
 test("Section 7 sales CTA follows approved content, precedes the quiz and stays inside its access boundary", async () => {
@@ -1086,8 +1172,7 @@ test("Section 7 sales CTA follows approved content, precedes the quiz and stays 
   assert.ok(component[0].ancestors.some((node) => node.type === "article" && node.key === membershipSectionId));
   assert.ok(component[0].ancestors.some((node) => node.props["aria-hidden"] === false));
   const html = renderToStaticMarkup(sectionNode(tree, membershipSectionId));
-  assert.equal((html.match(/data-sales-cta=/g) || []).length, 4);
-  assert.ok(html.includes(`href="${salesUrl}"`));
+  checkOffers(html);
   assert.ok(html.indexOf("Final sales message") < html.lastIndexOf(ctaLabel));
   assert.ok(html.lastIndexOf(ctaLabel) < html.indexOf("Complete section and continue"));
   assert.equal(driver.writes.length, 0);
@@ -1402,21 +1487,21 @@ for (const reducedMotion of [false, true]) {
   });
 }
 
-test("final completion stays visible and its action focuses the existing membership CTA without redirecting", async () => {
+test("final completion stays visible and its action focuses coaching options without redirecting", async () => {
   const driver = pageDriver({ completed: completedToSix, questions: gradedQuestions.map((question) => ({ ...question, section_id: membershipSectionId })) });
   await (await prepareQuiz(driver, 3, membershipSectionId)).props.onClick();
   let tree = driver.render();
   const result = resultNode(tree);
   assert.equal(result.props.result.webinarComplete, true);
-  assert.match(renderToStaticMarkup(result), /Masterclass complete.*View membership options/s);
-  assert.equal((renderToStaticMarkup(tree).match(/data-sales-cta=/g) || []).length, 4);
+  assert.match(renderToStaticMarkup(result), /Masterclass complete.*View coaching options/s);
+  checkOffers(renderToStaticMarkup(tree));
   assert.equal(driver.timers.length, 0);
   assert.equal(driver.redirects.length, 0);
   result.props.onContinue();
   tree = driver.render();
   assert.equal(resultNode(tree), undefined);
   assert.equal(driver.focusCalls[0].id, `lesson-${membershipSectionId}`);
-  assert.equal(driver.focusCalls[0].selector, "[data-pwn-membership] a");
+  assert.equal(driver.focusCalls[0].selector, "[data-pwn-options]");
 });
 
 test("native dialog focuses the result, resets scroll, handles Escape and restores focus/body scrolling", () => {
@@ -1577,7 +1662,7 @@ test('approved production curriculum retains every educational word, reference, 
       const body = block.content_type === 'infographic' ? presentation.learnerFacingMediaBody(block.body, block.title) : block.body;
       // Numbered-list markers become native list semantics. All words stay in source order.
       // The handover turns the final connected question into a standalone legend.
-      const words = expectedInvitation(body).replace('And do you have a clear way to monitor your progress?', 'Do you have a clear way to monitor your progress?').replace(/^\s*\d+[.)]\s+/gm, '').split(/\s+/).filter(Boolean);
+      const words = expectedBody(block.id,body).replace('And do you have a clear way to monitor your progress?', 'Do you have a clear way to monitor your progress?').replace(/^\s*\d+[.)]\s+/gm, '').split(/\s+/).filter(Boolean);
       let offset = 0;
       for (const word of words) {
         const found = chapterText.indexOf(word, offset);
@@ -2179,18 +2264,22 @@ test("three coach and four testimonial slots use the exact media filenames",()=>
     "coach-mike-why-i-created-elite-pocket-pt.mp4","coach-mike-nutrition-philosophy.mp4","coach-mike-training-philosophy.mp4"]);
   assert.deepEqual(Array.from(salesAssets.testimonialBriefs,b=>b.filename),Array.from({length:4},(_,i)=>`elite-pocket-pt-testimonial-${String(i+1).padStart(2,'0')}.mp4`));
   const html=renderToStaticMarkup(React.createElement(salesMedia.CoachPhilosophySeries,{media:salesAssets.postWorkoutSalesMedia}));
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,1);
-  assert.equal((html.match(/<video /g)||[]).length,1);
-  assert.ok(html.includes("My-Training-Philosophy.mp4"));
+  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,0);
+  assert.equal((html.match(/<video /g)||[]).length,2);
+  checkMedia(html,["nutrition","training"]);
+  assert.ok(html.indexOf('data-sales-media-slot="nutrition"') < html.indexOf('data-sales-media-slot="training"'));
 });
 
-test("three approved coach videos replace their placeholders and never duplicate or add a longevity episode",()=>{
+test("approved founder fallback never overrides pinned philosophy sources or adds a longevity episode",()=>{
   const video=(id)=>({...approvedVideoFixture,id,src:`/${id}.mp4`,orientation:"landscape"});
   const media={...salesAssets.postWorkoutSalesMedia,coach:video("founder"),philosophy:{nutrition:video("nutrition"),training:video("training"),longevity:video("longevity")}};
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks(),media}));
   assert.equal((html.match(/src="\/founder.mp4"/g)||[]).length,1);
-  assert.equal((html.match(/<video /g)||[]).length,3);
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,4);
+  assert.equal((html.match(/<video /g)||[]).length,4);
+  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,3);
+  checkMedia(html, portraits);
+  checkReserved(html,reserved);
+  assert.doesNotMatch(html,/src="\/(nutrition|training|longevity)\.mp4"/);
   assert.ok(html.indexOf('data-sales-block="2"')<html.indexOf('data-sales-block="3"'));
   assert.ok(html.indexOf('data-sales-coach-series')>html.indexOf('data-sales-accordion="application"'));
   assert.ok(html.indexOf('data-sales-coach-series')<html.indexOf('data-sales-block="5"'));
@@ -2207,44 +2296,145 @@ test("actual media duration is required and displayed without substituting targe
 test("landscape testimonials leave visible slots without exposing unapproved customer content",()=>{
   const member={memberName:"Isolated test",category:"Test fixture",marketingConsentConfirmed:true,video:{...approvedVideoFixture,orientation:"landscape"}};
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks(),media:{...salesAssets.postWorkoutSalesMedia,testimonials:[member]}}));
-  assert.match(html,/data-sales-block="7"/);assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,6);
-  assert.doesNotMatch(html,/Isolated test/);
-  assert.equal((html.match(/<video /g)||[]).length,1);
-  assert.ok(html.includes("My-Training-Philosophy.mp4"));
+  assert.match(html,/data-sales-block="7"/);
+  assert.equal(parts(html,"data-sales-placeholder").length,5);
+  checkReserved(html,["founder","testimonial-01",...reserved]);
+  assert.doesNotMatch(html,/Isolated test|fixture\.mp4|Sam, 39/);
+  assert.equal((html.match(/<video /g)||[]).length,2);
+  checkMedia(html,["nutrition","training"]);
 });
 
-for(const environment of ["development","production"]) test(`${environment} shows six non-playable cards and the published training video and no development accordion`,()=>{
+for(const environment of ["development","production"]) test(`${environment} preserves both the pre-upload and published media states without development UI`,()=>{
   const salesModule=loadSource(salesPath,salesImports,{process:{env:{NODE_ENV:environment}}});
   const html=renderToStaticMarkup(React.createElement(salesModule.default,{blocks:salesBlocks()}));
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,6);
-  assert.equal((html.match(/VIDEO TO BE ADDED/g)||[]).length,6);
-  assert.doesNotMatch(html,/Development only|data-sales-dev-preview|<track|<iframe/);
-  assert.equal((html.match(/<video /g)||[]).length,1);
-  assert.ok(html.includes("My-Training-Philosophy.mp4"));
+  for (const published of [false,true]) {
+    const blocks=salesBlocks().map(b=>published && b.id===founderBlock.id ? {...b,...founderBlock} : b);
+    const output=renderToStaticMarkup(React.createElement(salesModule.default,{blocks}));
+    const missing=published ? reserved : ["founder",...reserved];
+    assert.equal(parts(output,"data-sales-media-slot").length,7);
+    assert.equal(parts(output,"data-sales-placeholder").length,missing.length);
+    assert.equal((output.match(/VIDEO TO BE ADDED/g)||[]).length,missing.length);
+    assert.doesNotMatch(output,/Development only|data-sales-dev-preview|<track|<iframe/);
+    assert.equal((output.match(/<video /g)||[]).length,published?4:3);
+    checkMedia(output,published?Object.keys(pinned):portraits);
+    checkReserved(output,missing);
+  }
   const opening=nodes(salesModule.default({blocks:salesBlocks()}),n=>n.props['data-sales-opening']!==undefined)[0].node;
   const children=React.Children.toArray(opening.props.children);
   assert.equal(children[0].type,'figure');assert.equal(children[1].type,salesMedia.FounderVideo);
   assert.ok(html.indexOf('data-sales-block="5"')<html.indexOf('data-sales-block="7"'));
-  assert.ok(html.indexOf('data-sales-block="7"')<html.indexOf('data-sales-block="8"'));
+  assert.ok(html.indexOf('data-sales-block="8"')<html.indexOf('data-sales-block="7"'));
+  assert.ok(html.indexOf('data-sales-block="7"')<html.indexOf('data-sales-block="9"'));
   const tree=salesMedia.SalesVideoSlot({brief:{id:"test",title:"Example slot",category:"Coach Mike",targetDuration:"60–90 seconds",orientation:"landscape",ordinal:"01"}});
   assert.equal(nodes(tree,n=>['button','a','video','img'].includes(n.type)||n.props.tabIndex!==undefined||n.props.onClick).length,0);
   assert.match(renderToStaticMarkup(tree),/Intended length: 60–90 seconds/);
 });
 
-test("all Section 7 signup CTAs reuse both exact landing-page store listings without a checkout",()=>{
+test("membership choice reveals both exact store listings and website options without checkout",()=>{
   const landing=readFileSync(new URL('../src/app/page.tsx',import.meta.url),'utf8');
   for(const url of [salesUrl,playUrl]) assert.ok(landing.includes(url));
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks()}));
-  assert.equal((html.match(/data-app-store="apple"/g)||[]).length,2);
-  assert.equal((html.match(/data-app-store="google"/g)||[]).length,2);
-  assert.doesNotMatch(html,/href="[^"]*#pricing|https:\/\/www\.elitepocketpt\.com\/#pricing|Open the pricing page|Choose the monthly option on the pricing page/);
-  assert.match(html,/\$29/);assert.match(html,/subscription options available in the app/);
-  for(const secondary of [false,true]) {
-    const tree=sales.AppDownloadLinks({secondary});
-    const links=nodes(tree,n=>n.type==='a');assert.equal(links.length,2);
-    for(const {node} of links){assert.equal(node.props.target,'_blank');assert.equal(node.props.rel,'noopener noreferrer');assert.match(node.props['aria-label'],/Download Elite Pocket PT \(opens in a new tab\)/);}
-    assert.deepEqual(links.map(({node})=>node.props.href),[salesUrl,playUrl]);
-  }
+  checkOffers(html);
+  assert.doesNotMatch(html,/#pricing|Open the pricing page|Choose the monthly|\$29 USD PER MONTH|START YOUR ELITE POCKET PT MEMBERSHIP/);
+  const driver=hookDriver(hooks=>{
+    const mod=loadSource(salesPath,{...salesImports,react:hooks});
+    return nodes(mod.default({blocks:salesBlocks()}),n=>n.type.name==="CoachingOptions")[0].node.type;
+  });
+  const before=driver.render();
+  const host=nodes(before,n=>n.type===comparison.default)[0].node;
+  assert.equal(host.props.idPrefix,"pwn-section-7");
+  assert.equal(host.props.headingLevel,3);
+  assert.equal(host.props.placement,"webinar");
+  assert.equal(host.props.availability,undefined);
+  assert.equal(host.props.routes,undefined);
+  host.props.onMembership();
+  const expanded=renderToStaticMarkup(driver.render());
+  assert.equal(parts(expanded,"data-app-store","apple").length,1);
+  assert.equal(parts(expanded,"data-app-store","google").length,1);
+  assert.equal(parts(expanded,"data-web-membership").length,1);
+  assert.match(expanded,/href="\/#get-started"/);
+  assert.doesNotMatch(expanded,/checkout|stripe/);
+  const links=nodes(sales.AppDownloadLinks(),n=>n.type==='a');assert.equal(links.length,2);
+  for(const {node} of links){assert.equal(node.props.target,'_blank');assert.equal(node.props.rel,'noopener noreferrer');assert.match(node.props['aria-label'],/Download Elite Pocket PT \(opens in a new tab\)/);}
+  assert.deepEqual(links.map(({node})=>node.props.href),[salesUrl,playUrl]);
   const source=readFileSync(new URL('../'+salesPath,import.meta.url),'utf8');
   assert.doesNotMatch(source,/openCheckout|stripe|fetch\(|localStorage|sessionStorage/);
+});
+
+const newBase = publicMedia + "post-workout-nutrition/coach-mike-how-to-work-with-us";
+const newVideo = { ...approvedVideoFixture, title:"How to Work With Us", orientation:"landscape",
+  src:newBase+".mp4", poster:newBase+"-poster.jpg", captions:newBase+".en.vtt" };
+for(const [reason, change] of Object.entries({
+  absent:null, pending:{approved:false}, title:{title:""}, description:{description:" "},
+  portrait:{orientation:"portrait"}, source:{src:pinned.training[0]}, poster:{poster:"/unrelated.jpg"},
+  captions:{captions:""}, transcript:{transcript:""}, runtime:{durationSeconds:0},
+  protocol:{src:"javascript:void(0)"}, domain:{src:newVideo.src.replace("supabase.co","example.org")},
+})) test(`separate work-with-us slot is entirely hidden for ${reason}`,()=>{
+  const video=change && {...newVideo,...change};
+  assert.equal(renderToStaticMarkup(React.createElement(salesMedia.WorkWithUsVideo,{video})),"");
+});
+test("only an approved standalone recording mounts between proof and the shared comparison",()=>{
+  assert.equal(salesAssets.postWorkoutSalesMedia.workWithUs,undefined);
+  const blocks=salesBlocks().map(b=>b.id===founderBlock.id?{...b,...founderBlock}:b);
+  const media={...salesAssets.postWorkoutSalesMedia,workWithUs:newVideo};
+  const html=renderToStaticMarkup(React.createElement(sales.default,{blocks,media}));
+  checkMedia(html,Object.keys(pinned));checkReserved(html,reserved);checkOffers(html);
+  const intro=slot(html,"work-with-us");
+  for(const field of ["src","poster","captions","transcript"]) assert.ok(intro.includes(newVideo[field]));
+  assert.match(intro,/controls.*preload="none"/);
+  assert.match(intro,/<track kind="captions"/);
+  assert.doesNotMatch(intro,/autoplay|VIDEO TO BE ADDED/);
+  assert.equal(parts(html,"data-sales-media-slot").length,8);
+  assert.ok(html.indexOf("testimonial-04")<html.indexOf("work-with-us"));
+  assert.ok(html.indexOf("work-with-us")<html.indexOf("Start Your Membership"));
+});
+test("withdrawn or malformed explicit slot 01 never falls back to Sam or leaks a name, URL or quote",()=>{
+  for(const patch of [{marketingConsentConfirmed:false},{category:""},{video:{...approvedVideoFixture,transcript:""}}]) {
+    const members=[{slot:"01",memberName:"Hidden person",quote:"Hidden quote",category:"VIP",marketingConsentConfirmed:true,video:approvedVideoFixture,...patch}];
+    const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members}));
+    checkReserved(html,["testimonial-01",...reserved]);
+    assert.doesNotMatch(html,/Hidden person|Hidden quote|Sam|fixture\.mp4|<video/);
+  }
+});
+test("webinar uses central prices and safe informational links while routes are unavailable",()=>{
+  const source=readFileSync(new URL("../"+salesPath,import.meta.url),"utf8");
+  assert.doesNotMatch(source,/\$(29|99|199)\b|occupied:|reserved:|vip-coaching\/|available places/i);
+  const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks()}));
+  checkOffers(html);
+  const [app,challenge,vip]=parts(html,"data-offer");
+  for(const offer of [app,challenge,vip]) {
+    assert.equal((offer.match(/<details/g)||[]).length,1);
+    assert.ok(offer.indexOf("<summary")>offer.indexOf("</h4>"));
+  }
+  assert.match(app,/\$29.*month.*\$199.*year.*Start Your Membership.*<details/s);
+  assert.match(challenge,/Enrolment closed.*\$199.*once.*href="\/vip-webinars".*Explore Free Webinars.*<details/s);
+  assert.doesNotMatch(challenge,/\$99|signup/);
+  assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*href="\/#coach-mike".*Meet Coach Mike.*<details/s);
+  assert.doesNotMatch(vip,/\d+ taken|\d+ available|\d+ reserved/);
+});
+test("projected label covers contents, Section 6 preview and Section 7 heading without editing the curriculum",async()=>{
+  const fixture=JSON.parse(readFileSync(new URL("./fixtures/post-workout-webinar.json",import.meta.url),"utf8"));
+  const before=JSON.stringify(fixture);
+  const driver=pageDriver({sections:fixture.sections,blocks:fixture.contentBlocks,questions:fixture.quizQuestions,
+    completed:fixture.sections.slice(0,6).map(s=>s.id)});
+  const tree=await driver.loaded();
+  const html=renderToStaticMarkup(tree);
+  assert.doesNotMatch(html,/Discover the complete training and nutrition system for \$29|>The Elite Pocket PT App</);
+  assert.match(renderToStaticMarkup(sectionNode(tree,sectionId)),/How to Work With Us/);
+  assert.match(renderToStaticMarkup(sectionNode(tree,membershipSectionId)),/<h2[^>]*>How to Work With Us<\/h2>/);
+  assert.ok(html.split("How to Work With Us").length>=4);
+  assert.equal(before,JSON.stringify(fixture));
+  assert.equal(driver.writes.length+driver.storageWrites.length,0);
+});
+
+test("pointer-only webinar rows preserve prior lessons and save locally without database changes", async () => {
+  const driver = pageDriver({ progressPointerOnly: true });
+  const tree = await driver.loaded();
+  const target = nodes(tree, n => n.type === "article" && n.key === sectionId)[0].node;
+  const complete = nodes(target, n => n.type === "button" && n.props.children === "Complete section and continue")[0].node;
+  await complete.props.onClick();
+  assert.equal(driver.writes.length, 0);
+  assert.equal(driver.storageWrites.length, 1);
+  assert.match(driver.storageWrites[0].key, /member:fixture-user:/);
+  assert.deepEqual(JSON.parse(driver.storageWrites[0].value), [...driver.completed, sectionId]);
 });

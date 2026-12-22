@@ -17,7 +17,6 @@ type CheckoutEnv = {
   stripeSecretKey: string;
   stripeFullAppPriceId: string;
   stripeFullAppAnnualPriceId?: string;
-  stripeVipPriceId: string;
   siteUrl: string;
   supabaseUrl: string;
   websiteSignupSecret: string;
@@ -43,7 +42,6 @@ function getRequiredEnv(): CheckoutEnv | null {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const stripeFullAppPriceId = process.env.STRIPE_FULL_APP_PRICE_ID;
   const stripeFullAppAnnualPriceId = process.env.STRIPE_FULL_APP_ANNUAL_PRICE_ID;
-  const stripeVipPriceId = process.env.STRIPE_VIP_PRICE_ID;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const supabaseUrl = process.env.SB_URL;
   const websiteSignupSecret = process.env.WEBSITE_SIGNUP_SECRET;
@@ -51,7 +49,6 @@ function getRequiredEnv(): CheckoutEnv | null {
   if (
     !stripeSecretKey ||
     !stripeFullAppPriceId ||
-    !stripeVipPriceId ||
     !siteUrl ||
     !supabaseUrl ||
     !websiteSignupSecret
@@ -63,7 +60,6 @@ function getRequiredEnv(): CheckoutEnv | null {
     stripeSecretKey,
     stripeFullAppPriceId,
     stripeFullAppAnnualPriceId,
-    stripeVipPriceId,
     siteUrl: siteUrl.replace(/\/+$/, ""),
     supabaseUrl: supabaseUrl.replace(/\/+$/, ""),
     websiteSignupSecret,
@@ -178,20 +174,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (plan === "vip" && billingInterval !== "monthly") {
-    return jsonResponse(
-      { success: false, error: "VIP Coaching supports monthly billing only." },
-      400,
-    );
+  if (plan === "vip") {
+    return jsonResponse({ success: false, error: "VIP Coaching requires an approved invitation." }, 403);
   }
-
-  const priceId = plan === "vip"
-    ? env.stripeVipPriceId
-    : billingInterval === "annual"
+  const priceId = billingInterval === "annual"
       ? env.stripeFullAppAnnualPriceId
       : env.stripeFullAppPriceId;
 
-  if (!priceId) {
+  if (!priceId || priceId === process.env.STRIPE_VIP_PRICE_ID || priceId === "price_1TWYIrLuPG1NFWdshQCzSGbQ") {
     return jsonResponse(
       { success: false, error: "Selected subscription is not configured." },
       500,
@@ -244,10 +234,6 @@ export async function POST(request: Request) {
       user_id: userId,
       plan,
     };
-
-    if (plan === "vip") {
-      metadata.tier = "vip";
-    }
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",

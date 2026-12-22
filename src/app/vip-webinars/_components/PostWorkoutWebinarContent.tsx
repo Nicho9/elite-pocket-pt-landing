@@ -489,14 +489,3 @@ export function PostWorkoutProductLesson({ title, body, coach = false }: { title
       <PostWorkoutTextBody body={body} /></details>
   </section>;
 }
-
-export function PostWorkoutMembershipOffer({ children }: { children: ReactNode }) {
-  return <div data-pwn-membership>
-    <p data-pwn-eyebrow>Your next step</p><h3>Now put it to work.</h3>
-    <p>Elite Pocket PT brings together programming, nutrition tools, recovery information and progress tracking in one app.</p>
-    <p data-pwn-price><strong>$29</strong> <span>USD / month</span></p>
-    <p>Standard monthly membership. Elite Pocket PT is an app-based coaching system, not an unlimited one-to-one personal coaching subscription.</p>
-    {children}
-    <p data-pwn-offer-note>Choose the monthly membership on the pricing page and follow the subscription instructions.</p>
-  </div>;
-}

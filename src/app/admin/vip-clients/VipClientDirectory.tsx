@@ -96,6 +96,7 @@ export default function VipClientDirectory({ client, owner }: { client: Supabase
   return <main className={styles.workspace}><div className={styles.container}>
     <div className={styles.pageHeading}><div>
       <p className={styles.eyebrow}>Individual coaching</p><h1>VIP Clients</h1>
+      <Link className={styles.button} href="/admin/vip-clients/applications">Applications and places</Link>
       <p className={styles.intro}>Manage personal coaching clients and open their programming pages.</p>
     </div></div>
     <p className={styles.notice}>Personal coaching is separate from VIP app access and subscriptions.</p>

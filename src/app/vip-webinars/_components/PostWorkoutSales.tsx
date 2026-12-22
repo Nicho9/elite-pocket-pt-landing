@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import OfferComparison from "@/app/_components/OfferComparison";
+import type { PostWorkoutSaveStatus } from "./PostWorkoutQuizResults";
 import { PostWorkoutImage, PostWorkoutTextBody, learnerFacingMediaBody, postWorkoutProductScreens } from "./PostWorkoutWebinarContent";
-import { ApprovedMemberTestimonials, ApprovedSalesVideo, CoachPhilosophySeries, FounderVideo } from "./PostWorkoutSalesMedia";
+import { ApprovedMemberTestimonials, ApprovedSalesVideo, CoachPhilosophySeries, FounderVideo, WorkWithUsVideo } from "./PostWorkoutSalesMedia";
 import { POST_WORKOUT_APP_DOWNLOADS, isApprovedSalesPhoto, isApprovedSalesVideo, postWorkoutSalesMedia, type SalesMediaConfig } from "./postWorkoutSalesAssets";
 import { CoachProfessionalProfile, KnowledgeIntoAction } from "./PostWorkoutSalesAccordions";
 import styles from "./PostWorkoutSales.module.css";
@@ -51,23 +53,74 @@ function SalesIcon({ name }: { name: string }) {
 function SalesDetails({ title, body, id }: { title: string; body: string; id?: string }) {
   if (!body.trim()) return null;
   return <details data-sales-detail data-sales-source={id}><summary>{title}</summary>
-    {body.includes("$1,000") && <p data-sales-note>The $1,000/month example below is illustrative, not a like-for-like service comparison. App membership is not unlimited one-to-one personal coaching.</p>}
     <PostWorkoutTextBody body={body} headingLevel={4} /></details>;
 }
 
-export function AppDownloadLinks({ secondary = false }: { secondary?: boolean }) {
-  return <div data-sales-downloads>{POST_WORKOUT_APP_DOWNLOADS.map(store => <a key={store.store} data-sales-cta={secondary ? "secondary" : "primary"} data-app-store={store.store}
+export function AppDownloadLinks() {
+  return <div data-sales-downloads>{POST_WORKOUT_APP_DOWNLOADS.map(store => <a key={store.store} data-sales-cta="membership" data-app-store={store.store}
     href={store.href} target="_blank" rel="noopener noreferrer" aria-label={`${store.label} — Download Elite Pocket PT (opens in a new tab)`}>
     <svg aria-hidden="true" width="28" height="32" viewBox="0 0 28 32" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="5" y="2" width="18" height="28" rx="4" /><path d="M14 8v13m-5-5 5 5 5-5M11 26h6" /></svg>
     <span><span data-download-label>Download Elite Pocket PT</span><strong>{store.label}</strong></span><span data-download-arrow aria-hidden="true">↗</span>
   </a>)}</div>;
 }
 
-// Replace only the obsolete purchase instruction, retaining the invitation's
-// original coaching information, pricing and qualifications.
-export function membershipDownloadInvitation(body: string) {
-  return body.replace(/Visit:\s*https:\/\/www\.elitepocketpt\.com\/#pricing\s*Choose the monthly membership and follow the subscription instructions\./,
-    "Download Elite Pocket PT from the Apple App Store or Google Play Store using the buttons above.\n\nThen select your membership through the subscription options available in the app.");
+// Only the legacy invitation has these authored promotional paragraphs.
+// Retain the coach background, thanks and any other editorial text in order.
+function invitationBody(body: string) {
+  const retired = new Set([
+    "ELITE POCKET PT",
+    "One app. One complete system.",
+    "START YOUR ELITE POCKET PT MEMBERSHIP",
+    "Visit:",
+    "https://www.elitepocketpt.com/#pricing",
+    "Choose the monthly membership and follow the subscription instructions.",
+  ]);
+  return body.trim().split(/\n\s*\n/).filter(paragraph =>
+    !retired.has(paragraph.trim()) &&
+    !/^You do not need to spend .* a month on personal coaching to access a structured training and nutrition system\.$/.test(paragraph) &&
+    !/^\$[\d.]+ USD PER MONTH$/.test(paragraph) &&
+    !/^The \$[\d.]+\/month price is the standard monthly subscription, not a webinar-exclusive discount\.$/.test(paragraph)
+  ).join("\n\n");
+}
+
+function CoachingOptions({ saveStatus }: { saveStatus?: PostWorkoutSaveStatus }) {
+  const [choosingPlatform, setChoosingPlatform] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const pending = saveStatus === "failed" || saveStatus === "saving";
+
+  useEffect(() => {
+    if (choosingPlatform) panel.current?.focus();
+  }, [choosingPlatform]);
+
+  function showPlatforms() {
+    if (panel.current) panel.current.focus();
+    else setChoosingPlatform(true);
+  }
+
+  return <div className={styles.options} data-sales-block="9" id="pwn-options" data-pwn-options
+    role="region" aria-label="Coaching options" tabIndex={-1}
+    onClickCapture={event => {
+      // Do not lose an in-flight or failed save to a same-tab offer link.
+      if (!pending || event.metaKey || event.ctrlKey || event.shiftKey || !(event.target instanceof Element) || !event.target.closest('a:not([target="_blank"])')) return;
+      event.preventDefault();
+      const status = document.querySelector<HTMLElement>("[data-pwn-save-status]");
+      status?.scrollIntoView({ block: "center" });
+      status?.querySelector("button")?.focus({ preventScroll: true });
+    }}>
+    <OfferComparison placement="webinar" idPrefix="pwn-section-7" headingLevel={3} onMembership={showPlatforms} />
+    {choosingPlatform && <section ref={panel}
+      tabIndex={-1} className={styles.sales} data-platforms aria-labelledby="pwn-platform-title">
+      <div>
+        <h3 id="pwn-platform-title">Start your app membership</h3>
+        <p>Choose where to subscribe. Review the price and billing period on your chosen platform before you confirm.</p>
+        <AppDownloadLinks />
+        <a href="/#get-started" target="_blank" rel="noopener noreferrer" data-web-membership>
+          See membership options on the website <span className="sr-only">(opens in a new tab)</span> ↗
+        </a>
+      </div>
+    </section>}
+    {pending && <p role="status">Your progress {saveStatus === "saving" ? "is saving" : "could not be saved"}. Save it before leaving this lesson.</p>}
+  </div>;
 }
 
 const challenges = [
@@ -75,7 +128,7 @@ const challenges = [
   { id: "nutrition", label: "I’m unsure about my nutrition", heading: "Make nutrition more purposeful.", screen: 2, icon: "nutrition", copy: "Track food intake and use nutrition feedback to support your individual goals." },
   { id: "recovery", label: "I don’t understand my recovery", heading: "Put recovery in context.", screen: 3, icon: "recovery", copy: "Review available health and recovery information to better understand your training context." },
   { id: "connected", label: "My fitness information is scattered", heading: "Bring the pieces together.", screen: 0, icon: "connected", copy: "Training, nutrition, health information and progress tracking in one connected experience." },
-  { id: "cost", label: "Private coaching is too expensive", heading: "Access a structured coaching system.", screen: 0, icon: "connected", copy: "App-based training, nutrition, health and progress tracking for $29 USD/month. Not unlimited one-to-one personal coaching." },
+  { id: "cost", label: "Private coaching is too expensive", heading: "Access a structured coaching system.", screen: 0, icon: "connected", copy: "App Membership is our most affordable way to get structured coaching. Follow a plan independently with weekly feedback in the app." },
 ] as const;
 
 export function SalesProblemSelector({ media }: { media: SalesMediaConfig }) {
@@ -248,96 +301,97 @@ export function SalesProductExplorer({ body, sourceId }: { body: string; sourceI
         <strong>One complete system. Built around your goals.</strong>
         <p>Structured training. Personalised nutrition. Health insights. Progress tracking.</p>
       </div>
-      <div>
-        <strong>$29 <span>USD / month</span></strong>
-        <p>Standard monthly membership</p>
-      </div>
     </div>
 
     <SalesDetails title="Explore the complete product description" body={body} id={sourceId} />
   </section>;
 }
 
-export default function PostWorkoutSales({ blocks, media = postWorkoutSalesMedia }: { blocks: SalesContentBlock[]; media?: SalesMediaConfig }) {
+export default function PostWorkoutSales({ blocks, media = postWorkoutSalesMedia, saveStatus }: {
+  blocks: SalesContentBlock[];
+  media?: SalesMediaConfig;
+  saveStatus?: PostWorkoutSaveStatus;
+}) {
   const source = (key: keyof typeof salesSourceIds) => blocks.find((block) => block.id === salesSourceIds[key]);
   const coach = source("coach"), transition = source("transition"), product = source("product"), closing = source("closing"), membership = source("benefits"), hero = source("hero");
   const membershipParts = membership && splitSalesBenefits(membership.body);
   const demos = Object.values(media.demos).filter(isApprovedSalesVideo);
   const known = new Set<string>(Object.values(salesSourceIds));
-  return <div className={styles.sales} data-pwn-sales>
-    <section data-sales-block="1" data-sales-opening>
-      {hero?.mediaUrl && <figure data-sales-source={hero.id}><PostWorkoutImage src={hero.mediaUrl} alt={hero.title} width={1672} height={941} /></figure>}
-      <FounderVideo media={media} block={source("coachVideo")} />
-      <header><p data-sales-label>From knowledge to consistent action</p><h3>You’ve learned the science.<br /><span>Now put it to work.</span></h3></header>
-    </section>
+  return <div className={styles.journey} data-pwn-sales>
+    <div className={styles.sales}>
+      <section data-sales-block="1" data-sales-opening>
+        {hero?.mediaUrl && <figure data-sales-source={hero.id}><PostWorkoutImage src={hero.mediaUrl} alt={hero.title} width={1672} height={941} /></figure>}
+        <FounderVideo media={media} block={source("coachVideo")} />
+        <header><p data-sales-label>From knowledge to consistent action</p><h3>You’ve learned the science.<br /><span>Now put it to work.</span></h3>
+          <p>Coach Mike brings expert fitness and nutrition coaching to adults over 30. Our flagship approach, Functional Longevity, builds the strength and mobility to keep doing what you love.</p>
+        </header>
+      </section>
 
+      {coach && <section data-sales-block="3" data-sales-authority>
+        <header><p data-sales-label>Built by Coach Mike</p><h3>Meet the coach behind the system.</h3></header>
+        <CoachProfessionalProfile body={coach.body} sourceId={coach.id} media={media} />
+      </section>}
 
-    {coach && <section data-sales-block="3" data-sales-authority>
-      <header><p data-sales-label>Built by Coach Mike</p><h3>Meet the coach behind the system.</h3></header>
-      <CoachProfessionalProfile body={coach.body} sourceId={coach.id} media={media} />
-    </section>}
+      {transition && <KnowledgeIntoAction body={transition.body} sourceId={transition.id} />}
 
-    {transition && <KnowledgeIntoAction body={transition.body} sourceId={transition.id} />}
+      <SalesProblemSelector media={media} />
+      <CoachPhilosophySeries />
+      <SalesProductExplorer body={product ? learnerFacingMediaBody(product.body, product.title) : ""} sourceId={product?.id} />
 
-    <SalesProblemSelector media={media} />
-    <CoachPhilosophySeries media={media} />
-    <SalesProductExplorer body={product ? learnerFacingMediaBody(product.body, product.title) : ""} sourceId={product?.id} />
+      {demos.length > 0 && <section data-sales-block="6"><header><p data-sales-label>See the system in action</p><h3>Real training. Real app demonstrations.</h3></header>
+        <div data-sales-video-grid>{demos.map((video) => <ApprovedSalesVideo key={video.id} video={video} />)}</div></section>}
 
-    <section data-sales-block="7"><header><p data-sales-label>The Elite Pocket PT community</p><h3>Real people. Real experiences.</h3></header>
-      <ApprovedMemberTestimonials members={media.testimonials} /><AppDownloadLinks secondary /></section>
+      {membership && <section data-sales-block="8" data-sales-benefits>
+        <header><p data-sales-label>Inside App Membership</p><h3>Everything working towards your goals.</h3></header>
+        {membershipParts ? <div data-sales-benefit-grid data-sales-source={membership.id}>{membershipParts.map((part) => <details key={part.source}>
+          <summary><SalesIcon name={part.icon} /><h4>{part.title}</h4><span aria-hidden="true">+</span></summary>
+          <div><h5>{part.source}</h5><PostWorkoutTextBody body={part.body.replace("Elite Pocket PT is an app-based coaching system", "App Membership is an app-based coaching system")} headingLevel={5} /></div>
+        </details>)}</div> : <SalesDetails title={membership.title} body={membership.body} id={membership.id} />}
+        <p data-sales-note>Health and readiness features depend on connected data and available functionality. One metric cannot assess complete readiness.</p>
+      </section>}
 
-    {demos.length > 0 && <section data-sales-block="6"><header><p data-sales-label>See the system in action</p><h3>Real training. Real app demonstrations.</h3></header>
-      <div data-sales-video-grid>{demos.map((video) => <ApprovedSalesVideo key={video.id} video={video} />)}</div></section>}
+        {product?.mediaUrl && <figure data-sales-product-art><PostWorkoutImage src={product.mediaUrl} alt={product.title} width={1672} height={941} />
+          <a href={product.mediaUrl} target="_blank" rel="noopener noreferrer">Open full-size product infographic <span className="sr-only">(opens in a new tab)</span><span aria-hidden="true"> ↗</span></a></figure>}
+      <section data-sales-block="7"><header><p data-sales-label>The Elite Pocket PT community</p><h3>Real people. Real experiences.</h3></header>
+        <ApprovedMemberTestimonials members={media.testimonials} /></section>
 
+      {/* Preserve unfamiliar future content without enabling unapproved videos. */}
+      {blocks.filter((block) => !known.has(block.id)).map((block) => <section key={block.id} data-sales-extra>
+        {block.mediaUrl && ["image", "infographic"].includes(block.type) && <PostWorkoutImage src={block.mediaUrl} alt={block.title} />}
+        {block.type !== "video" && <SalesDetails title={block.title || "Further information"} body={learnerFacingMediaBody(block.body, block.title)} id={block.id} />}
+      </section>)}
 
-
-    {membership && <section data-sales-block="8" data-sales-benefits>
-      <header><p data-sales-label>Your membership</p><h3>Everything working towards your goals.</h3></header>
-      {membershipParts ? <div data-sales-benefit-grid data-sales-source={membership.id}>{membershipParts.map((part) => <details key={part.source}>
-        <summary><SalesIcon name={part.icon} /><h4>{part.title}</h4><span aria-hidden="true">+</span></summary>
-        <div><h5>{part.source}</h5><PostWorkoutTextBody body={part.body} headingLevel={5} /></div>
-      </details>)}</div> : <SalesDetails title={membership.title} body={membership.body} id={membership.id} />}
-      <p data-sales-note>Health and readiness features depend on connected data and available functionality. One metric cannot assess complete readiness.</p>
-    </section>}
-
-    <div data-sales-decision>
-    <section data-sales-block="9" data-sales-value>
-      <header><p data-sales-label>Professional coaching principles. Accessible pricing.</p><h3>A system you can put into practice.</h3></header>
-      <div data-sales-price-comparison>
-        {closing?.body.includes("$1,000") && <div data-sales-comparison-example><h4>Illustrative private coaching example</h4><p data-sales-price>$1,000 <span>/ month</span></p><p>Services and direct coach access vary by provider.</p></div>}
-        <div data-sales-standard-price><h4>Elite Pocket PT</h4><p data-sales-price>$29 <span>USD / month</span></p><p>Standard monthly app membership.</p></div>
-      </div>
-      <p data-sales-note>Illustrative comparison, not like-for-like services. App membership is not unlimited one-to-one personal coaching.</p>
-    </section>
-
-    <section data-sales-block="10" data-sales-faq><header><p data-sales-label>Before you begin</p><h3>Your questions, answered.</h3></header>
-      {[
-        ["Do I need to be an experienced athlete?", "No. You do not have to be an elite athlete to benefit from sound coaching principles. The system supports people training for performance, improving strength, managing nutrition or working towards long-term physical capability."],
-        ["What training and nutrition support is included?", "Structured training, workout logging, nutrition tracking and feedback help you apply coaching principles consistently. Explore the membership details above for the complete description."],
-        ["Can it help me understand my recovery?", "Available health and readiness information can inform training decisions alongside training history and individual context. Connected features require compatible devices, permissions and relevant data; no single metric is a complete readiness assessment."],
-        ["Is this private one-to-one coaching?", "No. Elite Pocket PT is an app-based coaching system, not an unlimited one-to-one personal coaching subscription."],
-        ["How much does membership cost?", "The standard monthly membership is $29 USD. This is not a webinar-exclusive discount."],
-        ["How do I get started?", "Download Elite Pocket PT from the Apple App Store or Google Play Store, then select your membership through the subscription options available in the app. Purchasing is optional and is not required to complete this webinar."],
-      ].map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-    </section>
-
+      <WorkWithUsVideo video={media.workWithUs} />
     </div>
 
-    {/* Preserve unfamiliar future content rather than silently discarding it. */}
-    {blocks.filter((block) => !known.has(block.id)).map((block) => <section key={block.id} data-sales-extra>
-      {block.mediaUrl && ["image", "infographic"].includes(block.type) && <PostWorkoutImage src={block.mediaUrl} alt={block.title} />}
-      {block.type !== "video" && <SalesDetails title={block.title || "Further information"} body={learnerFacingMediaBody(block.body, block.title)} id={block.id} />}
-    </section>)}
+    <CoachingOptions saveStatus={saveStatus} />
 
-    <section data-sales-block="11" data-sales-final>
-      <header><div data-sales-brand><PostWorkoutImage src="/icon.png" alt="Elite Pocket PT official logo" width={64} height={64} sizes="48px" /><span>Elite Pocket PT</span></div>
-        <h3>Your next chapter<br /><span>starts here.</span></h3></header>
-      {product?.mediaUrl && <figure data-sales-product-art><PostWorkoutImage src={product.mediaUrl} alt={product.title} width={1672} height={941} />
-        <a href={product.mediaUrl} target="_blank" rel="noopener noreferrer">Open full-size product infographic <span className="sr-only">(opens in a new tab)</span><span aria-hidden="true"> ↗</span></a></figure>}
-      <div data-sales-final-offer><div><ul><li>Structured training</li><li>Nutrition support</li><li>Health and recovery</li><li>Progress tracking</li></ul></div>
-        <div><p data-sales-price>$29 <span>USD / month</span></p><p>Standard monthly membership</p><div data-pwn-membership data-sales-purchase><AppDownloadLinks /></div></div></div>
-      <p data-sales-note>App-based coaching, not unlimited one-to-one personal coaching. Download the app, then select your membership through the available in-app subscription process.</p>
-      {closing && <SalesDetails title="Read the full membership invitation" body={membershipDownloadInvitation(closing.body)} id={closing.id} />}
-    </section>
+    <div className={styles.sales}>
+      <section data-sales-block="10" data-sales-faq>
+        <header><p data-sales-label>Before you begin</p><h3>Your questions, answered.</h3></header>
+        {[
+          ["Do I need to be an experienced athlete?", "No. You can build strength, improve your nutrition or train for long-term mobility at your own level."],
+          ["What training and nutrition support is included?", "Every option includes the app. Choose weekly feedback for independent training, a focused six-week programme or a personal plan written by Mike."],
+          ["Can it help me understand my recovery?", "Health and readiness information can inform training decisions alongside training history and individual context. Connected features require compatible devices, permissions and relevant data. No single metric is a complete readiness assessment."],
+          ["Can I work directly with Mike?", "Yes. VIP Coaching includes individual programming, nutrition planning and two private calls each month. App Membership supports independent training."],
+          ["How much does membership cost?", "See the monthly and annual options in the comparison above. The standard membership price is not a webinar-exclusive discount."],
+          ["How do I get started?", "Choose a service above. For App Membership, choose your platform next. Purchasing is optional and is not required to complete this webinar."],
+        ].map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+      </section>
+      <details data-sales-context>
+          <summary>What might a traditional private coach charge?</summary>
+          <p>A private coach might charge $1,000 a month. This illustrative example is for an outside provider. Services vary. For our VIP Coaching price and support, see the comparison above.</p>
+      </details>
+
+      <section data-sales-block="11" data-sales-final>
+        <header>
+          <div data-sales-brand><PostWorkoutImage src="/icon.png" alt="Elite Pocket PT official logo" width={64} height={64} sizes="48px" /><span>Elite Pocket PT</span></div>
+          <h3>Put your plan into practice.</h3>
+        </header>
+        <p>Take the final quiz to complete your free masterclass. You can return to the coaching options whenever you’re ready.</p>
+        <a href="#pwn-options">Compare coaching options ↑</a>
+        {closing && <SalesDetails title="A final note from Coach Mike" body={invitationBody(closing.body)} id={closing.id} />}
+      </section>
+    </div>
   </div>;
 }

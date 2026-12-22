@@ -1,0 +1,111 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { z } from "zod";
+import { readObject } from "@/lib/newsletterDelivery/service";
+import { HttpError } from "./server";
+import { type Counts, projectCounts } from "./intake";
+
+export const contact = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254).toLowerCase(),
+  consent: z.literal(true),
+}).strict();
+const answer = z.string().trim().min(1).max(600);
+export const questionnaire = contact.extend({
+  age: z.number().int().min(18).max(120),
+  goals: answer,
+  routine: answer,
+  challenges: answer,
+  reason: answer,
+  expectations: answer,
+  investment: z.literal(true),
+});
+export const unavailable = "VIP coaching is temporarily unavailable.";
+export function origin() {
+  const url = new URL(process.env.NEXT_PUBLIC_SITE_URL!);
+  if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
+    throw Error();
+  }
+  return url.origin;
+}
+export function sign(input: string) {
+  const key = process.env.WEBSITE_INTAKE_HASH_SECRET;
+  if (!key || key.length < 32) throw Error();
+  return createHmac("sha256", key).update(input).digest("base64url");
+}
+export async function rpc<T = Record<string, string>>(
+  op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open",
+  p: Record<string, unknown> = {},
+): Promise<T> {
+  const ref = process.env.WEBSITE_INTAKE_REF;
+  const key = process.env.WEBSITE_INTAKE_SECRET;
+  if (!ref || !/^[a-z]{20}$/.test(ref) || ref === "bbxhhjyvzwkddazcioqr" ||
+    !key || !/^sb_secret_[A-Za-z0-9_-]{20,}$/.test(key) ||
+    [process.env.SB_SERVICE_ROLE_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].includes(key) ||
+    [process.env.SB_URL, process.env.NEXT_PUBLIC_SUPABASE_URL].some(url => url?.includes(ref))) {
+    throw Error("Commercial intake is not configured");
+  }
+  const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/website_vip_intake", {
+    method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify({ op, p, target: ref }),
+  });
+  if (!response.ok) throw Error("vip_unavailable");
+  const data = await response.json();
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("vip_unavailable");
+  if (data.error) {
+    const reasons: Record<string, string> = {
+      closed: "Applications are closed.",
+      full: "All places are taken or reserved.",
+      limited: "Please try again later.",
+    };
+    throw new HttpError(
+      data.error === "limited" ? 429 : 409,
+      reasons[data.error] || "This action is no longer available.",
+    );
+  }
+  return data;
+}
+export function reply(data: unknown, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
+  });
+}
+export async function handle(task: () => Promise<unknown>) {
+  try {
+    return reply(await task());
+  } catch (err) {
+    if (err instanceof HttpError) return reply({ error: err.message }, err.status);
+    if (err instanceof z.ZodError) return reply({ error: "Check the details and required choices." }, 400);
+    return reply({ state: "unavailable", error: unavailable }, 503);
+  }
+}
+export async function body(r: Request) {
+  if (
+    r.headers.get("origin") !== origin() ||
+    r.headers.get("content-type")?.split(";")[0] !== "application/json"
+  ) throw new HttpError(403, "Please use the website form.");
+  try {
+    return await readObject(r, 20000);
+  } catch {
+    throw new HttpError(400, "Invalid submission.");
+  }
+}
+export async function availability() {
+  const result = projectCounts(await rpc<Counts>("availability"));
+  if (!result) throw Error();
+  return result;
+}
+export async function submit(r: Request, wait = false) {
+  const data = (wait ? contact : questionnaire).parse(await body(r));
+  const { name, email, ...answers } = data;
+  const bucket = sign(
+    "intake:" + (r.headers.get("x-vercel-forwarded-for") || r.headers.get("x-real-ip") || "local"),
+  );
+  const result = await rpc<{received: boolean}>(wait ? "wait" : "application", {
+    name, email, bucket, answers, version: "vip-1",
+  });
+  if (result.received !== true) throw Error("intake unavailable");
+  return { received: true };
+}

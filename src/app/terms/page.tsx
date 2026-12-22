@@ -9,6 +9,14 @@ const sections = [
     ],
   },
   {
+    title: "VIP coaching",
+    body: [
+      "Applications are free for adults aged 18 or over. An approved invitation reserves a place for 48 hours. Subscription begins after payment and renews at $199 USD per month until cancelled.",
+      "VIP includes individual training programming and nutrition planning by Coach Mike, two private coaching calls per month and full Elite Pocket PT app membership. Existing paid members need an individual review before subscribing.",
+      "Contact mike@elitepocketpt.com about cancellation or an existing membership. Applying or joining the waiting list does not authorise a charge.",
+    ],
+  },
+  {
     title: "Payments and external checkout",
     body: [
       "Payments and subscription management may be handled through Stripe or another external checkout or payment provider.",

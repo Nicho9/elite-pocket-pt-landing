@@ -119,7 +119,7 @@ export function PostWorkoutQuizResults({ result, saveStatus, onContinue, onRevie
       <div data-pwn-result-actions>
         {result.passed ? (
           <button type="button" data-pwn-primary onClick={onContinue} disabled={saveStatus === "saving"}>
-            {result.finalSection ? "View membership options" : "Continue to next section"}
+            {result.finalSection ? "View coaching options" : "Continue to next section"}
           </button>
         ) : <button type="button" data-pwn-primary onClick={onReview}>Review and try again</button>}
         <button type="button" onClick={onClose}>Return to this section</button>

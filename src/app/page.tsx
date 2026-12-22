@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import PublicHeader from "./_components/PublicHeader";
 import { eliteBandPricing } from "@/lib/eliteBandPricing";
+import OfferComparison from "./_components/OfferComparison";
+import { billingOptions as fullAppBillingOptions, type BillingInterval } from "@/lib/commercialOffers";
 
 const iosAppStoreHref = "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840";
 const appleFreeTrialHref =
@@ -111,20 +113,20 @@ const coachMikeImages = [
   "/hero/coach-mike-athlete.png",
 ];
 
-type CheckoutPlan = "full_app" | "vip";
-type BillingInterval = "monthly" | "annual";
 type CheckoutStatus = "idle" | "loading" | "error";
-
-const fullAppBillingOptions = {
-  monthly: { label: "Monthly", price: "$29", period: "month" },
-  annual: { label: "Annual", price: "$199", period: "year" },
-} as const;
 
 export default function Home() {
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const [activeCoachImage, setActiveCoachImage] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState<CheckoutPlan | null>(null);
+  const webTrigger = useRef<HTMLButtonElement>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [showPlatforms, setShowPlatforms] = useState(false);
+  const [paused, setPaused] = useState(true);
+  const [rotateCoach, setRotateCoach] = useState(false);
+  const optionsRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const [fullAppBillingInterval, setFullAppBillingInterval] = useState<BillingInterval>("monthly");
   const [checkoutBillingInterval, setCheckoutBillingInterval] = useState<BillingInterval>("monthly");
   const [checkoutName, setCheckoutName] = useState("");
@@ -134,13 +136,42 @@ export default function Home() {
   const [checkoutStatus, setCheckoutStatus] = useState<CheckoutStatus>("idle");
   const [checkoutErrorMessage, setCheckoutErrorMessage] = useState("");
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveCoachImage((current) => (current + 1) % coachMikeImages.length);
-    }, 4000);
 
-    return () => window.clearInterval(timer);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      const video = heroVideoRef.current;
+      setRotateCoach(!motion.matches);
+      if (motion.matches) video?.pause();
+      else void video?.play().catch(() => setPaused(true));
+    };
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (!rotateCoach) return;
+    const timer = window.setInterval(() => setActiveCoachImage(index => (index + 1) % coachMikeImages.length), 4000);
+    return () => window.clearInterval(timer);
+  }, [rotateCoach]);
+
+  function focusOptions() {
+    optionsRef.current?.focus({ preventScroll: true });
+    optionsRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  useEffect(() => {
+    if (showPlatforms) focusOptions();
+  }, [showPlatforms]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!checkoutOpen || !dialog) return;
+    dialog.showModal();
+    dialog.querySelector("input")?.focus();
+    return () => dialog.close();
+  }, [checkoutOpen]);
 
   function handleToggleHeroSound() {
     const video = heroVideoRef.current;
@@ -158,9 +189,9 @@ export default function Home() {
     }
   }
 
-  function openCheckout(plan: CheckoutPlan) {
-    setSelectedCheckoutPlan(plan);
-    setCheckoutBillingInterval(plan === "full_app" ? fullAppBillingInterval : "monthly");
+  function openCheckout() {
+    setCheckoutOpen(true);
+    setCheckoutBillingInterval(fullAppBillingInterval);
     setCheckoutStatus("idle");
     setCheckoutErrorMessage("");
   }
@@ -168,7 +199,9 @@ export default function Home() {
   function closeCheckout() {
     if (checkoutStatus === "loading") return;
 
-    setSelectedCheckoutPlan(null);
+    dialogRef.current?.close();
+    webTrigger.current?.focus();
+    setCheckoutOpen(false);
     setCheckoutStatus("idle");
     setCheckoutErrorMessage("");
     setCheckoutPassword("");
@@ -208,7 +241,7 @@ export default function Home() {
       return;
     }
 
-    if (!selectedCheckoutPlan) {
+    if (!checkoutOpen) {
       setCheckoutStatus("error");
       setCheckoutErrorMessage("Please select a checkout plan to continue.");
       return;
@@ -226,8 +259,8 @@ export default function Home() {
           name: trimmedName,
           email: trimmedEmail,
           password: checkoutPassword,
-          plan: selectedCheckoutPlan,
-          ...(selectedCheckoutPlan === "full_app" ? { billingInterval: checkoutBillingInterval } : {}),
+          plan: "full_app",
+          billingInterval: checkoutBillingInterval,
         }),
       });
 
@@ -260,19 +293,12 @@ export default function Home() {
     }
   }
 
-  const checkoutPlanLabel =
-    selectedCheckoutPlan === "vip" ? "VIP Coaching" : "Full App Access";
-  const checkoutTitle =
-    selectedCheckoutPlan === "vip"
-      ? "Create your VIP Coaching account"
-      : "Create your Elite Pocket PT account";
-
   return (
     <>
       <PublicHeader home />
 
-      <main className="min-h-screen bg-[#F5F7FB] text-[#111827]">
-      <section className="bg-[#080A0D] px-5 pb-12 pt-24 text-white lg:pb-16">
+      <main className="min-h-screen bg-[#F5F7FB] text-[#111827] wrap-anywhere">
+      <section className="bg-[#080A0D] px-5 pb-10 pt-24 text-white lg:pb-16">
         <div className="mx-auto w-full max-w-7xl">
           <div className="grid items-center gap-9 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:gap-12">
             <div className="max-w-xl lg:py-6">
@@ -281,37 +307,30 @@ export default function Home() {
                 alt="Elite Pocket PT"
                 width={954}
                 height={308}
-                className="h-auto w-64 opacity-90 sm:w-72 lg:w-80"
+                className="h-auto w-52 sm:w-60 lg:w-64"
               />
-              <h1 className="mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-[2.15rem] lg:text-[clamp(2rem,2.2vw,2.15rem)]">
-                <span className="block">TRAIN. EAT. RECOVER. PROGRESS.</span>
-                <span className="mt-1 block">ALL IN ONE SYSTEM.</span>
+              <h1 className="mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-[2.15rem] lg:text-[clamp(2.3rem,3vw,3rem)] text-balance">
+                Look better. Move better. Stay stronger for longer.
               </h1>
-              <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/72 sm:text-lg">
-                Elite Pocket PT connects your training, nutrition, health and recovery so every part of your performance works together.
+              <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/80 sm:text-lg">
+                Expert fitness and nutrition coaching for adults over 30. Build a stronger, healthier body with the level of personal support that suits your goals, lifestyle and budget.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a
-                  href={appleFreeTrialHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-[#8DBBFF]/50 bg-[linear-gradient(180deg,#1D6AE5_0%,#1157D8_100%)] px-7 py-3.5 text-sm font-extrabold tracking-[0.06em] text-white shadow-[0_16px_42px_rgba(17,87,216,0.42),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:-translate-y-1 hover:brightness-110 active:translate-y-0 sm:text-base"
-                >
-                  START YOUR FREE TRIAL
+                <a href="#pricing" className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#1157D8] px-6 py-3 text-base font-bold text-white shadow-[0_12px_32px_#1157D844] hover:bg-[#0A46B7]">
+                  Ways to Work With Us
                 </a>
-                <a
-                  href="#integrated-system"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/20 bg-white/5 px-7 py-3.5 text-sm font-bold tracking-[0.06em] text-white transition hover:border-[#8DBBFF]/60 hover:bg-white/10 sm:text-base"
-                >
-                  EXPLORE THE SYSTEM
-                </a>
+                <Link href="/vip-webinars" className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/30 bg-white/5 px-6 py-3 font-bold hover:bg-white/15">
+                  Free Webinars
+                </Link>
               </div>
             </div>
             <div className="relative overflow-hidden rounded-[2rem] bg-[#111418] shadow-[0_32px_100px_rgba(0,0,0,0.46)] ring-1 ring-white/[0.06] lg:-mr-4">
               <video
                 ref={heroVideoRef}
                 poster="/hero/landing-hero-poster.jpg"
-                autoPlay
+                aria-label="Elite Pocket PT app demonstration"
+                onPlay={() => setPaused(false)}
+                onPause={() => setPaused(true)}
                 muted={!soundEnabled}
                 loop
                 playsInline
@@ -324,11 +343,21 @@ export default function Home() {
                 />
                 <source src="/hero/landing-hero-video.mp4" type="video/mp4" />
               </video>
+              <button type="button" aria-label={paused ? "Play hero video" : "Pause hero video"}
+                onClick={() => {
+                  const video = heroVideoRef.current;
+                  if (!video) return;
+                  if (video.paused) void video.play().catch(() => setPaused(true));
+                  else video.pause();
+                }}
+                className="absolute bottom-5 left-5 min-h-11 rounded-full bg-black/75 px-4 text-sm font-bold text-white">
+                {paused ? "Play" : "Pause"}
+              </button>
               <button
                 type="button"
                 onClick={handleToggleHeroSound}
                 aria-label={soundEnabled ? "Mute hero video" : "Play hero video sound"}
-                className="absolute bottom-5 right-5 z-20 flex size-11 items-center justify-center rounded-full border border-white/10 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/30 sm:size-12"
+                className="absolute bottom-5 right-5 z-20 flex size-11 items-center justify-center rounded-full border border-white/10 bg-black/75 text-white backdrop-blur-md transition hover:bg-black/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/30 sm:size-12"
               >
                 <svg
                   aria-hidden="true"
@@ -351,6 +380,101 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+
+      <section id="coach-mike" className="scroll-mt-20 bg-white px-5 py-11 sm:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-7 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
+          <div className="order-last mx-auto w-full max-w-60 md:order-first">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-slate-100">
+              <Image src={coachMikeImages[activeCoachImage]} alt={["Mike Nicholson coaching a squat", "Coach Mike in competition", "Coach Mike training"][activeCoachImage]}
+                fill sizes="240px" className="object-cover" />
+            </div>
+            <div className="flex flex-wrap items-center justify-center">
+              {coachMikeImages.map((src, index) => (
+                <button key={src} type="button" className="grid size-[44px] shrink-0 cursor-pointer place-items-center"
+                  aria-label={"Coach photo " + (index + 1)} aria-pressed={activeCoachImage === index}
+                  onClick={() => { setRotateCoach(false); setActiveCoachImage(index); }}>
+                  <span className={activeCoachImage === index ? "size-2.5 rounded-full bg-[#1157D8]" : "size-2.5 rounded-full bg-slate-400"} />
+                </button>
+              ))}
+              <button type="button" className="min-h-11 px-2 text-sm font-bold text-[#1157D8]" onClick={() => setRotateCoach(value => !value)}>
+                {rotateCoach ? "Pause photos" : "Play photos"}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Meet Coach Mike</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Mike Nicholson</h2>
+            <p className="mt-3 font-bold">M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance</p>
+            <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+                20+ years of coaching experience working with Olympic athletes, Premier League footballers, UFC fighters, CrossFit Games athletes and everyday people who want a structured system that delivers real results.
+            </p>
+            <details className="mt-2 max-w-3xl leading-7 text-slate-700">
+              <summary className="min-h-11 cursor-pointer py-2 font-bold text-[#1157D8]">Read Mike’s full story</summary>
+              <p className="max-w-3xl leading-8">
+                Elite Pocket PT is built on a simple principle: combine science and research with over 20 years of real coaching experience to bridge the gap between the lab and real life.
+                <br />
+                <br />
+                Training, nutrition and recovery are all integrated into one system — giving you everything you need to succeed so you can train and eat with confidence, feel supported through the process, and trust that what you’re doing works.
+                <br />
+                <br />
+                No generic AI programming. Just a structured system that drives results through consistency, clarity and real coaching principles.
+              </p>
+            </details>
+            <div className="mt-4 border-l-4 border-[#1157D8] pl-5">
+              <h2 className="text-2xl font-bold tracking-tight">Functional Longevity</h2>
+              <p className="mt-2 max-w-2xl leading-7 text-slate-700">
+                Our flagship training philosophy builds strength, fitness and mobility for everyday life. Train progressively, fuel your sessions and use recovery to guide what you do next.
+              </p>
+              <a href="#integrated-system" className="mt-1 inline-flex min-h-11 items-center font-bold text-[#1157D8]">Explore the integrated system →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="pricing" className="scroll-mt-[72px]">
+        <OfferComparison placement="home" idPrefix="home-offers" onMembership={() => showPlatforms ? focusOptions() : setShowPlatforms(true)} />
+      </div>
+      {showPlatforms && (
+        <section ref={optionsRef} id="membership-options" tabIndex={-1} aria-labelledby="platform-title"
+          className="scroll-mt-[72px] bg-[#080A0D] px-5 py-12 text-white">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="platform-title" className="text-center text-3xl font-bold">Start your app membership</h2>
+            <p className="mt-2 text-center text-slate-200">Choose where to subscribe. Store pricing and trial eligibility are confirmed by your platform.</p>
+            <div className="mt-8 grid gap-4 lg:grid-cols-3">
+              <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
+                <h3 className="text-xl font-bold">Web checkout</h3>
+                <fieldset className="mt-3">
+                  <legend>Choose your billing period</legend>
+                  {(["monthly", "annual"] as const).map(interval => {
+                    const option = fullAppBillingOptions[interval];
+                    return <label key={interval} className="flex min-h-11 cursor-pointer items-center gap-3">
+                      <input type="radio" name="billing" checked={fullAppBillingInterval === interval}
+                        value={interval} onChange={() => setFullAppBillingInterval(interval)} />
+                      {option.label} · {option.price} USD/{option.period}
+                    </label>;
+                  })}
+                </fieldset>
+                <button type="button" className="mt-3 min-h-12 rounded-full bg-[#1157D8] px-5 py-2 font-bold" ref={webTrigger} onClick={openCheckout}>Start web checkout</button>
+                <p className="mt-3 text-sm leading-6 text-slate-300">Create your account, then pay securely with Stripe. Manage your subscription online.</p>
+              </div>
+              <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
+                <h3 className="text-xl font-bold">iPhone or iPad</h3>
+                <p className="mt-3 text-slate-200">Get the app and set up your subscription through Apple.</p>
+                <a className="mt-6 block py-3 font-bold text-[#9BC4FF] underline" href={iosAppStoreHref}>Download on the App Store</a>
+                <a className="block py-3 font-bold text-[#9BC4FF] underline" href={appleFreeTrialHref}>Check eligibility for the 3-day Apple trial</a>
+              </div>
+              <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
+                <h3 className="text-xl font-bold">Android</h3>
+                <p className="mt-3 text-slate-200">Get the app from Google Play, then create your account and subscribe in the app.</p>
+                <a className="mt-6 block py-3 font-bold text-[#9BC4FF] underline" href="https://play.google.com/store/apps/details?id=com.elitepocketpt.app">Download on Google Play</a>
+              </div>
+            </div>
+            <a href="#pricing" className="mt-5 inline-flex min-h-11 items-center font-bold underline" onClick={() => setShowPlatforms(false)}>Compare all options</a>
+            <Link href="/login" className="ml-6 inline-flex min-h-11 items-center underline">Existing member? Log in</Link>
+          </div>
+        </section>
+      )}
 
       <section id="integrated-system" className="scroll-mt-24 bg-[linear-gradient(180deg,#F5F7FB_0%,#EEF5FF_52%,#F5F7FB_100%)] px-5 py-20">
         <div className="mx-auto max-w-7xl">
@@ -401,7 +525,7 @@ export default function Home() {
             ].map((area, index, areas) => (
               <article
                 key={area.title}
-                className="relative h-[300px] overflow-visible rounded-[1.6rem] border border-[#4D8BEE]/35 bg-[linear-gradient(145deg,#111923_0%,#0B1220_100%)] px-6 py-7 shadow-[0_18px_42px_rgba(15,23,42,0.18),0_0_26px_rgba(17,87,216,0.24)] sm:h-[330px] sm:px-7 xl:h-[326px] xl:px-6"
+                className="relative min-h-[300px] overflow-visible rounded-[1.6rem] border border-[#4D8BEE]/35 bg-[linear-gradient(145deg,#111923_0%,#0B1220_100%)] px-6 py-7 shadow-[0_18px_42px_rgba(15,23,42,0.18),0_0_26px_rgba(17,87,216,0.24)] sm:h-[330px] sm:px-7 xl:h-[326px] xl:px-6"
               >
                 <span
                   aria-hidden="true"
@@ -426,7 +550,7 @@ export default function Home() {
                   </span>
                 )}
 
-                <div className="relative grid h-full grid-cols-[1.2fr_0.8fr] items-center gap-2.5 sm:grid-cols-[1.08fr_0.92fr] sm:gap-4">
+                <div className="relative grid h-full grid-cols-[minmax(0,1.2fr)_minmax(70px,0.8fr)] items-center gap-2.5 sm:grid-cols-[1.08fr_0.92fr] sm:gap-4">
                   <div className="min-w-0">
                     <h3 className="text-xl font-bold tracking-tight text-white">
                       {area.title}
@@ -442,7 +566,7 @@ export default function Home() {
                   </div>
 
                   <div className="flex h-full items-center justify-center">
-                    <div className="relative h-[210px] w-[97px] overflow-hidden rounded-[1.25rem] border border-white/15 bg-[#070A0E] shadow-[0_14px_28px_rgba(0,0,0,0.35),0_0_18px_rgba(17,87,216,0.16)] sm:h-[248px] sm:w-[114px] xl:h-[248px] xl:w-[114px]">
+                    <div className="relative aspect-[97/210] w-full max-w-[97px] overflow-hidden rounded-[1.25rem] border border-white/15 bg-[#070A0E] shadow-[0_14px_28px_rgba(0,0,0,0.35),0_0_18px_rgba(17,87,216,0.16)] sm:h-[248px] sm:w-[114px] xl:h-[248px] xl:w-[114px]">
                       <Image
                         src={area.image}
                         alt={area.alt}
@@ -456,68 +580,6 @@ export default function Home() {
               </article>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="bg-[#F5F7FB] px-5 pb-20">
-        <div className="mx-auto max-w-7xl">
-          <Link
-            href="/elite-band"
-            aria-label="Discover Elite Band, coming soon"
-            className="group relative block overflow-hidden rounded-[2rem] border border-[#4D8BEE]/35 bg-[linear-gradient(135deg,#0B1220_0%,#101B31_52%,#061B45_100%)] p-6 shadow-[0_28px_80px_rgba(15,23,42,0.3),0_0_42px_rgba(17,87,216,0.18)] transition duration-300 hover:-translate-y-1 hover:border-[#8DBBFF]/65 hover:shadow-[0_34px_90px_rgba(15,23,42,0.36),0_0_54px_rgba(17,87,216,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BC4FF] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F5F7FB] sm:p-8 lg:p-10"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-24 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full bg-[#1157D8]/20 blur-3xl transition duration-500 group-hover:bg-[#1157D8]/30"
-            />
-            <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
-              <div className="contents lg:block">
-                <div className="order-1">
-                  <p className="w-full max-w-[46rem] rounded-[1rem] border border-[#6EA8FF]/55 bg-[#1157D8]/20 px-4 py-3 text-center text-xs font-extrabold uppercase tracking-[0.14em] text-[#D7E4FF] shadow-[0_0_22px_rgba(59,130,246,0.28),inset_0_1px_0_rgba(255,255,255,0.12)] sm:px-5 sm:text-sm sm:tracking-[0.18em] lg:text-left">
-                    COMING SOON — PRE-ORDERS START 1ST OCT 2026
-                  </p>
-                  <p className="mt-5 text-sm font-bold uppercase tracking-[0.24em] text-[#9BC4FF]">
-                    Elite Band
-                  </p>
-                  <h2 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                    Your body changes. Your training should too.
-                  </h2>
-                </div>
-
-                <div className="order-3 mt-6 lg:mt-0">
-                  <p className="max-w-xl text-base font-medium leading-7 text-[#D7E4FF] sm:text-lg sm:leading-8">
-                    Elite Band is being built to connect your real-world physiology directly to Elite Pocket PT — turning recovery, training and health data into information the system can use to understand what should happen next.
-                  </p>
-                  <div className="mt-5 space-y-2 text-base font-semibold leading-7 text-[#D7E4FF]">
-                    <p>{eliteBandPricing.package}</p>
-                    <p>{eliteBandPricing.existingSubscriber}</p>
-                    <p className="text-sm font-medium leading-6 text-[#9BC4FF]">
-                      {eliteBandPricing.terms}
-                    </p>
-                  </div>
-                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                    <span className="text-sm font-bold uppercase tracking-[0.16em] text-[#9BC4FF]">
-                      Unlock the full system.
-                    </span>
-                    <span className="inline-flex items-center gap-2 text-base font-bold text-white transition group-hover:text-[#B8D5FF]">
-                      Discover Elite Band <span aria-hidden="true">→</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="order-2 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#07101F] shadow-[0_20px_52px_rgba(0,0,0,0.32)]">
-                <Image
-                  src="/elite-band-landing-card-v2.png"
-                  alt="Elite Band wearable and premium presentation box"
-                  width={1672}
-                  height={941}
-                  sizes="(min-width: 1024px) 55vw, 100vw"
-                  className="h-auto w-full transition duration-500 group-hover:scale-[1.015]"
-                />
-              </div>
-            </div>
-          </Link>
         </div>
       </section>
 
@@ -610,140 +672,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-[#080A0D] px-4 py-2 sm:px-5">
-        <div className="mx-auto flex w-full max-w-7xl justify-center">
-          <a
-            href={appleFreeTrialHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-14 w-full max-w-md cursor-pointer items-center justify-center rounded-full border border-[#8DBBFF]/50 bg-[linear-gradient(180deg,#1D6AE5_0%,#1157D8_100%)] px-10 py-4 text-center text-lg font-extrabold text-white shadow-[0_16px_42px_rgba(17,87,216,0.42),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:-translate-y-1 hover:brightness-110 hover:shadow-[0_22px_54px_rgba(17,87,216,0.52),inset_0_1px_0_rgba(255,255,255,0.24)] active:translate-y-0 active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8DBBFF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080A0D] sm:w-72"
-          >
-            Get your FREE 3-day trial
-          </a>
-        </div>
-      </section>
-
-      <section className="bg-[#080A0D] px-5 pb-14 pt-4 text-white sm:pb-16">
-        <div className="mx-auto w-full max-w-7xl">
-          <div id="get-started" className="mx-auto grid w-full max-w-7xl scroll-mt-24 gap-4 lg:grid-cols-4">
-            <a
-              href={iosAppStoreHref}
-              className="group relative flex min-h-[17rem] overflow-hidden rounded-[2rem] border border-[#6EA8FF]/20 bg-[linear-gradient(145deg,#171E28_0%,#0D1218_58%,#090B0F_100%)] p-6 text-left shadow-[0_28px_80px_rgba(0,0,0,0.34)] ring-1 ring-[#1157D8]/10 transition duration-300 hover:-translate-y-1.5 hover:border-[#6EA8FF]/45 hover:shadow-[0_34px_90px_rgba(17,87,216,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/35"
-            >
-              <span className="absolute -right-16 -top-16 size-40 rounded-full bg-[#1157D8]/12 blur-3xl transition group-hover:bg-[#1157D8]/18" />
-              <span className="absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,#6EA8FF,transparent)] opacity-70" />
-              <span className="absolute right-5 top-5 flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-lg font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-[#6EA8FF]/40 group-hover:bg-[#1157D8]/20">
-                iOS
-              </span>
-              <span className="relative flex h-full flex-col justify-between gap-5">
-                <span>
-                  <span className="inline-flex w-fit rounded-full border border-[#6EA8FF]/20 bg-[#1157D8]/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#9BC4FF]">
-                    IOS APP
-                  </span>
-                  <span className="mt-5 block text-3xl font-bold leading-tight text-white">
-                    Download on iOS
-                  </span>
-                  <span className="mt-3 block text-sm font-medium leading-6 text-white/62">
-                    Get the app from the App Store, then create your account and subscription directly in the app with Apple Pay.
-                  </span>
-                </span>
-                <span className="inline-flex w-fit rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1157D8] transition group-hover:bg-[#EAF2FF]">
-                  Download on App Store
-                </span>
-              </span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => openCheckout("full_app")}
-              className="group relative flex min-h-[17rem] overflow-hidden rounded-[2rem] border border-[#6EA8FF]/25 bg-[linear-gradient(145deg,#1A6BFF_0%,#1157D8_42%,#092763_100%)] p-6 text-left shadow-[0_30px_90px_rgba(17,87,216,0.32)] ring-1 ring-white/15 transition duration-300 hover:-translate-y-1.5 hover:border-white/35 hover:shadow-[0_38px_100px_rgba(17,87,216,0.42)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6EA8FF]/35"
-            >
-              <span className="absolute -right-16 -top-16 size-40 rounded-full bg-white/15 blur-3xl transition group-hover:bg-white/20" />
-              <span className="absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.95),transparent)] opacity-80" />
-              <span className="absolute right-5 top-5 flex size-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-lg font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-                PT
-              </span>
-              <span className="relative flex h-full flex-col justify-between gap-5">
-                <span>
-                  <span className="inline-flex w-fit rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white/85">
-                    WEB CHECKOUT
-                  </span>
-                  <span className="mt-5 block text-3xl font-bold leading-tight text-white">
-                    Subscribe on the Web
-                  </span>
-                  <span className="mt-3 block text-sm font-medium leading-6 text-white/75">
-                    Create your account and start your membership through the secure Stripe checkout.
-                  </span>
-                </span>
-                <span className="inline-flex w-fit rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1157D8] transition group-hover:bg-[#EAF2FF]">
-                  Start web checkout
-                </span>
-              </span>
-            </button>
-
-            <a
-              href="https://play.google.com/store/apps/details?id=com.elitepocketpt.app"
-              className="group relative flex min-h-[17rem] overflow-hidden rounded-[2rem] border border-[#6EA8FF]/20 bg-[linear-gradient(145deg,#121820_0%,#0B0F14_62%,#080A0D_100%)] p-6 text-left shadow-[0_28px_80px_rgba(0,0,0,0.3)] ring-1 ring-[#1157D8]/10 transition duration-300 hover:-translate-y-1.5 hover:border-[#6EA8FF]/45 hover:shadow-[0_34px_90px_rgba(17,87,216,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/35"
-            >
-              <span className="absolute -right-16 -top-16 size-40 rounded-full bg-[#1157D8]/12 blur-3xl transition group-hover:bg-[#1157D8]/18" />
-              <span className="absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,#6EA8FF,transparent)] opacity-70" />
-              <span className="absolute right-5 top-5 flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-lg font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-[#6EA8FF]/40 group-hover:bg-[#1157D8]/20">
-                GP
-              </span>
-              <span className="relative flex h-full flex-col justify-between gap-5">
-                <span>
-                  <span className="inline-flex w-fit rounded-full border border-[#6EA8FF]/20 bg-[#1157D8]/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#9BC4FF]">
-                    ANDROID APP
-                  </span>
-                  <span className="mt-5 block text-3xl font-bold leading-tight text-white">
-                    Download on Google Play
-                  </span>
-                  <span className="mt-3 block text-sm font-medium leading-6 text-white/62">
-                    Get the app from Google Play, then create your account and subscription directly in the app.
-                  </span>
-                </span>
-                <span className="inline-flex w-fit rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1157D8] transition group-hover:bg-[#EAF2FF]">
-                  Download on Google Play
-                </span>
-              </span>
-            </a>
-
-            <Link
-              href="/elite-8-week-transformation"
-              className="group relative flex min-h-[17rem] overflow-hidden rounded-[2rem] border border-[#6EA8FF]/25 bg-[linear-gradient(145deg,#101826_0%,#1157D8_50%,#061B45_100%)] p-6 text-left shadow-[0_30px_90px_rgba(17,87,216,0.28)] ring-1 ring-white/12 transition duration-300 hover:-translate-y-1.5 hover:border-white/35 hover:shadow-[0_38px_100px_rgba(17,87,216,0.36)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6EA8FF]/35"
-            >
-              <span className="absolute -right-16 -top-16 size-40 rounded-full bg-white/12 blur-3xl transition group-hover:bg-white/18" />
-              <span className="absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.82),transparent)] opacity-80" />
-              <span className="absolute right-5 top-5 flex size-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-lg font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-                8W
-              </span>
-              <span className="relative flex h-full flex-col justify-between gap-5">
-                <span>
-                  <span className="inline-flex w-fit rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white/85">
-                    £250 one-off
-                  </span>
-                  <span className="mt-5 block text-3xl font-bold leading-tight text-white">
-                    Elite 8-week Transformation
-                  </span>
-                  <span className="mt-2 block text-sm font-bold uppercase tracking-[0.18em] text-[#D7E4FF]">
-                    8 weeks
-                  </span>
-                  <span className="mt-4 block space-y-2 text-sm font-medium leading-6 text-white/75">
-                    <span className="block">Elite Pocket PT app access</span>
-                    <span className="block">Private WhatsApp cohort group</span>
-                    <span className="block">Educational webinar access</span>
-                    <span className="block">Training, nutrition, progress tracking, and accountability</span>
-                    <span className="block">Next transformation starts Monday 7 September 2026</span>
-                  </span>
-                </span>
-                <span className="inline-flex w-fit rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1157D8] transition group-hover:bg-[#EAF2FF]">
-                  View package details
-                </span>
-              </span>
-            </Link>
-          </div>
-        </div>
-      </section>
       <section
         id="live-nutrition-score"
         aria-labelledby="live-nutrition-score-heading"
@@ -822,12 +750,10 @@ export default function Home() {
               TRACKING → UNDERSTANDING → ACTION
             </p>
             <a
-              href={appleFreeTrialHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#pricing"
               className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#8DBBFF]/50 bg-[linear-gradient(180deg,#1D6AE5_0%,#1157D8_100%)] px-5 py-3 text-center text-sm font-extrabold tracking-[0.04em] text-white shadow-[0_12px_30px_rgba(17,87,216,0.24),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:-translate-y-1 hover:brightness-110 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/30 focus-visible:ring-offset-4 sm:w-auto sm:px-6"
             >
-              SEE YOUR LIVE NUTRITION SCORE
+              Compare coaching options
             </a>
             <p className="mt-2 max-w-md text-sm font-medium leading-5 text-[#4B5563]">
               Stop guessing whether you&apos;re on track. Let Elite Pocket PT show you.
@@ -851,8 +777,8 @@ export default function Home() {
             <div className="absolute left-[10%] right-[10%] top-12 hidden h-px bg-gradient-to-r from-transparent via-[#1157D8]/25 to-transparent lg:block" />
             {[
               {
-                title: "Choose how to start",
-                body: "Start through the iOS app with App Store payment, download on Google Play for Android, or create your account on the web through secure Stripe checkout. Full access from day one — cancel anytime.",
+                title: "Choose your coaching",
+                body: "Compare all three options first. For App Membership, choose iOS, Android or web after selecting your service.",
               },
               {
                 title: "Complete your setup",
@@ -937,6 +863,8 @@ export default function Home() {
 
                 <div className={`min-w-0 max-w-full ${pillar.reverse ? "lg:order-1" : ""}`}>
                   <div
+                    tabIndex={pillar.images.length > 1 ? 0 : undefined}
+                    role="group" aria-label={pillar.title + " screenshots"}
                     className={`max-w-full gap-4 rounded-[1.75rem] border border-white/80 bg-white/80 p-4 shadow-[0_14px_36px_rgba(15,23,42,0.08)] ${
                       pillar.imageLayout === "health"
                         ? "flex overflow-x-auto lg:grid lg:grid-cols-5 lg:justify-items-center lg:overflow-visible"
@@ -990,66 +918,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-white px-5 py-20">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.75fr)]">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-              Meet Coach Mike
-            </h2>
-            <p className="mt-4 max-w-3xl text-lg font-medium text-[#4B5563]">
-              A complete performance system built from real coaching methodology and practical experience.
-            </p>
-            <div className="mt-8 space-y-5 text-base font-medium text-[#4B5563]">
-              <div>
-                <p className="text-xl font-bold text-[#0B1220]">Mike Nicholson</p>
-                <p className="mt-1">
-                  M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance
-                </p>
-              </div>
-              <p className="max-w-3xl leading-8">
-                20+ years of coaching experience working with Olympic athletes, Premier League footballers, UFC fighters, CrossFit Games athletes and everyday people who want a structured system that delivers real results.
-              </p>
-              <p className="max-w-3xl leading-8">
-                Elite Pocket PT is built on a simple principle: combine science and research with over 20 years of real coaching experience to bridge the gap between the lab and real life.
-                <br />
-                <br />
-                Training, nutrition and recovery are all integrated into one system — giving you everything you need to succeed so you can train and eat with confidence, feel supported through the process, and trust that what you’re doing works.
-                <br />
-                <br />
-                No generic AI programming. Just a structured system that drives results through consistency, clarity and real coaching principles.
-              </p>
-            </div>
-            <a
-              href="#get-started"
-              className="mt-8 inline-flex rounded-full bg-[#1157D8] px-8 py-4 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.28)] transition hover:bg-[#0A39A8]"
-            >
-              Start your training
-            </a>
-          </div>
-
-          <div>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-[#F8FAFC] shadow-[0_18px_48px_rgba(15,23,42,0.12)]">
-              <Image
-                src={coachMikeImages[activeCoachImage]}
-                alt={`Coach Mike Nicholson ${activeCoachImage + 1}`}
-                fill
-                sizes="(min-width: 1024px) 32vw, 90vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="mt-4 flex justify-center gap-2">
-              {coachMikeImages.map((src, index) => (
-                <span
-                  key={src}
-                  className={`size-2 rounded-full ${index === activeCoachImage ? "bg-[#1157D8]" : "bg-[#CBD5E1]"}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="testimonials" className="bg-white px-5 py-20">
+      <section id="testimonials" className="scroll-mt-20 bg-white px-5 py-20">
         <div className="mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
             <h2 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
@@ -1060,7 +929,17 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-4 scroll-smooth sm:px-4 lg:px-8">
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {([-1, 1] as const).map(direction => (
+              <button type="button" key={direction} aria-controls="results-list"
+                className="min-h-11 rounded-full border border-slate-300 px-5 font-bold text-[#1157D8]"
+                onClick={() => {
+                  const list = resultsRef.current;
+                  if (list) list.scrollBy({ left: direction * ((list.firstElementChild?.clientWidth ?? 0) + 20) });
+                }}>{direction < 0 ? "Previous" : "Next"}</button>
+            ))}
+          </div>
+          <div id="results-list" tabIndex={0} role="group" aria-label="Client testimonials" ref={resultsRef} className="mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-4 motion-safe:scroll-smooth sm:px-4 lg:px-8">
             {[
               {
                 quote: "I used to train loads but never really saw much change, which was frustrating. This just made everything make sense. Within a couple of months I started leaning out and actually feeling strong, not just tired all the time. I finally feel confident in what I’m doing when I walk into the gym.",
@@ -1113,7 +992,7 @@ export default function Home() {
                   />
                 </div>
                 <div className="p-6">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm font-bold text-[#0B1220]">
                       {testimonial.label}
                     </p>
@@ -1132,167 +1011,104 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="pricing" className="scroll-mt-24 bg-[#F5F7FB] px-5 py-20">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="text-center text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-            Pricing
-          </h2>
-          <div className="mt-10 grid gap-8 lg:grid-cols-3">
-            {[
-              {
-                title: "Full App Access",
-                price: fullAppBillingOptions[fullAppBillingInterval].price,
-                smallText:
-                  "Complete access to the integrated Elite Pocket PT performance system: training, nutrition, health, recovery, mobility, progress, coaching feedback and community in one place.",
-                includes: [
-                  "Training",
-                  "Nutrition",
-                  "Coaching feedback",
-                  "Mobility flows",
-                  "Progress tracking",
-                  "Community",
-                ],
-                buttonText: "Start your training",
-                href: "#get-started",
-                note: "Cancel anytime. Manage your account online.",
-                showMonthlySuffix: true,
-                checkoutPlan: "full_app" as const,
-              },
-              {
-                title: "VIP Coaching",
-                price: "$199",
-                smallText:
-                  "Full app access plus high-touch coaching directly from Coach Mike, including personalised feedback, video calls, WhatsApp support, unlimited webinar access, and deeper accountability.",
-                includes: [
-                  "Everything in Full App Access",
-                  "Full coaching support directly from Coach Mike",
-                  "2 x 30-minute one-to-one video calls per month",
-                  "24/7 WhatsApp support",
-                  "Unlimited webinar access",
-                ],
-                buttonText: "Apply for VIP coaching",
-                href: "#get-started",
-                note: "Limited availability for high-touch coaching clients.",
-                showMonthlySuffix: true,
-                checkoutPlan: "vip" as const,
-              },
-              {
-                title: "Corporate Packages",
-                price: "Custom pricing",
-                smallText:
-                  "Built for companies, gyms, and sports teams that want to improve performance, health, accountability, and team culture through structured training and nutrition support.",
-                includes: [
-                  "Corporate performance programmes",
-                  "Company leaderboards",
-                  "Corporate performance challenges",
-                  "Structured training support",
-                  "Nutrition support",
-                  "Webinar access",
-                  "Direct coaching support",
-                ],
-                buttonText: "Corporate enquiry",
-                href: "mailto:mike@elitepocketpt.com",
-                note: "Built around your organisation, team size, and performance goals.",
-                showMonthlySuffix: false,
-              },
-            ].map((plan) => (
-              <div
-                key={plan.title}
-                className="flex h-full flex-col rounded-[2.5rem] border border-[#E5E7EB] bg-white p-8 shadow-[0_22px_64px_rgba(15,23,42,0.1)]"
-              >
-                <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">
-                    {plan.title}
+      <section className="bg-[#0B1220] px-5 py-16 text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-bold">Free educational webinars</h2>
+            <p className="mt-4 leading-7 text-slate-200">Register for a free lesson without a paid membership.</p>
+            <Link className="block py-3 font-bold text-[#9BC4FF] underline" href="/vip-webinars/post-workout-nutrition/register">Post-Workout Nutrition · 30 min</Link>
+            <Link className="block py-3 font-bold text-[#9BC4FF] underline" href="/vip-webinars/an-introduction-to-performance-nutrition/register">An Introduction to Performance Nutrition · 55 min</Link>
+            <Link className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#1157D8] px-6 font-bold" href="/vip-webinars">Explore Free Webinars</Link>
+          </div>
+          <div>
+            <h2 className="text-3xl font-bold">Get the newsletter</h2>
+            <p className="mt-4 leading-7 text-slate-200">Get practical training, nutrition and recovery advice from Coach Mike in your inbox.</p>
+            <Link className="mt-6 inline-flex min-h-12 items-center rounded-full border border-slate-400 px-6 font-bold" href="/newsletter">Sign up for the newsletter</Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="corporate" className="scroll-mt-20 px-5 py-14">
+        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-bold">Corporate Packages</h2>
+            <p className="mt-3 leading-7 text-slate-700">Custom pricing for companies, gyms and teams. Combine performance programmes, leaderboards and challenges with structured training, nutrition support, webinars and direct coaching.</p>
+            <a href="mailto:mike@elitepocketpt.com" className="inline-flex min-h-12 items-center font-bold text-[#1157D8]">Corporate enquiry →</a>
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">Consultations</h2>
+            <p className="mt-3 leading-7 text-slate-700">Explore an individual assessment, request a consultation or use your existing invitation.</p>
+            <Link href="/consultations" className="inline-flex min-h-12 items-center font-bold text-[#1157D8]">Explore consultations →</Link>
+          </div>
+        </div>
+      </section>
+      <section className="bg-[#F5F7FB] px-5 pb-20">
+        <div className="mx-auto max-w-7xl">
+          <Link
+            href="/elite-band"
+            className="group relative block overflow-hidden rounded-[2rem] border border-[#4D8BEE]/35 bg-[linear-gradient(135deg,#0B1220_0%,#101B31_52%,#061B45_100%)] p-6 shadow-[0_28px_80px_rgba(15,23,42,0.3),0_0_42px_rgba(17,87,216,0.18)] transition duration-300 hover:-translate-y-1 hover:border-[#8DBBFF]/65 hover:shadow-[0_34px_90px_rgba(15,23,42,0.36),0_0_54px_rgba(17,87,216,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BC4FF] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F5F7FB] sm:p-8 lg:p-10"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-24 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full bg-[#1157D8]/20 blur-3xl transition duration-500 group-hover:bg-[#1157D8]/30"
+            />
+            <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
+              <div className="contents lg:block">
+                <div className="order-1">
+                  <p className="w-full max-w-[46rem] rounded-[1rem] border border-[#6EA8FF]/55 bg-[#1157D8]/20 px-4 py-3 text-center text-xs font-extrabold uppercase tracking-[0.14em] text-[#D7E4FF] shadow-[0_0_22px_rgba(59,130,246,0.28),inset_0_1px_0_rgba(255,255,255,0.12)] sm:px-5 sm:text-sm sm:tracking-[0.18em] lg:text-left">
+                    Register your interest
                   </p>
-                  <p className="mt-4 text-5xl font-bold tracking-tight text-[#0B1220]">
-                    {plan.price}
-                    {plan.showMonthlySuffix !== false && (
-                      <>
-                        {" "}
-                        <span className="text-2xl font-semibold text-[#4B5563]">
-                          / {plan.checkoutPlan === "full_app" ? fullAppBillingOptions[fullAppBillingInterval].period : "month"}
-                        </span>
-                      </>
-                    )}
+                  <p className="mt-5 text-sm font-bold uppercase tracking-[0.24em] text-[#9BC4FF]">
+                    Elite Band
                   </p>
-                  {plan.checkoutPlan === "full_app" && (
-                    <fieldset className="mt-5">
-                      <legend className="sr-only">Full App Access billing period</legend>
-                      <div className="grid grid-cols-2 gap-2">
-                        {(["monthly", "annual"] as const).map((interval) => (
-                          <label key={interval} className="min-w-0 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="full-app-billing-interval"
-                              value={interval}
-                              checked={fullAppBillingInterval === interval}
-                              onChange={() => setFullAppBillingInterval(interval)}
-                              className="peer sr-only"
-                            />
-                            <span className="flex min-h-12 h-full flex-col justify-center rounded-xl border border-[#E5E7EB] px-2 py-3 text-center text-[#4B5563] transition peer-checked:border-[#1157D8] peer-checked:bg-[#EEF5FF] peer-checked:text-[#1157D8] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#1157D8] peer-focus-visible:ring-offset-2">
-                              <span className="text-sm font-bold">{fullAppBillingOptions[interval].label}</span>
-                              <span className="mt-1 text-xs font-semibold leading-5">
-                                {fullAppBillingOptions[interval].price} USD/{fullAppBillingOptions[interval].period}
-                              </span>
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
-                  <p className="mt-3 text-sm font-medium leading-6 text-[#6B7280]">
-                    {plan.smallText}
-                  </p>
+                  <h2 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+                    Your body changes. Your training should too.
+                  </h2>
                 </div>
 
-                <div className="mt-8 flex-1">
-                  <h3 className="text-xl font-bold tracking-tight text-[#0B1220]">
-                    Includes
-                  </h3>
-                  <div className="mt-5 grid grid-cols-1 gap-3">
-                    {plan.includes.map((item) => (
-                      <div
-                        key={item}
-                        className="flex items-center gap-3 text-sm font-semibold text-[#374151]"
-                      >
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#1157D8] text-xs font-bold text-white">
-                          ✓
-                        </span>
-                        {item}
-                      </div>
-                    ))}
+                <div className="order-3 mt-6 lg:mt-0">
+                  <p className="max-w-xl text-base font-medium leading-7 text-[#D7E4FF] sm:text-lg sm:leading-8">
+                    Elite Band is being built to connect your real-world physiology directly to Elite Pocket PT — turning recovery, training and health data into information the system can use to understand what should happen next.
+                  </p>
+                  <div className="mt-5 space-y-2 text-base font-semibold leading-7 text-[#D7E4FF]">
+                    <p>{eliteBandPricing.package}</p>
+                    <p>{eliteBandPricing.existingSubscriber}</p>
+                    <p className="text-sm font-medium leading-6 text-[#9BC4FF]">
+                      {eliteBandPricing.terms}
+                    </p>
+                  </div>
+                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <span className="text-sm font-bold uppercase tracking-[0.16em] text-[#9BC4FF]">
+                      Unlock the full system.
+                    </span>
+                    <span className="inline-flex items-center gap-2 text-base font-bold text-white transition group-hover:text-[#B8D5FF]">
+                      Discover Elite Band <span aria-hidden="true">→</span>
+                    </span>
                   </div>
                 </div>
-
-                <div className="mt-8">
-                  {plan.checkoutPlan ? (
-                    <button
-                      type="button"
-                      onClick={() => openCheckout(plan.checkoutPlan)}
-                      className="inline-flex w-full justify-center rounded-full bg-[#1157D8] px-8 py-4 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.28)] transition hover:bg-[#0A39A8]"
-                    >
-                      {plan.buttonText}
-                    </button>
-                  ) : (
-                    <a
-                      href={plan.href || "#get-started"}
-                      className="inline-flex w-full justify-center rounded-full bg-[#1157D8] px-8 py-4 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.28)] transition hover:bg-[#0A39A8]"
-                    >
-                      {plan.buttonText}
-                    </a>
-                  )}
-                  <p className="mt-4 text-sm font-medium text-[#6B7280]">
-                    {plan.note}
-                  </p>
-                </div>
               </div>
-            ))}
-          </div>
+
+              <div className="order-2 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#07101F] shadow-[0_20px_52px_rgba(0,0,0,0.32)]">
+                <Image
+                  src="/elite-band-landing-card-v2.png"
+                  alt="Elite Band wearable and premium presentation box"
+                  width={1672}
+                  height={941}
+                  sizes="(min-width: 1024px) 55vw, 100vw"
+                  className="h-auto w-full transition duration-500 group-hover:scale-[1.015]"
+                />
+              </div>
+            </div>
+          </Link>
         </div>
       </section>
 
       <footer className="border-t border-[#E5E7EB] bg-[#F5F7FB] px-5 py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold text-[#4B5563]">
+          <a href="#pricing">Ways to Work With Us</a>
+          <Link href="/how-to">App Tutorials</Link>
+          <Link href="/vip-webinars">Free Webinars</Link>
+          <Link href="/login">Login</Link>
           <Link href="/privacy" className="transition hover:text-[#1157D8]">
             Privacy Policy
           </Link>
@@ -1309,54 +1125,49 @@ export default function Home() {
       </footer>
       </main>
 
-      {selectedCheckoutPlan && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#05070D]/78 px-5 py-8 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="checkout-title"
-        >
+      {checkoutOpen && (
+        <dialog ref={dialogRef} onCancel={event => { event.preventDefault(); closeCheckout(); }}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 text-white backdrop:bg-black/75 open:flex open:items-center open:justify-center"
+          role="dialog" aria-modal="true" aria-labelledby="checkout-title">
           <button
             type="button"
-            aria-label="Close checkout signup"
+            aria-label="Close checkout signup" tabIndex={-1}
             onClick={closeCheckout}
             disabled={checkoutStatus === "loading"}
             className="absolute inset-0 cursor-default disabled:cursor-wait"
           />
 
-          <div className="relative max-h-[calc(100vh-4rem)] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-[#0E1319] p-5 text-white shadow-[0_32px_100px_rgba(0,0,0,0.5)] ring-1 ring-[#1157D8]/20 sm:p-7">
-            <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-5">
+          <div className="relative max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] wrap-anywhere max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-[#0E1319] p-5 text-white shadow-[0_32px_100px_rgba(0,0,0,0.5)] ring-1 ring-[#1157D8]/20 sm:p-7">
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#6EA8FF]">
-                  {checkoutPlanLabel}
+                  App Membership
                 </p>
                 <h2
                   id="checkout-title"
                   className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl"
                 >
-                  {checkoutTitle}
+                  Create your Elite Pocket PT account
                 </h2>
                 <p className="mt-3 text-sm font-medium leading-6 text-white/68 sm:text-base">
                   Set up your account, then continue to secure Stripe checkout.
                 </p>
-                {selectedCheckoutPlan === "full_app" && (
-                  <p className="mt-3 text-base font-bold text-[#9BC4FF]">
+                <p className="mt-3 text-base font-bold text-[#9BC4FF]">
                     {fullAppBillingOptions[checkoutBillingInterval].label} subscription — {fullAppBillingOptions[checkoutBillingInterval].price} USD/{fullAppBillingOptions[checkoutBillingInterval].period}
-                  </p>
-                )}
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={closeCheckout}
                 disabled={checkoutStatus === "loading"}
-                className="shrink-0 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/78 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 shrink-0 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/78 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Close
               </button>
             </div>
 
-            <form onSubmit={handleCheckoutSubmit} className="mt-6 grid gap-4">
+            <form onSubmit={handleCheckoutSubmit} className="mt-4 grid gap-3 sm:mt-6 sm:gap-4">
               <label className="grid gap-2 text-sm font-bold text-white/84">
                 Full name
                 <input
@@ -1364,7 +1175,7 @@ export default function Home() {
                   value={checkoutName}
                   onChange={(event) => setCheckoutName(event.target.value)}
                   autoComplete="name"
-                  className="h-14 rounded-2xl border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
+                  className="h-12 min-w-0 rounded-2xl sm:h-14 border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
                 />
               </label>
 
@@ -1376,7 +1187,7 @@ export default function Home() {
                   value={checkoutEmail}
                   onChange={(event) => setCheckoutEmail(event.target.value)}
                   autoComplete="email"
-                  className="h-14 rounded-2xl border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
+                  className="h-12 min-w-0 rounded-2xl sm:h-14 border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
                 />
               </label>
 
@@ -1388,7 +1199,7 @@ export default function Home() {
                   value={checkoutPassword}
                   onChange={(event) => setCheckoutPassword(event.target.value)}
                   autoComplete="new-password"
-                  className="h-14 rounded-2xl border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
+                  className="h-12 min-w-0 rounded-2xl sm:h-14 border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
                 />
               </label>
 
@@ -1400,12 +1211,12 @@ export default function Home() {
                   value={checkoutConfirmPassword}
                   onChange={(event) => setCheckoutConfirmPassword(event.target.value)}
                   autoComplete="new-password"
-                  className="h-14 rounded-2xl border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
+                  className="h-12 min-w-0 rounded-2xl sm:h-14 border border-white/10 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#1157D8] focus:bg-[#18202A] focus:ring-4 focus:ring-[#1157D8]/18"
                 />
               </label>
 
               {checkoutStatus === "error" && (
-                <p className="rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-100">
+                <p role="alert" className="rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-100">
                   {checkoutErrorMessage}
                 </p>
               )}
@@ -1414,7 +1225,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={checkoutStatus === "loading"}
-                  className="h-14 rounded-full bg-[#1157D8] px-7 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.3)] transition hover:bg-[#0A39A8] disabled:cursor-wait disabled:opacity-70"
+                  className="min-h-12 rounded-full sm:min-h-14 bg-[#1157D8] px-7 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.3)] transition hover:bg-[#0A39A8] disabled:cursor-wait disabled:opacity-70"
                 >
                   {checkoutStatus === "loading"
                     ? "Opening checkout..."
@@ -1425,14 +1236,14 @@ export default function Home() {
                   type="button"
                   onClick={closeCheckout}
                   disabled={checkoutStatus === "loading"}
-                  className="h-14 rounded-full border border-white/10 bg-white/5 px-7 text-base font-bold text-white/82 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-12 rounded-full sm:min-h-14 border border-white/10 bg-white/5 px-7 text-base font-bold text-white/82 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Cancel
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

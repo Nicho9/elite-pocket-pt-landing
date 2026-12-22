@@ -26,6 +26,9 @@ export type SalesTestimonial = {
 export type SalesPhoto = { src: string; alt: string; width: number; height: number; approved: boolean };
 export type SalesMediaConfig = {
   coach?: SalesVideo;
+  /** Independent of the three published coach episodes. Absent until approved. */
+  workWithUs?: SalesVideo;
+  /** Legacy editorial input only. Published philosophy sources always take precedence. */
   philosophy?: Partial<Record<"nutrition" | "training" | "longevity", SalesVideo>>;
   demos: Partial<Record<"walkthrough" | "exercise" | "food" | "health" | "progress", SalesVideo>>;
   testimonials: SalesTestimonial[];
@@ -64,9 +67,19 @@ function safeAsset(value: string) {
 }
 
 export function isApprovedSalesVideo(video?: SalesVideo): video is SalesVideo {
-  return !!video && video.approved === true && !!video.title.trim() && !!video.transcript.trim() &&
+  return !!video && video.approved === true && !!video.title?.trim() && !!video.transcript?.trim() &&
     Number.isFinite(video.durationSeconds) && video.durationSeconds > 0 &&
     [video.src, video.poster, video.captions].every(safeAsset);
+}
+
+// The dedicated video is never inferred from a storage object or a demo.
+// Require the reviewed three-file package in addition to all editorial gates.
+const workWithUsBase = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/post-workout-nutrition/coach-mike-how-to-work-with-us";
+export function isWorkWithUsVideo(video?: SalesVideo): video is SalesVideo {
+  return isApprovedSalesVideo(video) && video.title === "How to Work With Us" &&
+    video.orientation === "landscape" && !!video.description?.trim() &&
+    video.src === workWithUsBase + ".mp4" && video.poster === workWithUsBase + "-poster.jpg" &&
+    video.captions === workWithUsBase + ".en.vtt";
 }
 
 export function isApprovedSalesPhoto(photo?: SalesPhoto): photo is SalesPhoto {

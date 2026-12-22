@@ -178,6 +178,15 @@ function readGuestProgress(slug: string, sectionIds: string[]) {
   }
 }
 
+// The website may read prior account history, but must not require new progress columns.
+function accountHistory(record: DatabaseRecord | null, user: string, slug: string, ids: string[]) {
+  if (record?.completed === true) return ids;
+  const previous = readArray(record, ["completed_section_ids", "completed_sections", "section_ids"]);
+  const pointer = ids.indexOf(String(record?.current_section_id ?? ""));
+  const saved = readGuestProgress(`member:${user}:${slug}`, ids);
+  return ids.filter((id, index) => index < pointer || previous.includes(id) || saved.includes(id));
+}
+
 function saveGuestProgress(slug: string, completedSectionIds: string[]) {
   try {
     window.localStorage.setItem(
@@ -592,6 +601,7 @@ export default function VipWebinarDetailPage() {
   const [quizResultMessage, setQuizResultMessage] = useState("");
   const [postWorkoutResult, setPostWorkoutResult] = useState<PostWorkoutQuizResult | null>(null);
   const [postWorkoutSaveStatus, setPostWorkoutSaveStatus] = useState<PostWorkoutSaveStatus>("idle");
+  const sectionHistoryOwner = useRef("");
   const pendingPostWorkoutProgress = useRef<string[]>([]);
   const postWorkoutSaveInFlight = useRef(false);
   const lessonFocus = useRef<{ sectionId: string; membership?: boolean } | null>(null);
@@ -659,7 +669,14 @@ export default function VipWebinarDetailPage() {
             setIsLoading(false);
             return;
           }
-          const loadedSections = sortByPosition(payload.sections);
+          // One display projection for the contents, lesson, preview, quiz and result.
+          // Keep the canonical IDs for unlocks, progress and historical anchors.
+          const loadedSections = sortByPosition(payload.sections).map(section =>
+            sectionRecordId(section) === POST_WORKOUT_MEMBERSHIP_SECTION_ID ? {
+              ...section,
+              title: "How to Work With Us",
+              description: "You’ve built your post-workout plan. Choose how much support you’d like putting it into practice.",
+            } : section);
           const sectionIds = loadedSections.map(sectionRecordId).filter(Boolean);
           const progress = session ? await supabase.from("vip_webinar_user_progress").select("*")
             .eq("user_id", session.user.id).eq("webinar_id", webinarRecordId(payload.webinar)).maybeSingle()
@@ -674,8 +691,10 @@ export default function VipWebinarDetailPage() {
           setSections(loadedSections);
           setContentBlocks(sortByPosition(payload.contentBlocks));
           setQuizQuestions(sortByPosition(payload.quizQuestions));
+          sectionHistoryOwner.current = session && Array.isArray(progress.data?.completed_section_ids)
+            ? session.user.id : "";
           setCompletedSectionIds(session
-            ? readArray(progress.data, ["completed_section_ids", "completed_sections", "section_ids"])
+            ? accountHistory(progress.data, session.user.id, slug, sectionIds)
             : readGuestProgress(slug, sectionIds));
           setIsGuestRegistration(!session);
           setIsLoading(false);
@@ -882,9 +901,11 @@ export default function VipWebinarDetailPage() {
       setSections(loadedSections);
       setContentBlocks(sortByPosition(Array.isArray(blockResult.data) ? blockResult.data : []));
       setQuizQuestions(sortByPosition(Array.isArray(quizResult.data) ? quizResult.data : []));
+      sectionHistoryOwner.current = session && Array.isArray(progressResult.data?.completed_section_ids)
+        ? session.user.id : "";
       setCompletedSectionIds(
         session
-          ? readArray(progressResult.data, ["completed_section_ids", "completed_sections", "section_ids"])
+          ? accountHistory(progressResult.data, session.user.id, slug, sectionIds)
           : readGuestProgress(slug, sectionIds),
       );
       setIsGuestRegistration(!session && hasFreeWebinarRegistration);
@@ -916,18 +937,21 @@ export default function VipWebinarDetailPage() {
       return "failed";
     }
 
-    const { error } = await supabase.from("vip_webinar_user_progress").upsert({
-      user_id: userId,
-      webinar_id: webinarId,
-      completed_section_ids: nextCompletedIds,
-      updated_at: new Date().toISOString(),
-    });
-
-    if (error) {
-      console.warn("VIP webinar progress save failed:", error.message);
-      return "failed";
+    // Keep the established account save path only if this account actually returned that field.
+    if (sectionHistoryOwner.current === userId) {
+      const { error } = await supabase.from("vip_webinar_user_progress").upsert({
+        user_id: userId,
+        webinar_id: webinarId,
+        completed_section_ids: nextCompletedIds,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,webinar_id" });
+      return error ? "failed" : "account";
     }
-    return "account";
+    const key = `member:${userId}:${slug}`;
+    const ids = sections.map(sectionRecordId).filter(Boolean);
+    const saved = readGuestProgress(key, ids);
+    const merged = ids.filter(id => saved.includes(id) || nextCompletedIds.includes(id));
+    return saveGuestProgress(key, merged) ? "browser" : "failed";
   }
 
   async function savePostWorkoutProgress() {
@@ -983,7 +1007,7 @@ export default function VipWebinarDetailPage() {
     if (slug !== POST_WORKOUT_WEBINAR_SLUG || !pending || activeQuizSectionId) return;
     lessonFocus.current = null;
     const section = document.getElementById(`lesson-${pending.sectionId}`);
-    const target = section?.querySelector<HTMLElement>(pending.membership ? "[data-pwn-membership] a" : "h2");
+    const target = section?.querySelector<HTMLElement>(pending.membership ? "[data-pwn-options]" : "h2");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [slug, activeQuizSectionId]);
@@ -1216,7 +1240,7 @@ export default function VipWebinarDetailPage() {
     <main data-post-workout={isPostWorkoutWebinar || undefined} className={`${isPostWorkoutWebinar ? `${postWorkoutStyles.masterclass} font-sans ` : ""}min-h-screen bg-[#F5F7FB] px-4 py-8 text-[#111827] sm:px-6 sm:py-12`}>
       <section className="mx-auto w-full max-w-5xl">
         <Link href="/vip-webinars" className="text-sm font-bold text-[#1157D8] transition hover:text-[#0A39A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1157D8]">
-          Back to VIP Webinars
+          Back to webinars
         </Link>
         {isPostWorkoutWebinar && !activeQuizSectionId && ["failed", "saving"].includes(postWorkoutSaveStatus) && (
           <PostWorkoutProgressStatus status={postWorkoutSaveStatus} onRetry={savePostWorkoutProgress} />
@@ -1368,7 +1392,7 @@ export default function VipWebinarDetailPage() {
 
                       <div data-pwn-content={isPostWorkout || undefined} className="mt-7 grid gap-5">
                         {isPostWorkout && !canOpenSection ? null : isMembershipSection ? (
-                          <PostWorkoutSales blocks={sectionBlocks.map((block) => ({
+                          <PostWorkoutSales saveStatus={postWorkoutSaveStatus} blocks={sectionBlocks.map((block) => ({
                             id: recordId(block), title: contentTitle(block), body: contentText(block),
                             type: readString(block, ["content_type", "type"]).toLowerCase(),
                             mediaUrl: readString(block, ["media_url", "video_url", "embed_url"]),
@@ -2109,7 +2133,7 @@ export default function VipWebinarDetailPage() {
             <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">Complete</p>
             <h2 className="mt-4 text-3xl font-bold text-[#0B1220]">Webinar completed</h2>
             <p className="mt-3 text-base font-medium leading-7 text-[#4B5563]">
-              Great work. Taking you back to the VIP webinar library.
+              Great work. Taking you back to the webinar library.
             </p>
           </div>
         </div>

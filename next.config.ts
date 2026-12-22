@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
         "/consultations/register/:path*",
         "/consultations/confirm/:path*",
         "/checkout/:path*",
+        "/vip-coaching/:path*",
         "/login/:path*",
         "/reset-password/:path*",
         "/delete-account/:path*",

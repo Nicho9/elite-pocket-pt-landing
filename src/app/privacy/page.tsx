@@ -9,6 +9,14 @@ const sections = [
     ],
   },
   {
+    title: "VIP coaching applications",
+    body: [
+      "Coach Mike and authorised staff review your contact details, age, goals, training routine, challenges and expectations to consider your application. Leave medical details out of this form. You can apply without creating an account.",
+      "If you join the waiting list, we use your name and email to contact you about a place. Neither form signs you up to a newsletter. Contact mike@elitepocketpt.com to withdraw or request deletion.",
+      "After approval, we use account verification, invitation and payment records to reserve your place, verify billing and provide coaching. Stripe processes card payments.",
+    ],
+  },
+  {
     title: "Information we collect",
     body: [
       "We may collect account details such as your name, email address, login information, and subscription status.",

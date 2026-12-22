@@ -1,18 +1,19 @@
 "use client";
 
 import { useId, useState } from "react";
-import { coachEpisodeBriefs, testimonialBriefs, isApprovedSalesVideo, type SalesVideo, type SalesTestimonial, type SalesMediaConfig } from "./postWorkoutSalesAssets";
+import { coachEpisodeBriefs, testimonialBriefs, isApprovedSalesVideo, isWorkWithUsVideo, type SalesVideo, type SalesTestimonial, type SalesMediaConfig } from "./postWorkoutSalesAssets";
 
-export function ApprovedSalesVideo({ video }: { video?: SalesVideo }) {
+export function ApprovedSalesVideo({ video, introduction = false }: { video?: SalesVideo; introduction?: boolean }) {
   const id = useId();
   const [failed, setFailed] = useState(false);
   if (!isApprovedSalesVideo(video)) return null;
+  const Heading = introduction ? "h3" : "h4";
   return <figure data-sales-video data-orientation={video.orientation}>
-    <h4 id={`${id}-title`}>{video.title}</h4>
+    <Heading id={`${id}-title`}>{video.title}</Heading>
     <p data-video-duration aria-label={`Video duration: ${Math.round(video.durationSeconds)} seconds`}>{Math.floor(Math.round(video.durationSeconds) / 60)}:{String(Math.round(video.durationSeconds) % 60).padStart(2, "0")}</p>
     {failed ? <div data-sales-video-error role="status"><p>This video is temporarily unavailable. The transcript is available below.</p>
       <button type="button" onClick={() => setFailed(false)}>Retry video</button></div>
-      : <video key={video.src} controls playsInline preload="none" src={video.src} poster={video.poster}
+      : <video key={video.src} controls playsInline preload="none" crossOrigin={introduction ? "anonymous" : undefined} src={video.src} poster={video.poster}
         aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onError={() => setFailed(true)}>
         <track kind="captions" src={video.captions} srcLang="en" label="English" default />
         Your browser does not support this video. Read the transcript below.
@@ -150,14 +151,22 @@ function PublishedNutritionPhilosophy() {
   );
 }
 
-export function CoachPhilosophySeries({ media }: { media: SalesMediaConfig }) {
+// The two published recordings are pinned, including their poster URLs.
+// The legacy philosophy configuration cannot override them or add an episode.
+export function CoachPhilosophySeries() {
   return <section data-sales-coach-series><header><p data-sales-label>Behind the System — with Coach Mike</p><h3>The thinking behind your coaching system.</h3><p>Explore the principles and purpose behind Elite Pocket PT. All viewing is optional.</p></header>
-    <div data-sales-video-grid>{coachEpisodeBriefs.filter(brief => brief.key !== "founder").map((brief, index) => brief.key === "nutrition"
-      ? <PublishedNutritionPhilosophy key={brief.key} />
-      : brief.key === "training"
-      ? <PublishedTrainingPhilosophy key={brief.key} />
-      : null)}</div>
+    <div data-sales-video-grid>
+      <PublishedNutritionPhilosophy />
+      <PublishedTrainingPhilosophy />
+    </div>
   </section>;
+}
+
+export function WorkWithUsVideo({ video }: { video?: SalesVideo }) {
+  if (!isWorkWithUsVideo(video)) return null;
+  return <div data-sales-media-slot="work-with-us">
+    <ApprovedSalesVideo video={video} introduction />
+  </div>;
 }
 
 function Member({ member }: { member: SalesTestimonial }) {

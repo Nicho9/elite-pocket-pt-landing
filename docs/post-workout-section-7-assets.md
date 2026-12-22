@@ -1,59 +1,42 @@
-# Section 7 video slots and app-download destinations
+# How to Work With Us · Section 7 media and offers
 
-This inventory reflects the owner's latest correction: **seven visible non-playable placeholders**, integrated into Section 7 in development and production builds. There is no development-only media accordion. The former fourth coach episode and fifth/sixth testimonial slots are not rendered.
+The Blueprint uses the existing lesson ID, registration gate, quizzes and progress keys. The website projects the new title for this lesson alone. The default published journey contains six teaching videos and four Section 7 videos. The pre-upload fixture represents an earlier state. For the published state, overlay the seven rows from `tests/fixtures/post-workout-published-videos.json` on the corresponding block IDs in `post-workout-webinar.json`.
 
-## Exact video slots
+## Which source wins
 
-Proposed files live under `public/webinar-sales/`. A filename alone never activates playback.
+The public base for the relative object names below is `https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/`. Keep the exact case and encoding. The players live in `src/app/vip-webinars/_components/PostWorkoutSalesMedia.tsx`.
 
-| Slot | Filename | Orientation | Intended length | Placement / configuration |
-|---|---|---|---|---|
-| Why I Created Elite Pocket PT | `coach-mike-why-i-created-elite-pocket-pt.mp4` | 1920 × 1080 / 16:9 | 90–120 seconds | Immediately after the opening hero, before the authority showcase; `coach` |
-| My Nutrition Philosophy | `coach-mike-nutrition-philosophy.mp4` | 1920 × 1080 / 16:9 | 60–90 seconds | Behind the System, before the interactive app showcase; `philosophy.nutrition` |
-| My Training Philosophy | `coach-mike-training-philosophy.mp4` | 1920 × 1080 / 16:9 | 60–90 seconds | Alongside nutrition; `philosophy.training` |
-| Client Testimonial 01 | `elite-pocket-pt-testimonial-01.mp4` | 1080 × 1920 / 9:16 | 30–60 seconds | Immediately after the product explorer; `testimonials` entry with `slot: "01"` |
-| Client Testimonial 02 | `elite-pocket-pt-testimonial-02.mp4` | 1080 × 1920 / 9:16 | 30–60 seconds | Same section, `slot: "02"` |
-| Client Testimonial 03 | `elite-pocket-pt-testimonial-03.mp4` | 1080 × 1920 / 9:16 | 30–60 seconds | Same section, `slot: "03"` |
-| Client Testimonial 04 | `elite-pocket-pt-testimonial-04.mp4` | 1080 × 1920 / 9:16 | 30–60 seconds | Same section, `slot: "04"` |
+| Slot | Published video | Published poster |
+|---|---|---|
+| Why I Created Elite Pocket PT | Curriculum block 216803af-c70a-4457-984b-6dc6848502be, Video-07-Why-I-Created-Elite-Pocket-PT.mp4 | Video-07-Thumbnail.jpg |
+| My Nutrition Philosophy | EPP_Video08_My_Nutrition_Philosophy_1080x1920%20%281%29.mp4 | Video08_Thumbnail_1080x1920.jpg |
+| My Training Philosophy | My-Training-Philosophy.mp4 | EPP_Training_Philosophy_Thumbnail_1080x1920.png |
+| Testimonial 01 · Sam | EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4 | EPP_VIP_Testimonial_Sam_Thumbnail.jpg |
 
-All seven recordings remain unavailable. The cards contain branded CSS artwork, a decorative play symbol, a title, category, intended duration and **VIDEO TO BE ADDED**. No photograph, client identity, quotation, rating or result is invented. Cards have no play button, click handler, video element or keyboard tab stop. Intended duration is explicitly a production brief, never a claim about an existing recording.
+1. The founder block requires its original ID, video type and HTTPS media URL. It takes precedence over `coach`. In its absence, a valid approved landscape entry may fill that slot. Otherwise the original non-playable brief is visible. Preserve the existing caption notice and error retry.
+2. Nutrition and training always come from the two pinned frontend players, in that order. The typed legacy `philosophy` fields, including longevity, cannot replace them or add a third episode. Production briefs, matching storage filenames and additional database blocks do not activate a recording. Any source or poster change needs separate review.
+3. Keep all four testimonial positions. An explicit slot wins over an unnumbered entry at the corresponding array index. Sam appears when 01 is unconfigured. Leave that slot untouched. Slots 02–04 currently show non-playable cards. Any supplied member needs explicit marketing consent, a name, a category, portrait orientation and fully approved media. Invalid entries show only the anonymous slot, with no URL, quote or identity. Preserve the existing 1080 × 1920 portrait briefs and numbered filenames in `testimonialBriefs`.
+4. The legacy coach filenames in `coachEpisodeBriefs` are production briefs only. The developer and production builds use the same source rules.
 
-Coach cards stack on mobile and form two columns from 768px. All four testimonials are visible: four columns from 1024px and two columns below that. There is no hidden fifth or sixth card or carousel dependency.
+## New recording for Mike
 
-## Activating genuine media
+Keep `postWorkoutSalesMedia.workWithUs` absent in `postWorkoutSalesAssets.ts` until review. The separate player follows the testimonials and precedes the comparison. Until fully configured it emits no markup, empty card, player or media request. The quiz and offers are always independent of playback.
 
-The typed configuration remains in `src/app/vip-webinars/_components/postWorkoutSalesAssets.ts`.
+Record a 1920 × 1080 landscape (16:9) MP4. Deliver privately for review. After separate publication approval, the destination is the Supabase Storage bucket `vip-webinar-thumbnails`, folder `post-workout-nutrition/`.
 
-For each recording, supply:
+- `coach-mike-how-to-work-with-us.mp4`
+- `coach-mike-how-to-work-with-us-poster.jpg`
+- `coach-mike-how-to-work-with-us.en.vtt`
+- `coach-mike-how-to-work-with-us-transcript.txt` for the approved transcript text
 
-- Genuine owner-approved MP4 or approved HTTPS video URL.
-- Matching approved `<basename>-poster.jpg` in the same orientation.
-- Accurate `<basename>.en.vtt` captions.
-- Approved `<basename>-transcript.txt`, entered as transcript text in the configuration.
-- Measured positive `durationSeconds`, title and description, and `approved: true` only after approval.
-- For testimonials, the approved actual name and category, explicit `marketingConsentConfirmed: true`, portrait orientation, and optional approved quotation.
+Check rights, framing, MIME types, caption timing, anonymous CORS, range playback and the poster on both mobile and desktop. Use the exact three public URLs for the player, title “How to Work With Us”, a description, ID, landscape orientation, positive measured duration in seconds and actual transcript text. Set `approved: true` only after sign-off. Test the hidden and approved states. The URL and metadata gates cannot verify file delivery. No upload is included in this change.
 
-The approved player replaces its corresponding placeholder in place; no extra player is added. Explicit testimonial slot numbers support recordings supplied out of order. Existing array entries without slot numbers retain their positional mapping. Unapproved or incomplete entries never leak names, quotes or media URLs; their generic numbered placeholder remains visible. Missing caption, transcript, poster, runtime or approval prevents playback. Videos remain optional, use native controls and `preload="none"`, have no autoplay, and provide transcripts and an error retry.
+## Images and demonstrations
 
-The pre-existing optional genuine app demonstration configuration (`demos.walkthrough`, `exercise`, `food`, `health`, `progress`) is retained and remains hidden until approved files are supplied. No extra placeholders have been introduced for it. The unused legacy longevity configuration key is retained for compatibility but is not rendered in this seven-slot journey.
+Keep the original hero and app infographic in `post-workout-nutrition/` under their existing database URLs. Preserve the native diagram, interactive profile and reflection, four explorer tabs, full-size image links, screenshot fallbacks and `src/app/icon.png`. Screens under `public/hero/` are `Home-PageV2.PNG`, `workout-pageV2.png`, `nutrition-main.png` and `health-dashboardV2.png`. The five optional demo keys (walkthrough, exercise, food, health, progress), approved photo slots and optional audience metric stay gated.
 
-## Existing assets preserved
+## Shared commercial interface
 
-- Approved Section 7 hero: `vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-7-coach-mike-hero.png`.
-- Product infographic: `vip-webinar-thumbnails/post-workout-nutrition/post-workout-section-7-app-infographic.png`.
-- Genuine screenshots: `public/hero/Home-PageV2.PNG`, `public/hero/workout-pageV2.png`, `public/hero/nutrition-main.png`, `public/hero/health-dashboardV2.png`.
-- Official logo: `src/app/icon.png`.
-- Native coaching philosophy diagram and both structured accordions remain unchanged.
+Mount one `OfferComparison` with webinar placement, heading level 3, prefix `pwn-section-7` and the local `onMembership` callback. The quiz can focus `#pwn-options` without selecting an offer. Choosing Membership reveals the two original store links from `POST_WORKOUT_APP_DOWNLOADS` and the accepted website destination `/#get-started`. Same-tab offer navigation is guarded during a save or after a failure. The optional cost example describes an outside provider.
 
-No existing landing-page promotional footage or testimonial photographs are substituted for missing recordings. Professional sporting photos remain approval-dependent, and the 10,000+ metric remains disabled.
-
-## Verified existing store URLs
-
-These are the exact listing URLs already present in the landing website, not invented destinations:
-
-- Apple: `https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840` — `iosAppStoreHref` in `src/app/page.tsx`; also `appStoreUrl` in `src/lib/newsletterHtml.ts`.
-- Google: `https://play.google.com/store/apps/details?id=com.elitepocketpt.app` — Google Play download card in `src/app/page.tsx`; also `googlePlayUrl` in `src/lib/newsletterHtml.ts`.
-
-Section 7 now shows both direct download buttons after the testimonial cards and in the final conversion card. Buttons open the corresponding listing in a new tab with accessible labels and `noopener noreferrer`. The visible $29 USD/month membership price remains. The FAQ, final note and original expanded membership invitation now instruct visitors to download the app and choose membership through the available in-app subscription process. Only the obsolete purchase instruction is replaced; original coaching information, standard-price qualifications and other invitation content remain.
-
-The buttons use branded, badge-like typography and a generic download icon; they are not presented as downloaded official store badge artwork. No website checkout, offer code, product identifier or billing integration is added or modified. Other website CTAs remain untouched.
+Developer 02 owns the central offer data and resolver. Supply no local capacity, pricing or transaction routes. Developer 03's shared component supplies the current reconciled indicator, refresh and application or waiting-list route. If the indicator is a direct child of the VIP card, the local desktop layout reserves a tenth grid row across all three cards. Retest the layout if the shared markup changes. Developer 05 owns verified challenge enrolment. Until verified, the comparison shows the closed standard-price alternative. Developer 06 should rerun the browser suite after composition and resolve the existing signed-in progress mismatch before release.

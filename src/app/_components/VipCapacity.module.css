@@ -1,0 +1,36 @@
+.capacity {
+  margin: 16px 0 4px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(10,minmax(0,1fr));
+  gap: 5px;
+}
+.slots span {
+  height: 18px;
+  border: 1px solid #c6d0de;
+  background: #e1e6ed;
+  border-radius: 5px;
+}
+.slots [data-seat=occupied] {
+  background: #1157d8;
+  border-color: #1157d8;
+}
+.slots [data-seat=reserved] {
+  background: repeating-linear-gradient(135deg,#fff 0 3px,#95b6ee 3px 6px);
+  border-color: #447cdb;
+}
+.legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+  font-size: .8rem;
+  color: #45566f;
+}
+.legend strong {
+  color: #1157d8;
+}
