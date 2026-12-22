@@ -382,15 +382,19 @@ export default function Home() {
           </div>
           <div className="px-3 pb-6 text-[#111d30] sm:px-5 lg:px-0 lg:py-3">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Meet Coach Mike</p>
-            <h2 id="coach-mike-title" className="mt-2 text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] font-bold tracking-[-0.05em]">Mike Nicholson</h2>
+            <h2 id="coach-mike-title" className="mt-2 text-[clamp(1.5rem,7.75vw,2rem)] leading-[1.08] font-bold tracking-[-0.05em] sm:text-[clamp(2rem,4vw,3.4rem)]">Coach Mike Nicholson</h2>
             <p className="mt-4 text-base leading-relaxed font-semibold text-balance">M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance</p>
             <div id="coach-videos" className="mt-6 scroll-mt-24 space-y-3">
               <details className="group rounded-2xl bg-[#f5f8fc] px-4 leading-7 text-slate-700 open:pb-4 sm:px-5">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-lg font-semibold tracking-tight text-[#1157D8] [&::-webkit-details-marker]:hidden">
-                  Mike&apos;s Story
+                <summary aria-labelledby="coach-story-heading" aria-describedby="coach-story-intro"
+                  className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 py-4 text-[#1157D8] [&::-webkit-details-marker]:hidden">
+                  <span id="coach-story-heading" className="text-lg font-semibold tracking-tight">Coach Mike&apos;s Story</span>
                   <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="m5 8 5 5 5-5" />
                   </svg>
+                  <span id="coach-story-intro" className="col-span-2 text-[0.95rem] leading-6 text-pretty text-slate-700">
+                    Discover how over 20 years of coaching experience, a master&apos;s degree in sports nutrition and a passion for helping people led Coach Mike to create Elite Pocket PT.
+                  </span>
                 </summary>
                 <CoachingVideo id="founder" />
                 <p className="mb-4">
@@ -407,11 +411,15 @@ export default function Home() {
                 </p>
               </details>
               <details className="group rounded-2xl bg-[#f5f8fc] px-4 leading-7 text-slate-700 open:pb-4 sm:px-5">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-lg font-semibold tracking-tight text-[#1157D8] [&::-webkit-details-marker]:hidden">
-                  Functional Longevity
+                <summary aria-labelledby="coach-longevity-heading" aria-describedby="coach-longevity-intro"
+                  className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 py-4 text-[#1157D8] [&::-webkit-details-marker]:hidden">
+                  <span id="coach-longevity-heading" className="text-lg font-semibold tracking-tight">Functional Longevity</span>
                   <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="m5 8 5 5 5-5" />
                   </svg>
+                  <span id="coach-longevity-intro" className="col-span-2 text-[0.95rem] leading-6 text-pretty text-slate-700">
+                    Discover why Coach Mike created a training modality designed to help you look better, move better and stay stronger as you age.
+                  </span>
                 </summary>
                 <CoachingVideo id="longevity" />
                 <p className="mt-2 max-w-2xl leading-7 text-slate-700">

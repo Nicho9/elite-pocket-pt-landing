@@ -242,13 +242,16 @@ test("coach biography and explanation each have their own initially closed video
   const panels = findAll(coach, node => node.type === "details");
   assert.equal(panels.length, 2);
   assert.equal(findAll(coach, node => node.type === "coaching-video").length, 2);
-  for (const [index, label, video, copy] of [
-    [0, "Mike's Story", "founder", /20\+ years of coaching experience.*bridge the gap/s],
-    [1, "Functional Longevity", "longevity", /Our flagship training philosophy/],
+  assert.equal(textOf(findAll(coach, node => node.type === "h2")[0]), "Coach Mike Nicholson");
+  for (const [index, label, intro, video, copy] of [
+    [0, "Coach Mike's Story", "Discover how over 20 years of coaching experience, a master's degree in sports nutrition and a passion for helping people led Coach Mike to create Elite Pocket PT.", "founder", /20\+ years of coaching experience.*bridge the gap/s],
+    [1, "Functional Longevity", "Discover why Coach Mike created a training modality designed to help you look better, move better and stay stronger as you age.", "longevity", /Our flagship training philosophy/],
   ]) {
     const panel = panels[index];
     assert.ok(!panel.props.open);
-    assert.deepEqual(findAll(panel, node => node.type === "summary").map(textOf), [label]);
+    const [summary] = findAll(panel, node => node.type === "summary");
+    assert.deepEqual(findAll(summary, node => node.props.id === summary.props["aria-labelledby"]).map(textOf), [label]);
+    assert.deepEqual(findAll(summary, node => node.props.id === summary.props["aria-describedby"]).map(textOf), [intro]);
     assert.deepEqual(findAll(panel, node => node.type === "coaching-video").map(node => node.props.id), [video]);
     assert.match(textOf(panel), copy);
   }
