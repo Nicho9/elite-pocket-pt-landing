@@ -97,13 +97,3 @@ function Player({ id }: { id: Placement }) {
 export function CoachingVideo({ id }: { id: Placement }) {
   return preview || files.has(recordings[id].file) ? <Player id={id} /> : null;
 }
-
-export function CoachVideos() {
-  if (!preview && !files.has(recordings.founder.file) && !files.has(recordings.longevity.file)) return null;
-  return (
-    <div className={styles.pair} id="coach-videos">
-      <CoachingVideo id="founder" />
-      <CoachingVideo id="longevity" />
-    </div>
-  );
-}

@@ -203,7 +203,7 @@ function homepageHarness() {
     "next/link": "a",
     "./_components/PublicHeader": () => null,
     "./_components/OfferComparison": "offer-comparison",
-    "./_components/CoachingVideo": { CoachVideos: () => null },
+    "./_components/CoachingVideo": { CoachingVideo: "coaching-video" },
     "@/lib/commercialOffers": loadSource("src/lib/commercialOffers.ts", {}),
     "@/lib/eliteBandPricing": loadSource("src/lib/eliteBandPricing.ts", {}),
   }, {
@@ -236,6 +236,23 @@ function textOf(node) {
   if (Array.isArray(node)) return node.map(textOf).join("");
   return React.isValidElement(node) ? textOf(node.props.children) : "";
 }
+
+test("coach biography and explanation each have their own initially closed video disclosure", () => {
+  const [coach] = findAll(homepageHarness().render(), node => node.props.id === "coach-mike");
+  const panels = findAll(coach, node => node.type === "details");
+  assert.equal(panels.length, 2);
+  assert.equal(findAll(coach, node => node.type === "coaching-video").length, 2);
+  for (const [index, label, video, copy] of [
+    [0, "Mike's Story", "founder", /20\+ years of coaching experience.*bridge the gap/s],
+    [1, "Functional Longevity", "longevity", /Our flagship training philosophy/],
+  ]) {
+    const panel = panels[index];
+    assert.ok(!panel.props.open);
+    assert.deepEqual(findAll(panel, node => node.type === "summary").map(textOf), [label]);
+    assert.deepEqual(findAll(panel, node => node.type === "coaching-video").map(node => node.props.id), [video]);
+    assert.match(textOf(panel), copy);
+  }
+});
 
 function button(tree, text) {
   const result = findAll(tree, (node) => node.type === "button" && textOf(node) === text);

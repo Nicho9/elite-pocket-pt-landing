@@ -6,7 +6,7 @@ import Link from "next/link";
 import PublicHeader from "./_components/PublicHeader";
 import { eliteBandPricing } from "@/lib/eliteBandPricing";
 import OfferComparison from "./_components/OfferComparison";
-import { CoachVideos } from "./_components/CoachingVideo";
+import { CoachingVideo } from "./_components/CoachingVideo";
 import { appStores, billingOptions as fullAppBillingOptions, iosTrialNotice, type BillingInterval } from "@/lib/commercialOffers";
 
 type SystemPillarImageLayout = "standard" | "health" | "single";
@@ -366,7 +366,7 @@ export default function Home() {
 
       <section id="coach-mike" aria-labelledby="coach-mike-title" className="scroll-mt-18 bg-[#f6f7f9] px-3 py-10 sm:px-7 sm:py-16 lg:py-20">
         <div className="mx-auto grid max-w-2xl items-center gap-7 rounded-[3.5rem] bg-white p-3.5 shadow-[0_2px_5px_rgba(19,34,52,0.025),0_12px_30px_-12px_rgba(19,34,52,0.09),0_36px_70px_-32px_rgba(19,34,52,0.16)] sm:gap-10 sm:rounded-[5rem] sm:p-7 lg:max-w-[76rem] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-[clamp(2.5rem,4vw,4rem)] lg:rounded-[7rem] lg:py-10 lg:pr-16 lg:pl-10">
-          <div className="grid aspect-[1.07] w-full grid-cols-[1.48fr_1fr] grid-rows-2 gap-1.5 sm:gap-3">
+          <div className="grid aspect-[1.07] w-full grid-cols-[1.48fr_1fr] grid-rows-2 gap-1.5 sm:gap-3 lg:sticky lg:top-24 lg:self-start">
             <div className="relative row-span-2 overflow-hidden rounded-l-[2.75rem] rounded-r-xl sm:rounded-l-[3.5rem] sm:rounded-r-2xl lg:rounded-l-[5rem]">
               <Image src="/hero/coach-mike-outside-gym.jpg" alt="Coach Mike standing outside the gym holding two kettlebells"
                 fill sizes="(min-width: 1024px) 305px, (min-width: 680px) 360px, 54vw" className="object-cover" />
@@ -384,30 +384,43 @@ export default function Home() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Meet Coach Mike</p>
             <h2 id="coach-mike-title" className="mt-2 text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] font-bold tracking-[-0.05em]">Mike Nicholson</h2>
             <p className="mt-4 text-base leading-relaxed font-semibold text-balance">M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance</p>
-            <p className="mt-4 leading-7 text-slate-700">
-                20+ years of coaching experience working with Olympic athletes, Premier League footballers, UFC fighters, CrossFit Games athletes and everyday people who want a structured system that delivers real results.
-            </p>
-            <details className="mt-2 max-w-3xl leading-7 text-slate-700">
-              <summary className="min-h-11 cursor-pointer py-2 font-bold text-[#1157D8]">Read Mike’s full story</summary>
-              <p className="max-w-3xl leading-8">
-                Elite Pocket PT is built on a simple principle: combine science and research with over 20 years of real coaching experience to bridge the gap between the lab and real life.
-                <br />
-                <br />
-                Training, nutrition and recovery are all integrated into one system — giving you everything you need to succeed so you can train and eat with confidence, feel supported through the process, and trust that what you’re doing works.
-                <br />
-                <br />
-                No generic AI programming. Just a structured system that drives results through consistency, clarity and real coaching principles.
-              </p>
-            </details>
-            <div className="mt-6 sm:mt-8">
-              <h2 className="text-[1.45rem] leading-tight font-semibold tracking-[-0.035em] sm:text-[1.65rem]">Functional Longevity</h2>
-              <p className="mt-2 max-w-2xl leading-7 text-slate-700">
-                Our flagship training philosophy builds strength, fitness and mobility for everyday life. Train progressively, fuel your sessions and use recovery to guide what you do next.
-              </p>
-              <a href="#integrated-system" className="mt-1 inline-flex min-h-11 items-center font-bold text-[#1157D8]">Explore the integrated system →</a>
+            <div id="coach-videos" className="mt-6 scroll-mt-24 space-y-3">
+              <details className="group rounded-2xl bg-[#f5f8fc] px-4 leading-7 text-slate-700 open:pb-4 sm:px-5">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-lg font-semibold tracking-tight text-[#1157D8] [&::-webkit-details-marker]:hidden">
+                  Mike&apos;s Story
+                  <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="m5 8 5 5 5-5" />
+                  </svg>
+                </summary>
+                <CoachingVideo id="founder" />
+                <p className="mb-4">
+                  20+ years of coaching experience working with Olympic athletes, Premier League footballers, UFC fighters, CrossFit Games athletes and everyday people who want a structured system that delivers real results.
+                </p>
+                <p className="max-w-3xl leading-8">
+                  Elite Pocket PT is built on a simple principle: combine science and research with over 20 years of real coaching experience to bridge the gap between the lab and real life.
+                  <br />
+                  <br />
+                  Training, nutrition and recovery are all integrated into one system — giving you everything you need to succeed so you can train and eat with confidence, feel supported through the process, and trust that what you’re doing works.
+                  <br />
+                  <br />
+                  No generic AI programming. Just a structured system that drives results through consistency, clarity and real coaching principles.
+                </p>
+              </details>
+              <details className="group rounded-2xl bg-[#f5f8fc] px-4 leading-7 text-slate-700 open:pb-4 sm:px-5">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-lg font-semibold tracking-tight text-[#1157D8] [&::-webkit-details-marker]:hidden">
+                  Functional Longevity
+                  <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="m5 8 5 5 5-5" />
+                  </svg>
+                </summary>
+                <CoachingVideo id="longevity" />
+                <p className="mt-2 max-w-2xl leading-7 text-slate-700">
+                  Our flagship training philosophy builds strength, fitness and mobility for everyday life. Train progressively, fuel your sessions and use recovery to guide what you do next.
+                </p>
+                <a href="#integrated-system" className="mt-1 inline-flex min-h-11 items-center font-bold text-[#1157D8]">Explore the integrated system →</a>
+              </details>
             </div>
           </div>
-          <CoachVideos />
         </div>
       </section>
 

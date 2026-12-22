@@ -175,11 +175,11 @@ const slots = {
 };
 test("unpublished coaching clips leave no public players, wrappers, placeholders or media requests", () => {
   const hidden = videoModule("unrelated.mp4,coach-mike-founder-story.vtt");
-  assert.equal(renderToStaticMarkup(React.createElement(hidden.CoachVideos)), "");
   for (const id of Object.keys(slots))
     assert.equal(renderToStaticMarkup(React.createElement(hidden.CoachingVideo, { id })), "");
   const single = videoModule(slots.longevity[0]);
-  const html = renderToStaticMarkup(React.createElement(single.CoachVideos));
+  const html = ["founder", "longevity"].map(id =>
+    renderToStaticMarkup(React.createElement(single.CoachingVideo, { id }))).join("");
   assert.match(html, /data-coaching-video="longevity"/);
   assert.doesNotMatch(html, /data-coaching-video="founder"|placeholder|autoPlay|src=/i);
 });

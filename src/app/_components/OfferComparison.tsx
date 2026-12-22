@@ -19,6 +19,45 @@ type Props = {
   onMembership?: () => void;
 };
 
+// Equalise the closed cards only. Each disclosure adds its own content below
+// its summary, so opening it never changes another card's height.
+function balanceCards(grid: HTMLDivElement | null) {
+  if (!grid || typeof ResizeObserver === "undefined") return;
+  const cards = Array.from(grid.querySelectorAll<HTMLElement>(":scope > [data-offer]"), card => ({
+    card,
+    rows: card.querySelectorAll<HTMLElement>(":scope > :not(details, a, button), :scope > details > summary"),
+    label: card.querySelector<HTMLElement>(":scope > :is(a, button) > span")!,
+    title: card.querySelector<HTMLElement>("h3, h4")!,
+  }));
+
+  const align = () => {
+    // Read intrinsic boxes only. Adjust margins so the measurements stay stable
+    // when fonts, availability, or the width of this comparison change.
+    const sizes = cards.map(({ rows, title, label }) => ({
+      label: label.getBoundingClientRect().height,
+      height: Array.from(rows).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0),
+      title: title.getBoundingClientRect().height,
+    }));
+    const tallest = Math.max(...sizes.map(size => size.height));
+    const heading = Math.max(...sizes.map(size => size.title));
+    grid.style.setProperty("--label-height", Math.max(...sizes.map(size => size.label)) + "px");
+    cards.forEach(({ card }, index) => {
+      const extra = tallest - sizes[index].height;
+      const afterTitle = Math.min(extra, heading - sizes[index].title);
+      card.style.setProperty("--title-space", afterTitle + "px");
+      card.style.setProperty("--body-space", (extra - afterTitle) / 2 + "px");
+    });
+  };
+
+  const observer = new ResizeObserver(align);
+  cards.forEach(({ rows, label }) => {
+    rows.forEach(row => observer.observe(row));
+    observer.observe(label);
+  });
+  align();
+  return () => observer.disconnect();
+}
+
 export default function OfferComparison({ placement, idPrefix, headingLevel = 2, availability: provided = {}, routes: paths = {}, onMembership }: Props) {
   // Restrictive server render. Expire in open tabs and check again on any transactional click.
   const [now, setNow] = useState(0);
@@ -56,7 +95,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
       <div className={styles.inner}>
         <Heading id={idPrefix + "-title"} className={styles.heading}>Three Ways to Work With Us</Heading>
         <p className={styles.intro}>Choose the level of support that fits your goals. All prices in USD.</p>
-        <div className={styles.grid}>
+        <div className={styles.grid} ref={balanceCards}>
           {(["membership", "challenge", "vip"] as const).map(id => {
             const offer = offers[id];
             const action = id === "challenge" ? challenge : id === "vip" ? vip : null;
@@ -85,8 +124,8 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                 <p className={styles.summary}>{offer.summary}</p>
                 <p className={styles.support}>{offer.support}</p>
                 {!action ? (onMembership ?
-                  <button type="button" className={styles.action} onClick={onMembership}>{offers.membership.action}</button>
-                  : <Link className={styles.action} href="/#get-started">{offers.membership.action}</Link>) :
+                  <button type="button" className={styles.action} onClick={onMembership}><span>{offers.membership.action}</span></button>
+                  : <Link className={styles.action} href="/#get-started"><span>{offers.membership.action}</span></Link>) :
                   <a className={styles.action} data-alternative={!action.enabled} href={action.href} onClick={event => {
                     if (!action.enabled || id === "membership") return;
                     const time = Date.now();
@@ -95,7 +134,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                       event.preventDefault();
                       setNow(time);
                     }
-                  }}>{action.label}</a>}
+                  }}><span>{action.label}</span></a>}
                 <details className={styles.details}>
                   <summary>{offer.detailsTitle}</summary>
                   <CoachingVideo id={id} />
