@@ -108,17 +108,19 @@ test("missing or unsafe destinations never enable restricted actions", () => {
     }
   }
 });
-test("use the original outdoor coach photograph and preserve all other website media and six client accounts", () => {
+test("use all three approved coach photographs and preserve all other website media and six client accounts", () => {
   for (const path of ["src/app/page.tsx","src/app/elite-8-week-transformation/page.tsx","src/app/elite-band/page.tsx"]) {
     const before = execFileSync("git",["show","250fb1a4919bbc6724a6899846bdf8b6d9dfcf77:"+path],{encoding:"utf8"});
     const assets = s => s.match(/"\/[^"]+\.(?:jpg|png|mp4|webp)"/gi)?.sort();
     const original = assets(before);
     const expected = path === "src/app/page.tsx"
-      ? original.filter(asset => !/^"\/hero\/coach-mike-(profile|athlete|competitor)\.png"$/.test(asset))
+      ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"')
         .concat('"/hero/coach-mike-outside-gym.jpg"').sort() : original;
     assert.deepEqual(assets(read(path)), expected);
     if (path==="src/app/page.tsx") {
-      assert.doesNotMatch(read(path), /rotateCoach|coachMikeImages/);
+      const biography = read(path).split('<section id="coach-mike"')[1].split("</section>")[0];
+      assert.deepEqual(assets(biography), ['"/hero/coach-mike-athlete.png"', '"/hero/coach-mike-competitor.png"', '"/hero/coach-mike-outside-gym.jpg"']);
+      assert.doesNotMatch(biography, /rotateCoach|translate-[xy]|border-|bg-linear/);
       const accounts=s=>s.match(/quote: "[^\n]+\n\s+label: "[^\n]+\n\s+tag: "[^\n]+\n\s+image: "[^\n]+/g);
       assert.equal(accounts(before).length,6);
       assert.deepEqual(accounts(read(path)),accounts(before));

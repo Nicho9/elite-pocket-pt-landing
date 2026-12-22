@@ -363,19 +363,27 @@ export default function Home() {
       </section>
 
 
-      <section id="coach-mike" className="scroll-mt-20 bg-linear-to-b from-white to-[#f2f6fc] px-5 py-11 sm:py-14">
-        <div className="mx-auto grid max-w-6xl items-center gap-7 rounded-[2rem] border border-white bg-linear-to-br from-white via-white to-blue-50/70 p-6 shadow-[0_3px_6px_#102a5210,0_24px_60px_-24px_#102a5238] sm:p-9 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-12">
-          <div className="relative isolate mx-auto w-full max-w-70">
-            <div aria-hidden="true" className="absolute inset-0 -z-10 translate-x-2 translate-y-2 rounded-[1.6rem] bg-linear-to-br from-blue-100 to-[#1157d8]" />
-            <Image src="/hero/coach-mike-outside-gym.jpg" alt="Coach Mike standing outside the gym holding two kettlebells"
-              width={1685} height={2247} sizes="(max-width: 380px) 75vw, 280px"
-              className="h-auto w-full rounded-[1.6rem] shadow-[0_16px_32px_-10px_#102a5250] ring-1 ring-white/80" />
+      <section id="coach-mike" aria-labelledby="coach-mike-title" className="scroll-mt-18 bg-[#f6f7f9] px-3 py-10 sm:px-7 sm:py-16 lg:py-20">
+        <div className="mx-auto grid max-w-2xl items-center gap-7 rounded-[3.5rem] bg-white p-3.5 shadow-[0_2px_5px_rgba(19,34,52,0.025),0_12px_30px_-12px_rgba(19,34,52,0.09),0_36px_70px_-32px_rgba(19,34,52,0.16)] sm:gap-10 sm:rounded-[5rem] sm:p-7 lg:max-w-[76rem] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-[clamp(2.5rem,4vw,4rem)] lg:rounded-[7rem] lg:py-10 lg:pr-16 lg:pl-10">
+          <div className="grid aspect-[1.07] w-full grid-cols-[1.48fr_1fr] grid-rows-2 gap-1.5 sm:gap-3">
+            <div className="relative row-span-2 overflow-hidden rounded-l-[2.75rem] rounded-r-xl sm:rounded-l-[3.5rem] sm:rounded-r-2xl lg:rounded-l-[5rem]">
+              <Image src="/hero/coach-mike-outside-gym.jpg" alt="Coach Mike standing outside the gym holding two kettlebells"
+                fill sizes="(min-width: 1024px) 305px, (min-width: 680px) 360px, 54vw" className="object-cover" />
+            </div>
+            <div className="relative overflow-hidden rounded-xl rounded-tr-[2.75rem] sm:rounded-2xl sm:rounded-tr-[3.5rem] lg:rounded-tr-[2.25rem]">
+              <Image src="/hero/coach-mike-athlete.png" alt="Coach Mike training with battle ropes"
+                fill sizes="(min-width: 1024px) 206px, (min-width: 680px) 246px, 36vw" className="object-cover" />
+            </div>
+            <div className="relative overflow-hidden rounded-xl rounded-br-[2.75rem] sm:rounded-2xl sm:rounded-br-[3.5rem] lg:rounded-br-[2.25rem]">
+              <Image src="/hero/coach-mike-competitor.png" alt="Coach Mike on stage in competition"
+                fill sizes="(min-width: 1024px) 206px, (min-width: 680px) 246px, 36vw" className="object-cover object-top" />
+            </div>
           </div>
-          <div>
+          <div className="px-3 pb-6 text-[#111d30] sm:px-5 lg:px-0 lg:py-3">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Meet Coach Mike</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Mike Nicholson</h2>
-            <p className="mt-3 font-bold">M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance</p>
-            <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+            <h2 id="coach-mike-title" className="mt-2 text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] font-bold tracking-[-0.05em]">Mike Nicholson</h2>
+            <p className="mt-4 text-base leading-relaxed font-semibold text-balance">M.Sc Sports Nutrition · PGCE · BA Hons Sports Performance</p>
+            <p className="mt-4 leading-7 text-slate-700">
                 20+ years of coaching experience working with Olympic athletes, Premier League footballers, UFC fighters, CrossFit Games athletes and everyday people who want a structured system that delivers real results.
             </p>
             <details className="mt-2 max-w-3xl leading-7 text-slate-700">
@@ -390,8 +398,8 @@ export default function Home() {
                 No generic AI programming. Just a structured system that drives results through consistency, clarity and real coaching principles.
               </p>
             </details>
-            <div className="mt-4 border-l-4 border-[#1157D8] pl-5">
-              <h2 className="text-2xl font-bold tracking-tight">Functional Longevity</h2>
+            <div className="mt-6 sm:mt-8">
+              <h2 className="text-[1.45rem] leading-tight font-semibold tracking-[-0.035em] sm:text-[1.65rem]">Functional Longevity</h2>
               <p className="mt-2 max-w-2xl leading-7 text-slate-700">
                 Our flagship training philosophy builds strength, fitness and mobility for everyday life. Train progressively, fuel your sessions and use recovery to guide what you do next.
               </p>

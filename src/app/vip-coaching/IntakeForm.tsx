@@ -1,22 +1,111 @@
 "use client";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { regexes } from "zod/v4/core";
 import { ratings, written, routes, validSnapshot } from "@/lib/vipCoaching/intake";
 import { offers, usd } from "@/lib/commercialOffers";
 import VipCapacity, { useVipAvailability } from "../_components/VipCapacity";
 import styles from "./vip.module.css";
 
+type AnswerControl = HTMLInputElement | HTMLTextAreaElement;
+
+function problem(field: AnswerControl) {
+  const text = field.value.trim();
+  const valid = field.validity.valid;
+  if (field.name === "name") return valid && text.length >= 2 ? "" : "Enter your full name.";
+  if (field.name === "age") {
+    if (valid) return "";
+    if (field.validity.rangeUnderflow) return "18 or over only.";
+    if (field.validity.stepMismatch) return "Use whole years.";
+    return "Check your age.";
+  }
+  if (field.name === "email") return valid && regexes.email.test(text) ? "" : "Enter a valid email address.";
+  if (field.type === "radio") return valid ? "" : "Choose a number from 1 to 10.";
+  if (field.name === "investment") return valid ? "" : "Confirm the monthly price to continue.";
+  if (field.name === "consent") return valid ? "" : "Confirm your consent to continue.";
+  return valid && (!field.required || text) ? "" : "Please write a short answer.";
+}
+
+function Confirmation() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  return (
+    <section className={styles.confirmation} aria-labelledby="application-received">
+      <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="32" fill="#1157d8" />
+        <path d="m18 32 9 9 19-19" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <p className={styles.eyebrow}>VIP Coaching</p>
+      <h1 ref={heading} id="application-received" tabIndex={-1}>Application received</h1>
+      <p role="status">Thank you for applying for VIP Coaching. Coach Mike will personally review your application and contact you regarding the next steps.</p>
+      <p className={styles.receiptNote}>Applying is free. No place has been reserved and no payment has been taken.</p>
+      <Link href="/">Back to Elite Pocket PT</Link>
+    </section>
+  );
+}
+
 export default function IntakeForm({ wait = false }: { wait?: boolean }) {
-  const snapshot = useVipAvailability();
   const [done, setDone] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const snapshot = useVipAvailability(wait || !done);
+  const [issues, setIssues] = useState<Record<string, string>>({});
+  const issueCount = Object.keys(issues).length;
   const offer = offers.vip;
   const canSubmit = snapshot?.state === (wait ? "full" : "open");
   const action = wait ? offer.waitingAction : offer.action;
+  function invalid(key: string) {
+    return issues[key] ? { "aria-invalid": true, "aria-describedby": key + "-error" } as const : {};
+  }
+  function hint(key: string) {
+    return issues[key] && <span className={styles.hint} id={key + "-error"}>{issues[key]}</span>;
+  }
+  function update(event: FormEvent<HTMLFormElement>) {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+    if (issues[field.name] && !problem(field)) {
+      setIssues(previous => {
+        const next = { ...previous };
+        delete next[field.name];
+        return next;
+      });
+    }
+  }
+  function validate(form: HTMLFormElement) {
+    const errors: Record<string, string> = {};
+    let first: AnswerControl | undefined;
+    for (const field of form.elements) {
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) continue;
+      if (errors[field.name]) continue;
+      const message = problem(field);
+      if (message) {
+        errors[field.name] = message;
+        first ??= field;
+      }
+    }
+    setIssues(errors);
+    if (!first) return true;
+    const target = first;
+    target.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const group = target.closest("fieldset") ?? target.closest("label") ?? target;
+      group.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return false;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validSnapshot(snapshot) || !canSubmit || busy) return;
+    if (busy) return;
+    setError("");
+    if (!wait && !validate(event.currentTarget)) return;
+    if (!validSnapshot(snapshot) || !canSubmit) {
+      setError("We’re checking availability. Please try again in a moment.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const input = {
       ...Object.fromEntries(form),
@@ -28,7 +117,6 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
       } : {}),
     };
     setBusy(true);
-    setError("");
     try {
       const r = await fetch("/api/vip-coaching/" + (wait ? "waitlist" : "applications"), {
         method: "POST",
@@ -36,18 +124,19 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
         body: JSON.stringify(input),
       });
       const data = await r.json();
-      if (!r.ok || !data.received) {
+      if (!r.ok || data.received !== true) {
         setError(data.error || "Please try again.");
         return;
       }
       setDone(true);
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (wait) window.scrollTo({ top: 0, behavior: "instant" });
     } catch {
       setError("We couldn’t confirm your submission. Please try again.");
     } finally {
       setBusy(false);
     }
   }
+  if (done && !wait) return <Confirmation />;
   return (
     <div className={styles.grid}>
       <section className={styles.summary}>
@@ -72,12 +161,8 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
         {done
           ? (
             <div role="status">
-              <h2>{wait ? "Waiting-list request received" : "Application received"}</h2>
-              <p>
-                {wait
-                  ? "We’ll contact you when a place opens."
-                  : "Coach Mike will review your answers. Applying does not reserve a place or start a subscription."}
-              </p>
+              <h2>Waiting-list request received</h2>
+              <p>We’ll contact you when a place opens.</p>
               <p>No payment has been taken.</p>
               <Link href="/">Back to Elite Pocket PT</Link>
             </div>
@@ -106,7 +191,8 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                     )}
                 </div>
               )}
-              <form hidden={!canSubmit} onSubmit={submit} className={styles.intake} method="post">
+              <form hidden={!canSubmit} onSubmit={submit} onInput={update} noValidate={!wait}
+                aria-label={wait ? "VIP waiting list" : "VIP coaching application"} className={styles.intake} method="post">
                 <h2>{wait ? "Get notified about a place" : "Tell me about yourself"}</h2>
                 <p>
                   {wait
@@ -115,13 +201,16 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                 </p>
                 <div className={styles.contact}>
                   <label>Full name
-                    <input name="name" autoComplete="name" required minLength={2} maxLength={100} />
+                    <input name="name" autoComplete="name" required minLength={2} maxLength={100} {...invalid("name")} />
+                    {hint("name")}
                   </label>
                   {!wait && <label>Age
-                    <input name="age" type="number" inputMode="numeric" min={18} max={120} step={1} required />
+                    <input name="age" type="number" inputMode="numeric" min={18} max={120} step={1} required {...invalid("age")} />
+                    {hint("age")}
                   </label>}
                   <label>Email address
-                    <input name="email" type="email" autoComplete="email" required maxLength={254} />
+                    <input name="email" type="email" autoComplete="email" required maxLength={254} {...invalid("email")} />
+                    {hint("email")}
                   </label>
                 </div>
                 {!wait && (
@@ -129,12 +218,13 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                     <h3>What matters to you</h3>
                     <p className={styles.note}>Choose one number per question. There are no right or wrong answers.</p>
                     {ratings.map(([key, question, [low, high]], index) => (
-                      <fieldset className={styles.rating} key={key} aria-describedby={key + "-scale"}>
+                      <fieldset className={styles.rating} key={key} aria-invalid={issues[key] ? true : undefined}
+                        aria-describedby={key + "-scale" + (issues[key] ? " " + key + "-error" : "")}>
                         <legend><span>{index + 1}.</span> {question}</legend>
                         <div className={styles.numbers}>
                           {Array.from({ length: 10 }, (_, i) => (
                             <label key={i}>
-                              <input type="radio" required name={key} value={i + 1} />
+                              <input type="radio" required name={key} value={i + 1} {...invalid(key)} />
                               <span>{i + 1}</span>
                             </label>
                           ))}
@@ -142,6 +232,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                         <div className={styles.scale} id={key + "-scale"}>
                           <span>1 = {low}</span><span>10 = {high}</span>
                         </div>
+                        {hint(key)}
                       </fieldset>
                     ))}
                     <h3>In your own words</h3>
@@ -149,15 +240,17 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                       <label className={styles.response} key={key}>
                         <span>{index + 8}.</span> {question}
                         {key === "health" && <small>Optional. Skip this or share only what you’re comfortable with.</small>}
-                        <textarea name={key} maxLength={600} required={key !== "health"} rows={key === "health" ? 2 : 3} />
+                        <textarea name={key} maxLength={600} required={key !== "health"} rows={key === "health" ? 2 : 3} {...invalid(key)} />
+                        {hint(key)}
                       </label>
                     ))}
                     <h3>Before you apply</h3>
                     <label className={styles.check}>
-                      <input type="checkbox" name="investment" required />I understand that VIP Coaching
+                      <input type="checkbox" name="investment" required {...invalid("investment")} />I understand that VIP Coaching
                       costs $199 USD per month and renews monthly if I’m accepted and subscribe. Applying
                       won’t charge me.
                     </label>
+                    {hint("investment")}
                     <p className={styles.note}>
                       If you already pay for the app, Mike will review your membership before you can pay for VIP coaching.
                     </p>
@@ -171,13 +264,17 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                   <Link href="/privacy">privacy policy</Link>.
                 </p>
                 <label className={styles.check}>
-                  <input type="checkbox" name="consent" required />
+                  <input type="checkbox" name="consent" required {...invalid("consent")} />
                   {wait
                     ? "I agree to be contacted when a coaching place becomes available."
                     : "I agree to the review of my answers, including any health details I choose to share, and to contact about this application."}
                 </label>
+                {hint("consent")}
+                {issueCount > 0 && (
+                  <p role="alert">Please complete {issueCount === 1 ? "the highlighted answer" : "the " + issueCount + " highlighted answers"}.</p>
+                )}
                 {error && <p role="alert">{error}</p>}
-                <button disabled={busy}>{busy ? "Submitting…" : action}</button>
+                <button type="submit" disabled={busy}>{busy ? "Submitting…" : action}</button>
               </form>
             </>
           )}
