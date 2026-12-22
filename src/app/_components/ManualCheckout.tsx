@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import ChallengeDates from "../6-week-transformation/ChallengeDates";
 import { createBrowserSupabaseClient } from "@/lib/supabaseClient";
 
 type Offer="vip"|"challenge";
@@ -43,12 +44,13 @@ export function Checkout({offer,registrationEmail}:{offer:Offer;registrationEmai
   }
   return <div className="mt-6 grid gap-4 rounded-2xl border border-blue-200 bg-white p-5 text-slate-950">
     <strong className="text-sm text-blue-800">Stripe sandbox · Test payments only</strong>
-    <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly":"FIRST50 · $99.50 USD once"}</h2>
+    <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly":"INTENT50 · $99.50 USD once"}</h2>
+    {!vip && <ChallengeDates />}
     <p>{vip?"Coach Mike activates your coaching and app access manually after payment is verified. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
-      "Coach Mike activates access manually. Your six weeks start 1 January 2027 at 00:00 and end 12 February 2027 at 00:00 Dubai time. Complete payment before the start date. No early access or automatic renewal."}</p>
+      "Coach Mike manages onboarding and activates access manually. Open Checkout at least 31 minutes before midnight on 31 December and pay by 23:59 Dubai time. No early access or automatic renewal."}</p>
     <p>Use the verified account matching your {vip?"application":"registration"} email. {login} and return here.</p>
     <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} />{" "}
-      {vip?"I agree to pay $199 USD each month until I cancel.":"I agree to pay $99.50 USD once with FIRST50."} I understand that Coach Mike activates access manually.</label>
+      {vip?"I agree to pay $199 USD each month until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} I understand that Coach Mike activates access manually.</label>
     {vip && !token && <p>Open your approved invitation to continue.</p>}
     {message && <p role="alert">{message}</p>}
     <button className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
@@ -97,13 +99,14 @@ export function Confirmation() {
   return <main className="mx-auto my-20 grid max-w-xl gap-5 rounded-3xl bg-white p-8 text-slate-950 shadow-lg">
     <h1 className="text-3xl font-bold">{paid?"Payment verified":"Payment status"}</h1>
     {status && <div aria-live="polite" className="grid gap-3">
-      <strong>{status.offer==="vip"?"VIP Coaching · $199 USD monthly":"Six-Week Transformation · FIRST50 · $99.50 USD once"}</strong>
+      <strong>{status.offer==="vip"?"VIP Coaching · $199 USD monthly":"Six-Week Transformation · INTENT50 · $99.50 USD once"}</strong>
+      {status.offer === "challenge" && <ChallengeDates />}
       {!paid && <p>Order status — {status.state}. Please check with Coach Mike before attempting another payment.</p>}
       {paid && status.start && status.end && <>
-        <p>Access period in Dubai time<br/>{date(status.start)} – {date(status.end)}</p>
+        {status.offer === "vip" && <p>Access period in Dubai time<br/>{date(status.start)} – {date(status.end)}</p>}
         <p>{status.removed || Date.parse(status.end)<=status.asOf?"This access period has ended.":
           status.fulfilled?"Coach Mike has recorded your access as activated.":
-          "Coach Mike will activate your access manually. Access begins no earlier than the start date above."}</p>
+          "Coach Mike will activate your access manually. Access begins no earlier than the training or subscription start date."}</p>
         {status.offer==="vip" && <p>{status.cancelAtEnd?"Your subscription is set to end.":"Your subscription renews monthly until cancelled."}</p>}
       </>}
     </div>}

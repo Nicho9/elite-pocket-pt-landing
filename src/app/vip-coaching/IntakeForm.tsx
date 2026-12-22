@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import { questions, routes, validSnapshot } from "@/lib/vipCoaching/intake";
+import { ratings, written, routes, validSnapshot } from "@/lib/vipCoaching/intake";
 import { offers, usd } from "@/lib/commercialOffers";
 import VipCapacity, { useVipAvailability } from "../_components/VipCapacity";
 import styles from "./vip.module.css";
@@ -21,7 +21,11 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
     const input = {
       ...Object.fromEntries(form),
       consent: form.has("consent"),
-      ...(!wait ? { age: Number(form.get("age")), investment: form.has("investment") } : {}),
+      ...(!wait ? {
+        age: Number(form.get("age")),
+        investment: form.has("investment"),
+        ...Object.fromEntries(ratings.map(([key]) => [key, Number(form.get(key))])),
+      } : {}),
     };
     setBusy(true);
     setError("");
@@ -102,58 +106,60 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                     )}
                 </div>
               )}
-              <form hidden={!canSubmit} onSubmit={submit}>
-                <h2>{wait ? "Get notified about a place" : "Tell Mike about yourself"}</h2>
+              <form hidden={!canSubmit} onSubmit={submit} className={styles.intake} method="post">
+                <h2>{wait ? "Get notified about a place" : "Tell me about yourself"}</h2>
                 <p>
                   {wait
                     ? "Joining the list won’t reserve a place or subscribe you to our newsletter."
-                    : "Applying is free for adults aged 18 or over. No account or membership needed. Please leave out medical details."}
+                    : "I’ll read your answers personally. Apply free if you’re 18 or over. No account or membership needed."}
                 </p>
-                <label>
-                  {!wait && "1. "}Full name<input
-                    name="name"
-                    autoComplete="name"
-                    required
-                    minLength={2}
-                    maxLength={100}
-                  />
-                </label>
-                <label>
-                  Email address<input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                  />
-                </label>
+                <div className={styles.contact}>
+                  <label>Full name
+                    <input name="name" autoComplete="name" required minLength={2} maxLength={100} />
+                  </label>
+                  {!wait && <label>Age
+                    <input name="age" type="number" inputMode="numeric" min={18} max={120} step={1} required />
+                  </label>}
+                  <label>Email address
+                    <input name="email" type="email" autoComplete="email" required maxLength={254} />
+                  </label>
+                </div>
                 {!wait && (
                   <>
-                    <label>
-                      2. Age in years<input
-                        name="age"
-                        type="number"
-                        inputMode="numeric"
-                        min={18}
-                        max={120}
-                        step={1}
-                        required
-                      />
-                    </label>
-                    {questions.map(([key, label], i) => (
-                      <label key={key}>
-                        {i + 3}. {label}
-                        <textarea name={key} maxLength={600} required rows={3} />
+                    <h3>What matters to you</h3>
+                    <p className={styles.note}>Choose one number per question. There are no right or wrong answers.</p>
+                    {ratings.map(([key, question, [low, high]], index) => (
+                      <fieldset className={styles.rating} key={key} aria-describedby={key + "-scale"}>
+                        <legend><span>{index + 1}.</span> {question}</legend>
+                        <div className={styles.numbers}>
+                          {Array.from({ length: 10 }, (_, i) => (
+                            <label key={i}>
+                              <input type="radio" required name={key} value={i + 1} />
+                              <span>{i + 1}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className={styles.scale} id={key + "-scale"}>
+                          <span>1 = {low}</span><span>10 = {high}</span>
+                        </div>
+                      </fieldset>
+                    ))}
+                    <h3>In your own words</h3>
+                    {written.map(([key, question], index) => (
+                      <label className={styles.response} key={key}>
+                        <span>{index + 8}.</span> {question}
+                        {key === "health" && <small>Optional. Skip this or share only what you’re comfortable with.</small>}
+                        <textarea name={key} maxLength={600} required={key !== "health"} rows={key === "health" ? 2 : 3} />
                       </label>
                     ))}
+                    <h3>Before you apply</h3>
                     <label className={styles.check}>
-                      <input type="checkbox" name="investment" required />8. I understand that VIP Coaching
+                      <input type="checkbox" name="investment" required />I understand that VIP Coaching
                       costs $199 USD per month and renews monthly if I’m accepted and subscribe. Applying
                       won’t charge me.
                     </label>
                     <p className={styles.note}>
-                      If you are over 100, Mike will review app setup with you before payment. Already paying for the app? Mike will review your membership before you can pay for VIP
-                      coaching.
+                      If you already pay for the app, Mike will review your membership before you can pay for VIP coaching.
                     </p>
                   </>
                 )}
@@ -168,7 +174,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                   <input type="checkbox" name="consent" required />
                   {wait
                     ? "I agree to be contacted when a coaching place becomes available."
-                    : "I agree to the review of my answers and to contact about this application."}
+                    : "I agree to the review of my answers, including any health details I choose to share, and to contact about this application."}
                 </label>
                 {error && <p role="alert">{error}</p>}
                 <button disabled={busy}>{busy ? "Submitting…" : action}</button>

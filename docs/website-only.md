@@ -9,8 +9,10 @@ Live VIP and challenge sales remain closed. The manual flows use only the existi
 | Surface | Behaviour |
 |---|---|
 | VIP Coaching | Free adult application, existing management review, ten slots, 48-hour signed reservation and $199 USD monthly subscription. Member conflicts require individual review. |
-| Six-week transformation | Free registration, verified account match and a single $199 USD payment discounted to $99.50 by the genuine FIRST50 promotion. No automatic renewal. |
+| Six-week transformation | Free registration, verified account match and a single $199 USD payment discounted to $99.50 by the genuine INTENT50 promotion. No automatic renewal. |
 | Webinar | The existing catalogue, lessons, videos, testimonials, calculator and quiz use the shared commercial comparison. The website reads prior account progress. Where an existing account row already supports section history, the original save is retained. Pointer-only or missing rows use per-account browser storage. Browser-only progress does not sync across devices and clears with browser data. |
+
+The January sale requires the independent service to advertise INTENT50, the registration flag and the matching payment configuration. Onboarding is 31 December 2026. Training runs 1 January through 11 February 2027 inclusive. Registration closes at 23:59 on 31 December Dubai time. A new hosted session requires 31 minutes of remaining time. Complete payment before midnight. The local review uses no payment provider.
 
 ## Operator procedure
 
@@ -23,7 +25,8 @@ Live VIP and challenge sales remain closed. The manual flows use only the existi
 
 ## Independent staging configuration
 
-- Store source at revision 4f2baf5a525b5961c12b8a46e182279a5b2afe0b in the separate independent-vip-intake-20261222 repository. Its own namespace and service-only interface are installed on the independent Free staging project. Both intake flags are closed. Synthetic order preparation uses transaction-local fixtures. Public access to the management queue was denied by the hosted service.
+- The isolated store candidate is `f09f7d17e0ace1abbdacad53a5ae7b7361cbdfcf` on `release/d06-intent50-20261222`. Its guarded `intent50-staging.sql` is prepared for separate staging approval. The local rehearsal preserved an earlier registration and rolled back. No hosted upgrade was performed.
+- Prior store source at revision 4f2baf5a525b5961c12b8a46e182279a5b2afe0b in the separate independent-vip-intake-20261222 repository. Its own namespace and service-only interface are installed on the independent Free staging project. Both intake flags are closed. Synthetic order preparation uses transaction-local fixtures. Public access to the management queue was denied by the hosted service.
 - Server settings WEBSITE_INTAKE_REF (xihextvkmyznsunuyquy), WEBSITE_INTAKE_SECRET and WEBSITE_INTAKE_HASH_SECRET (independent secret of at least 32 characters). Use NEXT_PUBLIC_SITE_URL for same-origin requests. Keep the commercial credential separate from the identity service. Sandbox also accepts the independent staging project's existing service-role credential only after checking its project reference, role, issuer and expiry. The hosted service verifies its signature. Never use the application service key. Only the authenticated operator ID validated through VIP_COACHING_ADMIN_IDS and is_admin can manage purchases.
 - COMMERCIAL_MODE=sandbox, COMMERCIAL_STRIPE_KEY (test only, account acct_1Up0vaLnxHPzqcwq), COMMERCIAL_WEBHOOK_SECRET, COMMERCIAL_VIP_PRICE, COMMERCIAL_VIP_PRODUCT, COMMERCIAL_CHALLENGE_PRICE, COMMERCIAL_CHALLENGE_PRODUCT, COMMERCIAL_CHALLENGE_PROMO and COMMERCIAL_CHALLENGE_COUPON. The shared sandbox subscription checkout also needs its existing STRIPE_SECRET_KEY to match the commercial test key. The adapter rejects live keys and production environments. Sandbox Checkout is card-only with Link display set to never.
 - Signed POST /api/commercial/webhook handles checkout.session.completed, checkout.session.expired, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted, charge.refunded and charge.dispute.created. Preserve the existing membership endpoint. No endpoint or key was created by this work.
@@ -36,7 +39,7 @@ On removal, inspect the current access source again. Remove only the benefit tie
 
 ## Release gates
 
-The dedicated January programme remains unavailable. A production read-only catalogue check found that public.transformation_six_v1 checks t6.eligible before reading membership. That function requires both t6.grant_ready() and t6.granted(user,signup). Both currently return false regardless of the user. An ordinary app grant or a direct membership row cannot pass these checks. Keep FIRST50 live sales closed.
+The dedicated January programme remains unavailable. A production read-only catalogue check found that public.transformation_six_v1 checks t6.eligible before reading membership. That function requires both t6.grant_ready() and t6.granted(user,signup). Both currently return false regardless of the user. An ordinary app grant or a direct membership row cannot pass these checks. Coach Mike will handle onboarding and access manually. Confirm the manual route for the dedicated challenge before selling it. Keep live sales closed until approved. The sandbox-only payment adapter still needs an approved live configuration and matching INTENT50 Stripe resources. Deploying the website alone cannot enable sales.
 
 Hosted Stripe Checkout and the independent store can be tested through the local website handler and a signed loopback CLI listener. That does not establish public webhook reachability or authenticate a new buyer. Confirm the existing verified-account journey, hosted receiver, live configuration and legacy payment-link retirement separately before release. The current implementation rejects production payments for the two new offers. The existing App Membership journey is separate.
 

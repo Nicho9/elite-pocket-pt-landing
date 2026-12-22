@@ -3,16 +3,16 @@ import { body, contact, handle, reply, rpc, sign } from "@/lib/vipCoaching/intak
 import { offers } from "@/lib/commercialOffers";
 
 export const dynamic = "force-dynamic";
-const deadline = Date.parse("2027-01-01T00:00:00+04:00");
-const registration = contact.extend({ code: z.literal("FIRST50") });
+const deadline = offers.challenge.closesAt;
+const registration = contact.extend({ code: z.literal(offers.challenge.code) });
 const closed = () => reply({ registration: false, checkout: false }, 410);
 
 export async function GET() {
   if (Date.now() >= deadline) return closed();
   try {
-    const result = await rpc<{ registration: boolean; checkout: boolean }>("registration_status");
-    if (result.registration !== true || result.checkout !== false) return closed();
-    return reply({ registration: true, checkout: false, deadline });
+    const result = await rpc<{ registration: boolean; checkout: boolean; code: string }>("registration_status");
+    if (result.registration !== true || result.checkout !== false || result.code !== offers.challenge.code) return closed();
+    return reply({ registration: true, checkout: false, deadline, code: offers.challenge.code });
   } catch {
     return reply({ registration: false, checkout: false }, 503);
   }

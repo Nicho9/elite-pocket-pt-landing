@@ -103,22 +103,15 @@ const systemPillars: SystemPillar[] = [
   },
 ];
 
-const coachMikeImages = [
-  { src: "/hero/coach-mike-athlete.png", alt: "Coach Mike training with battle ropes" },
-  { src: "/hero/coach-mike-competitor.png", alt: "Coach Mike in competition" },
-];
-
 type CheckoutStatus = "idle" | "loading" | "error";
 
 export default function Home() {
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
-  const [activeCoachImage, setActiveCoachImage] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const webTrigger = useRef<HTMLButtonElement>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
   const [paused, setPaused] = useState(true);
-  const [rotateCoach, setRotateCoach] = useState(false);
   const optionsRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -136,7 +129,6 @@ export default function Home() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
       const video = heroVideoRef.current;
-      setRotateCoach(!motion.matches);
       if (motion.matches) video?.pause();
       else void video?.play().catch(() => setPaused(true));
     };
@@ -144,12 +136,6 @@ export default function Home() {
     motion.addEventListener("change", update);
     return () => motion.removeEventListener("change", update);
   }, []);
-
-  useEffect(() => {
-    if (!rotateCoach) return;
-    const timer = window.setInterval(() => setActiveCoachImage(index => (index + 1) % coachMikeImages.length), 4000);
-    return () => window.clearInterval(timer);
-  }, [rotateCoach]);
 
   function focusOptions() {
     optionsRef.current?.focus({ preventScroll: true });
@@ -377,25 +363,13 @@ export default function Home() {
       </section>
 
 
-      <section id="coach-mike" className="scroll-mt-20 bg-white px-5 py-11 sm:py-14">
-        <div className="mx-auto grid max-w-6xl items-center gap-7 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
-          <div className="order-last mx-auto w-full max-w-60 md:order-first">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-slate-100">
-              <Image src={coachMikeImages[activeCoachImage].src} alt={coachMikeImages[activeCoachImage].alt}
-                fill sizes="240px" className="object-cover" />
-            </div>
-            <div className="flex flex-wrap items-center justify-center">
-              {coachMikeImages.map(({ src }, index) => (
-                <button key={src} type="button" className="grid size-[44px] shrink-0 cursor-pointer place-items-center"
-                  aria-label={"Coach photo " + (index + 1)} aria-pressed={activeCoachImage === index}
-                  onClick={() => { setRotateCoach(false); setActiveCoachImage(index); }}>
-                  <span className={activeCoachImage === index ? "size-2.5 rounded-full bg-[#1157D8]" : "size-2.5 rounded-full bg-slate-400"} />
-                </button>
-              ))}
-              <button type="button" className="min-h-11 px-2 text-sm font-bold text-[#1157D8]" onClick={() => setRotateCoach(value => !value)}>
-                {rotateCoach ? "Pause photos" : "Play photos"}
-              </button>
-            </div>
+      <section id="coach-mike" className="scroll-mt-20 bg-linear-to-b from-white to-[#f2f6fc] px-5 py-11 sm:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-7 rounded-[2rem] border border-white bg-linear-to-br from-white via-white to-blue-50/70 p-6 shadow-[0_3px_6px_#102a5210,0_24px_60px_-24px_#102a5238] sm:p-9 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-12">
+          <div className="relative isolate mx-auto w-full max-w-70">
+            <div aria-hidden="true" className="absolute inset-0 -z-10 translate-x-2 translate-y-2 rounded-[1.6rem] bg-linear-to-br from-blue-100 to-[#1157d8]" />
+            <Image src="/hero/coach-mike-outside-gym.jpg" alt="Coach Mike standing outside the gym holding two kettlebells"
+              width={1685} height={2247} sizes="(max-width: 380px) 75vw, 280px"
+              className="h-auto w-full rounded-[1.6rem] shadow-[0_16px_32px_-10px_#102a5250] ring-1 ring-white/80" />
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Meet Coach Mike</p>

@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 const baseline = "250fb1a4919bbc6724a6899846bdf8b6d9dfcf77";
 const git=(...args)=>execFileSync("git",args,{ encoding:"utf8" }).trim();
 const paths=git("diff","--name-only",baseline,"--").split("\n");
-const badges = new Map([
+const approvedAssets = new Map([
+  ["public/hero/coach-mike-outside-gym.jpg", "a1e4e907c0ba7aa79764766157de3e5fc7ba94d685a285da713cf762a6e6bc71"],
   ["public/store-badges/app-store.svg", "a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f"],
   ["public/store-badges/google-play.png", "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849"],
 ]);
@@ -28,8 +29,8 @@ const allowed=[
   /^src\/lib\/(commercialOffers|publicNavigation|resolveCommercialAction|vipCoaching\/intake(Server)?)\.ts$/
 ];
 for (const path of paths) {
-  if (badges.has(path)) {
-    assert.equal(createHash("sha256").update(readFileSync(path)).digest("hex"),badges.get(path),path);
+  if (approvedAssets.has(path)) {
+    assert.equal(createHash("sha256").update(readFileSync(path)).digest("hex"),approvedAssets.get(path),path);
     continue;
   }
   assert.ok(allowed.some(pattern=>pattern.test(path)),path);
@@ -47,9 +48,11 @@ const pages=["index","6-week-transformation","vip-coaching/apply","vip-coaching/
 const results={};
 for (const page of pages) {
   const dom=parse(readFileSync(".next/server/app/"+page+".html","utf8"));
-  const text=[],links=[];
+  const text=[],links=[],controls=[];
   function collect(node) {
     if (["script","style"].includes(node.tagName)) return;
+    if (page==="vip-coaching/apply" && ["input","textarea"].includes(node.tagName))
+      controls.push({tag:node.tagName,...Object.fromEntries(node.attrs.map(a=>[a.name,a.value]))});
     if (node.nodeName==="#text") text.push(node.value);
     if (node.tagName==="a") links.push(node.attrs.find(a=>a.name==="href")?.value||"");
     for(const child of node.childNodes||[])collect(child);
@@ -61,9 +64,23 @@ for (const page of pages) {
     for (const term of ["App Membership","VIP Coaching","6-Week Transformation Challenge","$29","$199","Enrolment closed"]) assert.ok(content.includes(term),term);
     for (const path of ["/vip-coaching/apply","/6-week-transformation","/vip-webinars"]) assert.ok(links.includes(path),path);
   }
-  if(page==="vip-coaching/apply") for(const term of ["Apply for VIP Coaching","$199","18 or over","8."]) assert.ok(content.includes(term),term);
+  if(page==="vip-coaching/apply") {
+    const visible=text.join("");
+    for(const term of ["Apply for VIP Coaching","$199","18 or over","8.","9.","10.","Not important at all",
+      "Highest priority","Advanced knowledge","Fully committed"]) assert.ok(visible.includes(term),term);
+    assert.doesNotMatch(visible,/over 100|older than 100/i);
+    const radios=controls.filter(x=>x.type==="radio");
+    assert.equal(radios.length,70);
+    for(const key of ["appearance","performance","trainingPriority","nutritionPriority","trainingKnowledge","nutritionKnowledge","commitment"]) {
+      const group=radios.filter(r=>r.name===key);
+      assert.deepEqual(group.map(r=>Number(r.value)),[1,2,3,4,5,6,7,8,9,10]);
+      assert.ok(group.every(r=>"required" in r && !("checked" in r)));
+    }
+    assert.deepEqual(controls.filter(r=>r.tag==="textarea").map(x=>[x.name,"required" in x]),
+      [["experience",true],["health",false],["motivation",true]]);
+  }
   if(page==="vip-coaching/invite") assert.match(content,/VIP payments are closed/);
-  if(page==="6-week-transformation") for(const term of ["Enrolment closed","FIRST50","$99.50","$199"]) assert.ok(content.includes(term),term);
+  if(page==="6-week-transformation") for(const term of ["Enrolment closed","INTENT50","$99.50","$199","31 December 2026","1 January 2027","11 February 2027"]) assert.ok(content.includes(term),term);
   if(page==="elite-8-week-transformation/signup") assert.match(content,/Registration is closed/);
   results[page]="pass";
 }

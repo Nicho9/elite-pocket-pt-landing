@@ -19,8 +19,8 @@ const sections = [
   {
     title: "Six-Week Transformation",
     body: [
-      "Registration is free. The standard price is $199 USD once. FIRST50 reduces the price to $99.50 USD. There is no automatic renewal.",
-      "Payment must be completed before 1 January 2027 at 00:00 Dubai time. Coach Mike activates verified purchases manually. Access runs from 1 January 2027 at 00:00 until 12 February 2027 at 00:00 Dubai time.",
+      "Registration is free. The standard price is $199 USD once. INTENT50 reduces the price of your first Six-Week Transformation Challenge to $99.50 USD. There is no automatic renewal.",
+      "Registration closes 31 December 2026 at 23:59 Dubai time. Complete payment before midnight. Coach Mike manages onboarding on 31 December 2026 and activates access manually. Training starts 1 January 2027 and finishes 11 February 2027, inclusive.",
     ],
   },
   {

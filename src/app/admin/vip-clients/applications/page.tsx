@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useVipCoachingAccess } from "@/lib/vipCoaching/access";
 import { coachingRequest } from "@/lib/vipCoaching/client";
-import { type Counts, questions } from "@/lib/vipCoaching/intake";
+import { type Counts, reviewAnswers } from "@/lib/vipCoaching/intake";
 import ManagementState from "../../_components/ManagementState";
 import VipCapacity from "@/app/_components/VipCapacity";
 import styles from "@/app/vip-coaching/vip.module.css";
@@ -16,7 +16,7 @@ type Item = {
   created_at: string;
   deadline?: string;
 
-  answers?: Record<string, string>;
+  answers?: Record<string, unknown>;
 };
 type Contact = Pick<Item, "name" | "email" | "created_at">;
 type Order = import("@/lib/commercial/stripe").Order & {fulfilled_by?:string;removed_by?:string};
@@ -150,7 +150,7 @@ export default function Applications() {
             const status=o.removed_at?"Removal recorded":o.fulfilled_at?(removal?"Removal due":"Grant recorded"):
               eligible?"Grant due":o.state==="paid" && !ended?"Scheduled":"No grant recorded";
             return <details key={o.id}>
-              <summary>{o.name} · {o.offer==="vip"?"VIP":"FIRST50"} · {o.state} · {status}</summary>
+              <summary>{o.name} · {o.offer==="vip"?"VIP":"Six-Week Transformation"} · {o.state} · {status}</summary>
               <p>{o.email} · Account {o.uid}</p>
               <p>Order {o.id} · Stripe customer {o.customer}<br/>{o.subscription || o.payment || o.session || "Awaiting Checkout"}</p>
               <p>{o.offer==="vip"?"$199 USD monthly":"$99.50 USD once"} · {o.paid_at?"First paid "+date(o.paid_at):"Awaiting verified payment"}
@@ -191,11 +191,11 @@ export default function Applications() {
               {item.answers && (
                 <dl>
                   <dt>Age</dt>
-                  <dd>{item.answers.age}</dd>
-                  {questions.map(([key, q]) => (
+                  <dd>{String(item.answers.age)}</dd>
+                  {reviewAnswers(item.answers).map(({key, question, value}) => (
                     <div key={key}>
-                      <dt>{q}</dt>
-                      <dd>{item.answers?.[key]}</dd>
+                      <dt>{question}</dt>
+                      <dd>{value}</dd>
                     </div>
                   ))}
                   <dt>$199 monthly commitment and review consent</dt>

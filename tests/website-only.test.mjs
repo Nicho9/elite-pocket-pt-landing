@@ -42,12 +42,36 @@ function harness(env=settings,reply={received:true}) {
     return Response.json(reply);
   }});
   const route=name=>compile("app/api/vip-coaching/"+name+"/route.ts",{"@/lib/vipCoaching/intakeServer":server});
-  return {calls,get:route("availability").GET,post(payload,name="applications",origin=site){
+  return {calls,intake:{...intake,questionnaire:server.questionnaire},get:route("availability").GET,post(payload,name="applications",origin=site){
     return route(name).POST(new Request(site,{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify(payload)}));
   }};
 }
 const contact={name:"Fixture Adult",email:"fixture@example.test",consent:true};
-const form={...contact,age:24,goals:"Strength",routine:"Daily",challenges:"Time",reason:"Planning",expectations:"Coaching",investment:true};
+const form={...contact,age:24,appearance:1,performance:10,trainingPriority:3,nutritionPriority:4,
+  trainingKnowledge:5,nutritionKnowledge:6,commitment:7,experience:"Time and practice",health:"Fixture note",
+  motivation:"Plan consistently",investment:true};
+test("all ten answers survive the service payload and management review, including a skipped health question",async()=>{
+  for(const health of [form.health,"",undefined,"  "]) {
+    const h=harness();
+    assert.equal((await h.post({...form,health})).status,200);
+    const stored=h.calls[0].body.p.answers;
+    const rows=h.intake.reviewAnswers(stored);
+    assert.equal(stored.questionnaire,2);
+    assert.equal(rows.length,10);
+    assert.deepEqual(Array.from(rows,r=>r.value),["1 / 10","10 / 10","3 / 10","4 / 10","5 / 10","6 / 10","7 / 10",
+      form.experience,health?.trim()||"Skipped",form.motivation]);
+    assert.doesNotMatch(JSON.stringify(stored),/score|rank|rejected|approved/i);
+  }
+  const old={goals:"one",routine:"two",challenges:"three",reason:"four",expectations:"five"};
+  assert.deepEqual(Array.from(harness().intake.reviewAnswers(old),r=>r.value),Object.values(old));
+});
+test("all seven ratings are individually required and bounded without automated selection",async()=>{
+  const h=harness();
+  assert.equal(h.intake.ratings.length,7);
+  for(const [key] of h.intake.ratings) for(const invalid of [0,11,undefined,1.5,"5",null])
+    assert.equal(h.intake.questionnaire.safeParse({...form,[key]:invalid}).success,false);
+  for(const n of [1,10]) assert.equal(h.intake.questionnaire.safeParse({...form,...Object.fromEntries(h.intake.ratings.map(([key])=>[key,n]))}).success,true);
+});
 test("free application submits only the reviewed answers to the independent commercial service",async()=>{
   const h=harness(settings,{received:true,privateNotes:"hidden"});
   const response=await h.post(form);
@@ -74,7 +98,7 @@ test("waitlist is independent of newsletter and applications",async()=>{
 });
 test("adult, consent, origin and investment validation precede submission",async()=>{
   const h=harness();
-  for (const bad of [{age:17},{investment:false},{consent:false},{newsletter:true},{routine:" "},{goals:""}]) {
+  for (const bad of [{age:17},{investment:false},{consent:false},{newsletter:true},{experience:" "},{motivation:""},{health:"x".repeat(601)},{score:5}]) {
     assert.equal((await h.post({...form,...bad})).status,400);
   }
   assert.equal((await h.post(form,"applications","https://elsewhere.invalid")).status,403);
@@ -144,14 +168,14 @@ function registrationFixture(now, result) {
   },{Date: class extends Date { static now(){return now;} }});
   return {calls,get:route.GET,post:(patch={})=>route.POST(new Request(site,{
     method:"POST",headers:{"Content-Type":"application/json",origin:site},
-    body:JSON.stringify({...contact,code:"FIRST50",...patch}),
+    body:JSON.stringify({...contact,code:"INTENT50",...patch}),
   }))};
 }
 test("free registration exposes only the server quote and never a Checkout URL", async()=>{
   const h=registrationFixture(cutoff-1,{received:true,checkout:false,url:"https://untrusted.invalid"});
   const response=await h.post();
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{received:true,checkout:false,currency:"USD",code:"FIRST50",standardCents:19900,promotionalCents:9950});
+  assert.deepEqual(await response.json(),{received:true,checkout:false,currency:"USD",code:"INTENT50",standardCents:19900,promotionalCents:9950});
   assert.equal(h.calls.length,1);
   assert.equal(h.calls[0].body.op,"register");
   assert.equal(h.calls[0].body.target,ref);
@@ -161,7 +185,7 @@ test("free registration exposes only the server quote and never a Checkout URL",
 });
 test("registration rejects changed price, consent, promotion and subscription fields before storage",async()=>{
   const h=registrationFixture(cutoff-10,{received:true,checkout:false});
-  for (const patch of [{consent:false},{code:"OTHER"},{amount:100},{newsletter:true},{subscription:true}])
+  for (const patch of [{consent:false},{code:"OTHER"},{code:"FIRST50"},{amount:100},{newsletter:true},{subscription:true}])
     assert.equal((await h.post(patch)).status,400);
   assert.equal(h.calls.length,0);
 });
@@ -179,8 +203,10 @@ test("registration is closed by default and cannot be converted into a purchase 
   assert.equal((await h.post()).status,503);
   const paused=registrationFixture(cutoff-1,{error:"closed"});
   assert.equal((await paused.post()).status,409);
-  const free=registrationFixture(cutoff-1,{registration:true,checkout:false});
-  assert.deepEqual(await (await free.get()).json(),{registration:true,checkout:false,deadline:cutoff});
+  const stale=registrationFixture(cutoff-1,{registration:true,checkout:false,code:"FIRST50"});
+  assert.equal((await stale.get()).status,410);
+  const free=registrationFixture(cutoff-1,{registration:true,checkout:false,code:"INTENT50"});
+  assert.deepEqual(await (await free.get()).json(),{registration:true,checkout:false,deadline:cutoff,code:"INTENT50"});
 });
 
 test("management operations bind the operator server-side and reject payment or unverifiable holds",async()=>{

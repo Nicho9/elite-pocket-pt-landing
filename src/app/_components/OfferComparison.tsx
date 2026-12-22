@@ -6,6 +6,7 @@ import { offers, billingOptions, usd } from "@/lib/commercialOffers";
 import { resolveCommercialAction, type Availability, type CommercialRoutes } from "@/lib/resolveCommercialAction";
 import VipCapacity, {useVipAvailability} from "./VipCapacity";
 import {routes as approvedRoutes, validSnapshot} from "@/lib/vipCoaching/intake";
+import { useChallengeWindow } from "../6-week-transformation/useChallengeWindow";
 import styles from "./OfferComparison.module.css";
 
 type Props = {
@@ -21,9 +22,15 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
   // Restrictive server render. Expire in open tabs and check again on any transactional click.
   const [now, setNow] = useState(0);
   const live = useVipAvailability(!provided.vip);
-  const availability: Availability = provided.vip || !live ? provided :
-    {...provided, vip:{...live.vip,closed:live.state==="closed"}};
-  const routes = provided.vip || !live ? paths : {...paths,...approvedRoutes};
+  const sale = useChallengeWindow(!provided.challenge);
+  const availability: Availability = {
+    challenge: provided.challenge ?? sale.challenge,
+    vip: provided.vip ?? (live ? { ...live.vip, closed: live.state === "closed" } : undefined),
+  };
+  const routes = {
+    ...paths, ...(!provided.vip && live ? approvedRoutes : {}),
+    ...(!provided.challenge && sale.challenge ? { join: offers.challenge.detailsPath } : {}),
+  };
   const challenge = resolveCommercialAction("challenge", availability, routes, now);
   const vip = resolveCommercialAction("vip", availability, routes, now);
   const expiry = Math.min(challenge.expiresAt ?? Infinity, vip.expiresAt ?? Infinity);
@@ -40,7 +47,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
       window.removeEventListener("pageshow", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [hasStatus, expiry]);
+  }, [hasStatus, expiry, availability.challenge?.verifiedAt, availability.vip?.verifiedAt]);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const Title = headingLevel === 2 ? "h3" : "h4";
   return (
@@ -61,11 +68,14 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                 <div className={styles.price}>
                   {id === "membership" ? <>{billingOptions.monthly.price}<span> / month</span>
                     <small>or {billingOptions.annual.price} / year</small></> :
-                    id === "challenge" ? <>{usd(offers.challenge.standardCents)}
-                      <span> once</span><small>Standard price · Enrolment closed</small></> :
+                    id === "challenge" ? challenge.enabled ?
+                      <>{usd(offers.challenge.promotionCents)}<span> once</span>
+                        <small><s>{usd(offers.challenge.standardCents)}</s> · 50% off with {offers.challenge.code}</small></> :
+                      <>{usd(offers.challenge.standardCents)}<span> once</span><small>Standard price · Enrolment closed</small></> :
                     <>{usd(offers.vip.monthlyCents)}<span> / month</span><small>Maximum {offers.vip.capacity} coaching places</small></>}
                 </div>
                 <div className={styles.capacity}>
+                  {id === "challenge" && challenge.enabled && <p className={styles.promo}>{offers.challenge.promo}</p>}
                   {id === "vip" && availability.vip && vip.enabled && (
                     <VipCapacity occupied={availability.vip.occupied} reserved={availability.vip.reserved} />
                   )}

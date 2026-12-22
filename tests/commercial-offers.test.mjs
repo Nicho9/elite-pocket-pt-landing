@@ -30,15 +30,15 @@ const capacityModule = load("src/app/_components/VipCapacity.tsx", {
 const Comparison = load("src/app/_components/OfferComparison.tsx", {
   react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
   "@/lib/commercialOffers": config, "@/lib/resolveCommercialAction": actions,
-  "./OfferComparison.module.css": {},
+  "./OfferComparison.module.css": {}, "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
   "./VipCapacity":{__esModule:true,default:capacityModule.default,useVipAvailability:()=>null}, "@/lib/vipCoaching/intake": {routes:{},validSnapshot:()=>false},
 }).default;
-const routes = { join: "/fixture/enrol", apply: "/fixture/application", wait: "/fixture/list" };
-const now = Date.parse("2027-01-01T10:00:00+04:00");
+const routes = { join: "/6-week-transformation", apply: "/fixture/application", wait: "/fixture/list" };
+const now = Date.parse("2026-12-26T10:00:00+04:00");
 const common = { revision: config.displayRevision, verifiedAt: now - 1, expiresAt: now + 5000 };
 const vip = { ...common, reconciled: true, occupied: 2, reserved: 0, applicationsOpen: true, waitingListOpen: true };
 const challenge = { ...common, ownerApproved: true, enrolmentOpen: true, seatsAvailable: true,
-  currency: "USD", amountCents: 9950, opensAt: now, closesAt: now + 4000,
+  currency: "USD", amountCents: 9950, opensAt: now, closesAt: config.offers.challenge.closesAt,
   accessStartsOn: "2027-01-01", accessEndsOn: "2027-02-11" };
 const resolve = (id, params, bindings = routes, at = now) => actions.resolveCommercialAction(id, { [id]: params }, bindings, at);
 
@@ -51,16 +51,18 @@ for (const placement of ["home", "webinar", "promotion", "landing"]) test(placem
     assert.ok(html.includes(term), term);
   assert.doesNotMatch(html, /Join the Transformation|Apply for VIP|Waiting List|8 available|2 taken|stripe|\/signup|\$99/);
 });
-test("commercial-only build rejects even a supplied open challenge snapshot", () => {
+test("a fresh, approved January window leads only to registration", () => {
   const a = resolve("challenge", challenge);
-  assert.equal(a.href, "/vip-webinars");
-  assert.equal(a.enabled, false);
-  assert.equal(a.status, "Enrolment closed");
+  assert.equal(a.href, "/6-week-transformation#registration");
+  assert.equal(a.enabled, true);
+  assert.equal(a.label, "Join the Six-Week Transformation");
+  assert.equal(a.status, "Registration open");
+  assert.equal(resolve("challenge",challenge,routes,challenge.closesAt).enabled,false);
   assert.equal(config.usd(config.offers.challenge.promotionCents), "$99.50");
   assert.equal(config.usd(config.offers.challenge.standardCents), "$199");
 });
 for (const [key,value] of Object.entries({ ownerApproved:false, enrolmentOpen:false, seatsAvailable:false,
-  amountCents:9950, currency:"GBP", closesAt:now, opensAt:now+1, revision:"stale", verifiedAt:now+1,
+  amountCents:19900, currency:"GBP", closesAt:now, opensAt:now+1, revision:"stale", verifiedAt:now+1,
   expiresAt:now, accessStartsOn:"2027-01-44", accessEndsOn:"2026-11-01" })) {
   test("challenge closed for invalid " + key, () => {
     const a = resolve("challenge", {...challenge,[key]:value});
@@ -106,16 +108,17 @@ test("missing or unsafe destinations never enable restricted actions", () => {
     }
   }
 });
-test("remove only the generated coach portrait and preserve all other website media and six client accounts", () => {
+test("use the original outdoor coach photograph and preserve all other website media and six client accounts", () => {
   for (const path of ["src/app/page.tsx","src/app/elite-8-week-transformation/page.tsx","src/app/elite-band/page.tsx"]) {
     const before = execFileSync("git",["show","250fb1a4919bbc6724a6899846bdf8b6d9dfcf77:"+path],{encoding:"utf8"});
     const assets = s => s.match(/"\/[^"]+\.(?:jpg|png|mp4|webp)"/gi)?.sort();
     const original = assets(before);
     const expected = path === "src/app/page.tsx"
-      ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"') : original;
+      ? original.filter(asset => !/^"\/hero\/coach-mike-(profile|athlete|competitor)\.png"$/.test(asset))
+        .concat('"/hero/coach-mike-outside-gym.jpg"').sort() : original;
     assert.deepEqual(assets(read(path)), expected);
     if (path==="src/app/page.tsx") {
-      assert.match(read(path), /const coachMikeImages = \[\s*\{ src: "\/hero\/coach-mike-athlete\.png"/);
+      assert.doesNotMatch(read(path), /rotateCoach|coachMikeImages/);
       const accounts=s=>s.match(/quote: "[^\n]+\n\s+label: "[^\n]+\n\s+tag: "[^\n]+\n\s+image: "[^\n]+/g);
       assert.equal(accounts(before).length,6);
       assert.deepEqual(accounts(read(path)),accounts(before));
@@ -137,12 +140,12 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
       react: { useState: () => [now, () => {}], useEffect: () => {} },
       "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
       "@/lib/commercialOffers": config, "@/lib/resolveCommercialAction": actions,
-      "./OfferComparison.module.css": {},
+      "./OfferComparison.module.css": {}, "../6-week-transformation/useChallengeWindow":{useChallengeWindow:()=>({registration:false})},
       "./VipCapacity":{__esModule:true,default:capacityModule.default,useVipAvailability:()=>null}, "@/lib/vipCoaching/intake": {routes:{},validSnapshot:()=>false},
     }).default;
     const html = renderToStaticMarkup(React.createElement(View, {
       placement: "webinar", idPrefix: "lesson", headingLevel: 3, routes,
-      availability: { vip: { ...vip, occupied }, challenge },
+      availability: { vip: { ...vip, occupied }, challenge:{...challenge,ownerApproved:false} },
     }));
     assert.ok(html.includes(label));
     assert.equal(html.match(/data-seat=/g)?.length, 10);
@@ -152,7 +155,7 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
     for (const term of ["$199", "Enrolment closed", "/vip-webinars", "/#get-started"]) {
       assert.ok(html.includes(term), term);
     }
-    assert.ok(!html.includes(routes.join));
+    assert.ok(!html.includes(routes.join+"#registration"));
     assert.equal(html.match(/<h4/g)?.length, 3);
     assert.doesNotMatch(html, /<form|<input|stripe|checkout/i);
   });

@@ -1,38 +1,23 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Checkout } from "@/app/_components/ManualCheckout";
 import { offers, usd } from "@/lib/commercialOffers";
 
-const path = "/api/transformation/registration";
-const closes = Date.parse("2027-01-01T00:00:00+04:00");
+import { registrationPath as path, useChallengeWindow } from "./useChallengeWindow";
+import ChallengeDates from "./ChallengeDates";
+
+const offer = offers.challenge;
+const closes = offer.closesAt;
 const field = "block mt-1 w-full rounded-lg border border-slate-400 bg-white p-3 text-base font-normal";
 export default function Registration() {
-  const [open, setOpen] = useState(false);
-  const [payments,setPayments]=useState(false);
+  const { registration, challenge } = useChallengeWindow();
+  const [blocked, setBlocked] = useState(false);
+  const open = registration && !blocked;
+  const payments = Boolean(challenge);
   const [pending, setPending] = useState(false);
   const [received, setReceived] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (Date.now() >= closes) return;
-    const controller = new AbortController();
-    let timer: number | undefined;
-    void (async () => {
-      try {
-        const response = await fetch(path, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) return;
-        const info = await response.json();
-        const time = closes - Date.now();
-        if (controller.signal.aborted || time <= 0 || info.deadline !== closes ||
-          info.registration !== true || info.checkout !== false) return;
-        setOpen(true);
-        const flags=await fetch("/api/commercial/checkout",{cache:"no-store",signal:controller.signal});
-        if (flags.ok && (await flags.json()).challenge===true) setPayments(true);
-        if (time <= 2147483647) timer = window.setTimeout(() => setOpen(false), time);
-      } catch { /* The initial view is closed. */ }
-    })();
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !open || Date.now() >= closes) return;
@@ -43,12 +28,14 @@ export default function Registration() {
       const response = await fetch(path, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: fields.get("name"), email: fields.get("email"), consent: fields.has("consent"), code: "FIRST50",
+          name: fields.get("name"), email: fields.get("email"), consent: fields.has("consent"), code: offer.code,
         }),
       });
       const result = await response.json();
-      if (response.status === 410 || response.status === 409) setOpen(false);
-      if (!response.ok || result.received !== true || result.checkout !== false) {
+      if (response.status === 410 || response.status === 409) setBlocked(true);
+      if (!response.ok || result.received !== true || result.checkout !== false ||
+          result.currency !== "USD" || result.code !== offer.code || result.standardCents !== offer.standardCents ||
+          result.promotionalCents !== offer.promotionCents) {
         setError(result.error || "Registration is unavailable.");
         return;
       }
@@ -59,19 +46,26 @@ export default function Registration() {
       setPending(false);
     }
   }
-  if (!open) return <>
+  if (!open) return <div className="grid gap-4">
     <h2 className="text-xl font-bold">Enrolment closed</h2>
-    <p className="mt-4 text-3xl font-bold">{usd(offers.challenge.standardCents)} USD once</p>
-    <p className="mt-3">FIRST50 promotional price {usd(offers.challenge.promotionCents)}. Payment is closed.</p>
-  </>;
+    <ChallengeDates />
+    <p>Standard price {usd(offer.standardCents)} USD once. {offer.code} promotional price {usd(offer.promotionCents)}. Payment is closed.</p>
+    <Link href="/vip-webinars" className="font-bold text-[#1157d8] underline">Explore Free Webinars</Link>
+  </div>;
   if (received) return <>
-    <p role="status">Registration received. No payment was taken. You have not been enrolled or subscribed to a newsletter.</p>
-    {payments && <Checkout offer="challenge" registrationEmail={received} />}
+    <p role="status" className="font-semibold">Registration received. No payment has been taken.</p>
+    {payments ? <Checkout offer="challenge" registrationEmail={received} /> :
+      <p>Payment is closed. You haven’t been enrolled or subscribed to a newsletter.</p>}
   </>;
   return (
-    <form onSubmit={submit} className="mt-6 grid gap-4 rounded-2xl bg-white p-5 text-slate-950" aria-label="Six-week registration">
-      <h2 className="text-xl font-bold">{payments?"Register for the six weeks":"Register your interest for free"}</h2>
-      <p>FIRST50 reduces the {usd(offers.challenge.standardCents)} one-time price to {usd(offers.challenge.promotionCents)} USD. {payments?"Coach Mike activates access manually from 1 January 2027. Open Checkout at least 31 minutes before midnight Dubai time.":"Payment and enrolment are closed."}</p>
+    <form method="post" onSubmit={submit} className="grid gap-4 text-slate-950" aria-label="Six-week registration">
+      <h2 className="text-xl font-bold">{payments ? "Challenge registration" : "Register your interest for free"}</h2>
+      <ChallengeDates />
+      <div>
+        <p className="text-sm font-semibold text-slate-600">Standard price <s>{usd(offer.standardCents)}</s> · {offer.code} applied</p>
+        <p className="mt-1 text-3xl font-bold tracking-tight">{usd(offer.promotionCents)} <span className="text-base">USD once</span></p>
+        <p className="mt-1 text-sm text-slate-700">{offer.deadline} {payments ? "Start a new checkout by 23:28 Dubai time. Coach Mike manages onboarding and access manually. No automatic renewal." : "Payment and enrolment are closed."}</p>
+      </div>
       <label className="font-semibold">Full name
         <input className={field} name="name" required minLength={2} maxLength={100} autoComplete="name" />
       </label>
@@ -82,7 +76,7 @@ export default function Registration() {
       <Link className="underline" href="/privacy">Privacy policy</Link>
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={pending} className="rounded-full bg-[#1157D8] p-3 font-bold text-white">
-        {pending ? "Submitting…" : payments?"Continue to payment":"Register interest"}
+        {pending ? "Submitting…" : payments ? offer.action : "Register interest"}
       </button>
     </form>
   );

@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { readObject } from "@/lib/newsletterDelivery/service";
 import { HttpError } from "./server";
-import { type Counts, projectCounts } from "./intake";
+import { type Counts, projectCounts, ratings } from "./intake";
 
 export const contact = z.object({
   name: z.string().trim().min(2).max(100),
@@ -11,15 +11,32 @@ export const contact = z.object({
   consent: z.literal(true),
 }).strict();
 const answer = z.string().trim().min(1).max(600);
+const rating = z.number().int().min(1).max(10);
 export const questionnaire = contact.extend({
   age: z.number().int().min(18).max(120),
-  goals: answer,
-  routine: answer,
-  challenges: answer,
-  reason: answer,
-  expectations: answer,
+  appearance: rating,
+  performance: rating,
+  trainingPriority: rating,
+  nutritionPriority: rating,
+  trainingKnowledge: rating,
+  nutritionKnowledge: rating,
+  commitment: rating,
+  experience: answer,
+  health: z.string().trim().max(600).optional(),
+  motivation: answer,
   investment: z.literal(true),
 });
+function application(data: z.infer<typeof questionnaire>) {
+  const { name, email, age, investment, consent, experience, health, motivation } = data;
+  const groups: Record<typeof ratings[number][3], Record<string, number>> = {
+    goals: {}, routine: {}, expectations: {},
+  };
+  for (const [key, , , group] of ratings) groups[group][key] = data[key];
+  return { name, email, answers: {
+    questionnaire: 2, age, investment, consent, ...groups,
+    challenges: experience, health: health || null, reason: motivation,
+  } };
+}
 export const unavailable = "VIP coaching is temporarily unavailable.";
 export function origin() {
   const url = new URL(process.env.NEXT_PUBLIC_SITE_URL!);
@@ -122,8 +139,10 @@ export async function availability() {
   return result;
 }
 export async function submit(r: Request, wait = false) {
-  const data = (wait ? contact : questionnaire).parse(await body(r));
-  const { name, email, ...answers } = data;
+  const raw = await body(r);
+  const { name, email, answers } = wait
+    ? { ...contact.parse(raw), answers: { consent: true } }
+    : application(questionnaire.parse(raw));
   const bucket = sign(
     "intake:" + (r.headers.get("x-vercel-forwarded-for") || r.headers.get("x-real-ip") || "local"),
   );

@@ -11,7 +11,7 @@ const env={
   COMMERCIAL_MODE:"sandbox",COMMERCIAL_STRIPE_KEY:"sk_test_fixture",COMMERCIAL_WEBHOOK_SECRET:"whsec_fixture",
   WEBSITE_INTAKE_REF:"xihextvkmyznsunuyquy",WEBSITE_INTAKE_SECRET:"fixture",WEBSITE_INTAKE_HASH_SECRET:"x".repeat(32),
   COMMERCIAL_CHALLENGE_PRICE:"price_challenge",COMMERCIAL_CHALLENGE_PRODUCT:"prod_challenge",
-  COMMERCIAL_CHALLENGE_PROMO:"promo_first",COMMERCIAL_CHALLENGE_COUPON:"coupon_first",
+  COMMERCIAL_CHALLENGE_PROMO:"promo_intent",COMMERCIAL_CHALLENGE_COUPON:"coupon_intent",
   COMMERCIAL_VIP_PRICE:"price_vip",COMMERCIAL_VIP_PRODUCT:"prod_vip",
 };
 const id=crypto.randomUUID(),uid=crypto.randomUUID(),source=crypto.randomUUID(),actor=crypto.randomUUID();
@@ -42,7 +42,7 @@ function fixture(offer="challenge",overrides={}) {
   const session={id:o.session,customer:o.customer,mode:vip?"subscription":"payment",metadata,
     customer_details:{email},status:"complete",payment_status:"paid",payment_intent:vip?null:"pi_one",
     subscription:vip?"sub_1":null,currency:"usd",amount_subtotal:19900,amount_total:cents,
-    discounts:vip?[]:[{promotion_code:"promo_first"}],total_details:{amount_tax:0,amount_discount:vip?0:9950},
+    discounts:vip?[]:[{promotion_code:"promo_intent"}],total_details:{amount_tax:0,amount_discount:vip?0:9950},
     client_reference_id:uid,livemode:false,expires_at:now+3600,line_items:{data:[{quantity:1,price}]}};
   const charge={payment_intent:"pi_one",customer:o.customer,amount_captured:cents,created:now,paid:true,
     captured:true,currency:"usd",status:"succeeded",refunded:false,amount_refunded:0,livemode:false};
@@ -80,7 +80,7 @@ function fixture(offer="challenge",overrides={}) {
     assert.equal(params.payment_method_types.join(","),"card");
     assert.equal(params.wallet_options.link.display,"never");
     if(vip) assert.equal(params.subscription_data.metadata.tier,"vip");
-    else assert.equal(params.discounts[0].promotion_code,"promo_first");
+    else assert.equal(params.discounts[0].promotion_code,"promo_intent");
     return session;
   };
   const user={id:uid,email,email_confirmed_at:expires_at};
@@ -217,4 +217,26 @@ test("owner records a grant with server-bound actor, cannot set payment or forge
   await post(req(data));
   assert.equal(calls.at(-1).op,"fulfil");
   assert.equal(calls.at(-1).actor,actor);
+});
+
+test("INTENT50 applies only to the exact one-time challenge price and unrestricted single-use coupon", async()=>{
+  const {lib,stripe,o}=fixture();
+  const product={id:"prod_challenge",active:true,livemode:false};
+  const price={id:"price_challenge",product,active:true,livemode:false,currency:"usd",unit_amount:19900,
+    billing_scheme:"per_unit",type:"one_time",recurring:null};
+  const coupon={id:"coupon_intent",livemode:false,valid:true,duration:"once",percent_off:50,
+    redeem_by:lib.cutoff,applies_to:{products:[product.id]}};
+  const promo={id:"promo_intent",code:"INTENT50",livemode:false,active:true,expires_at:lib.cutoff,
+    promotion:{type:"coupon",coupon:coupon.id},restrictions:{first_time_transaction:false}};
+  stripe.prices={retrieve:async()=>price};
+  stripe.coupons={retrieve:async()=>coupon};
+  stripe.promotionCodes={retrieve:async()=>promo};
+  await lib.validateCatalog(stripe,"challenge");
+  const params=lib.checkoutParams(o,site);
+  assert.equal(params.discounts[0].promotion_code,promo.id);
+  assert.match(params.custom_text.submit.message,/INTENT50.*99.50.*31 December 2026.*1 January 2027.*11 February 2027/);
+  for(const patch of [{code:"FIRST50"},{max_redemptions:1},{active:false},{expires_at:lib.cutoff+1}]) {
+    stripe.promotionCodes.retrieve=async()=>({...promo,...patch});
+    await assert.rejects(lib.validateCatalog(stripe,"challenge"));
+  }
 });

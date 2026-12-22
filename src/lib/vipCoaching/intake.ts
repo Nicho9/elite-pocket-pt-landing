@@ -38,10 +38,45 @@ export function validSnapshot(s: Snapshot | null, now = Date.now()): s is Snapsh
     expected.vip.applicationsOpen === s.vip.applicationsOpen &&
     expected.vip.waitingListOpen === s.vip.waitingListOpen;
 }
-export const questions = [
+const legacyQuestions = [
   ["goals", "What are your main fitness and nutrition goals?"],
   ["routine", "How long have you trained, and what does a typical week look like?"],
   ["challenges", "What gets in the way of your progress?"],
   ["reason", "Why would you like individual coaching now?"],
   ["expectations", "What would you like Coach Mike to help you with?"],
 ] as const;
+
+const importance = ["Not important at all", "Extremely important"] as const;
+const priority = ["Not a priority", "Highest priority"] as const;
+const knowledge = ["Very limited knowledge", "Advanced knowledge"] as const;
+
+export const ratings = [
+  ["appearance", "How important is the way you look?", importance, "goals"],
+  ["performance", "How important is the way you move and perform physically?", importance, "goals"],
+  ["trainingPriority", "How much of a priority is training in your life?", priority, "routine"],
+  ["nutritionPriority", "How much of a priority is nutrition in your life?", priority, "routine"],
+  ["trainingKnowledge", "How would you rate your current knowledge of training?", knowledge, "expectations"],
+  ["nutritionKnowledge", "How would you rate your current knowledge of nutrition?", knowledge, "expectations"],
+  ["commitment", "How committed are you to improving your health and fitness over the next 12 months?", ["Not committed at all", "Fully committed"], "expectations"],
+] as const;
+export const written = [
+  ["experience", "Tell me about your previous training and nutrition experience, including what has and hasn't worked for you.", "challenges"],
+  ["health", "Do you have any current or previous injuries, health considerations or physical limitations that I should be aware of?", "health"],
+  ["motivation", "Why are you looking for individual coaching now, and what would achieving your goals mean to you personally?", "reason"],
+] as const;
+
+// Keep the five existing JSON answer groups. The form revision is independent
+// of the service protocol, so previously submitted answers retain their labels.
+export function reviewAnswers(answers: Record<string, unknown>) {
+  if (answers.questionnaire !== 2) {
+    return legacyQuestions.map(([key, question]) => ({ key, question, value: String(answers[key] ?? "") }));
+  }
+  return [
+    ...ratings.map(([key, question, , group]) => ({
+      key, question, value: String((answers[group] as Record<string, number>)[key]) + " / 10",
+    })),
+    ...written.map(([key, question, group]) => ({
+      key, question, value: String(answers[group] ?? "Skipped"),
+    })),
+  ];
+}

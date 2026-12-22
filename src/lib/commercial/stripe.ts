@@ -67,12 +67,12 @@ export async function validateCatalog(s: Stripe, offer: Offer) {
   const promo = await checked(s,()=>s.promotionCodes.retrieve(env.COMMERCIAL_CHALLENGE_PROMO!));
   const coupon = await checked(s,()=>s.coupons.retrieve(env.COMMERCIAL_CHALLENGE_COUPON!,{expand:["applies_to"]}));
   if (p.type!=="one_time" || p.recurring || promo.livemode || coupon.livemode ||
-      !promo.active || promo.code!=="FIRST50" || promo.promotion.type!=="coupon" ||
+      !promo.active || promo.code!=="INTENT50" || promo.promotion.type!=="coupon" ||
       promo.promotion.coupon!==coupon.id || promo.customer || promo.max_redemptions!=null ||
       promo.restrictions.first_time_transaction || promo.restrictions.minimum_amount!=null ||
       promo.expires_at!==cutoff || coupon.redeem_by!==cutoff || !coupon.valid || coupon.percent_off!==50 ||
       coupon.duration!=="once" || coupon.max_redemptions!=null || coupon.applies_to?.products.length!==1 ||
-      coupon.applies_to.products[0]!==p.product.id) throw Error("Invalid FIRST50 terms");
+      coupon.applies_to.products[0]!==p.product.id) throw Error("Invalid INTENT50 terms");
 }
 export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionCreateParams {
   const vip = o.offer==="vip";
@@ -81,7 +81,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
   const redirect = site+"/commercial/confirmation?order="+o.id;
   const terms = vip
     ? "USD 199 monthly until cancelled. Coach Mike activates VIP access manually after verified payment."
-    : "FIRST50 • USD 99.50 once. Coach Mike activates access manually from 1 January 2027 at 00:00 until 12 February 2027 at 00:00 Dubai time. No renewal.";
+    : "INTENT50 • USD 99.50 once. Coach Mike manages onboarding on 31 December 2026 and activates access manually. Training starts 1 January 2027 and finishes 11 February 2027. Dubai time. No renewal.";
   return {
     mode:vip?"subscription":"payment", customer:o.customer, client_reference_id:o.uid, metadata,
     ...(vip?{subscription_data:{metadata},allow_promotion_codes:false}:

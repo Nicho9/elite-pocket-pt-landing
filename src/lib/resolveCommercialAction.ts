@@ -27,6 +27,17 @@ export function resolveCommercialAction(
   id: "challenge" | "vip", availability: Availability, routes: CommercialRoutes, now: number,
 ): Action {
   if (id === "challenge") {
+    const v = availability.challenge;
+    const offer = offers.challenge;
+    if (v && fresh(v, now) && v.expiresAt - v.verifiedAt <= 30000 &&
+        v.ownerApproved === true && v.enrolmentOpen === true && v.seatsAvailable === true &&
+        v.currency === "USD" && v.amountCents === offer.promotionCents &&
+        v.opensAt <= now && now < v.closesAt && v.closesAt === offer.closesAt &&
+        v.accessStartsOn === offer.startsOn && v.accessEndsOn === offer.endsOn &&
+        routes.join === offer.detailsPath) {
+      return { status: "Registration open", label: offer.action, href: offer.detailsPath + "#registration",
+        enabled: true, expiresAt: Math.min(v.expiresAt, v.closesAt) };
+    }
     return { status: "Enrolment closed", label: "Explore Free Webinars", href: "/vip-webinars", enabled: false };
   }
   const v = availability.vip;
