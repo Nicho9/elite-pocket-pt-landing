@@ -37,7 +37,7 @@ function harness(env=settings,reply={received:true}) {
   const server=compile("lib/vipCoaching/intakeServer.ts",{
     "server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
     "@/lib/newsletterDelivery/service":{readObject:r=>r.json()}
-  },{process:{env},fetch:async (url,options)=>{
+  },{Buffer,process:{env},fetch:async (url,options)=>{
     calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
     return Response.json(reply);
   }});
@@ -84,6 +84,23 @@ test("unset, shared and production targets fail closed without a service call",a
   for (const override of [{WEBSITE_INTAKE_REF:""},{SB_URL:"https://"+ref+".supabase.co"},{WEBSITE_INTAKE_REF:"bbxhhjyvzwkddazcioqr"},{SB_SERVICE_ROLE_KEY:settings.WEBSITE_INTAKE_SECRET}]) {
     const h=harness({...settings,...override});
     assert.equal((await h.get()).status,503);
+    assert.equal((await h.post(form)).status,503);
+    assert.equal(h.calls.length,0);
+  }
+});
+test("staging service credential is restricted to its own project, role, lifetime and sandbox",async()=>{
+  const project="xihextvkmyznsunuyquy";
+  const credential=claims=>"eyJfixture."+Buffer.from(JSON.stringify({
+    iss:"supabase",ref:project,role:"service_role",exp:Math.floor(Date.now()/1000)+1800,...claims,
+  })).toString("base64url")+".fixture";
+  const config={...settings,COMMERCIAL_MODE:"sandbox",WEBSITE_INTAKE_REF:project,WEBSITE_INTAKE_SECRET:credential({})};
+  const allowed=harness(config);
+  assert.equal((await allowed.post(form)).status,200);
+  assert.equal(allowed.calls.length,1);
+  for(const overrides of [{COMMERCIAL_MODE:""},{VERCEL_ENV:"production"},{WEBSITE_INTAKE_REF:ref},
+    {SB_SERVICE_ROLE_KEY:config.WEBSITE_INTAKE_SECRET},
+    ...[{ref},{role:"anon"},{exp:100},{iss:"unknown"}].map(claims=>({WEBSITE_INTAKE_SECRET:credential(claims)}))]){
+    const h=harness({...config,...overrides});
     assert.equal((await h.post(form)).status,503);
     assert.equal(h.calls.length,0);
   }

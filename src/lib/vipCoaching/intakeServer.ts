@@ -33,6 +33,20 @@ export function sign(input: string) {
   if (!key || key.length < 32) throw Error();
   return createHmac("sha256", key).update(input).digest("base64url");
 }
+// The isolated Free project's CLI masks the modern secret. Only this project's
+// separate legacy service credential can be used in sandbox. PostgREST verifies
+// the signature. These checks stop a misconfigured server sending another key.
+function stagingCredential(key: string | undefined, ref: string | undefined) {
+  if (!key || ref !== "xihextvkmyznsunuyquy" || process.env.COMMERCIAL_MODE !== "sandbox" ||
+      process.env.VERCEL_ENV === "production" || !/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key)) return false;
+  try {
+    const claims = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString());
+    return claims.ref === ref && claims.iss === "supabase" && claims.role === "service_role" &&
+      Number.isSafeInteger(claims.exp) && claims.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
 export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
     | "approve" | "revoke" | "roster" | "register" | "registration_status"
@@ -41,15 +55,16 @@ export async function rpc<T = Record<string, string>>(
 ): Promise<T> {
   const ref = process.env.WEBSITE_INTAKE_REF;
   const key = process.env.WEBSITE_INTAKE_SECRET;
+  const legacy = stagingCredential(key, ref);
   if (!ref || !/^[a-z]{20}$/.test(ref) || ref === "bbxhhjyvzwkddazcioqr" ||
-    !key || !/^sb_secret_[A-Za-z0-9_-]{20,}$/.test(key) ||
+    !key || (!legacy && !/^sb_secret_[A-Za-z0-9_-]{20,}$/.test(key)) ||
     [process.env.SB_SERVICE_ROLE_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].includes(key) ||
     [process.env.SB_URL, process.env.NEXT_PUBLIC_SUPABASE_URL].some(url => url?.includes(ref))) {
     throw Error("Commercial intake is not configured");
   }
   const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/website_vip_intake", {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
-    headers: { apikey: key, "Content-Type": "application/json" },
+    headers: { apikey: key, "Content-Type": "application/json", ...(legacy ? { Authorization: "Bearer " + key } : {}) },
     body: JSON.stringify({ op, p, target: ref }),
   });
   if (!response.ok) throw Error("vip_unavailable");

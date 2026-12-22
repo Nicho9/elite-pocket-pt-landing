@@ -78,6 +78,7 @@ function fixture(offer="challenge",overrides={}) {
     assert.equal(params.metadata.source,source);
     assert.equal(params.mode,session.mode);
     assert.equal(params.payment_method_types.join(","),"card");
+    assert.equal(params.wallet_options.link.display,"never");
     if(vip) assert.equal(params.subscription_data.metadata.tier,"vip");
     else assert.equal(params.discounts[0].promotion_code,"promo_first");
     return session;

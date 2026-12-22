@@ -87,6 +87,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
     ...(vip?{subscription_data:{metadata},allow_promotion_codes:false}:
       {payment_intent_data:{metadata},discounts:[{promotion_code:env.COMMERCIAL_CHALLENGE_PROMO!}]}),
     line_items:[{price:priceId(o.offer),quantity:1}],currency:"usd",payment_method_types:["card"],
+    wallet_options:{link:{display:"never"}},
     adaptive_pricing:{enabled:false}, expires_at:Math.floor(Date.parse(o.expires_at)/1000),
     success_url:redirect,cancel_url:redirect,custom_text:{submit:{message:terms}},
   };
