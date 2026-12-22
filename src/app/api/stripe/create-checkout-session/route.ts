@@ -189,6 +189,10 @@ export async function POST(request: Request) {
   }
 
   try {
+    const commercial = process.env.COMMERCIAL_MODE === "sandbox" ? await import("@/lib/commercial/stripe") : null;
+    if (commercial && (!commercial.enabled("vip") || env.stripeSecretKey !== process.env.COMMERCIAL_STRIPE_KEY)) {
+      return jsonResponse({ success: false, error: "Isolated checkout is not configured." }, 503);
+    }
     const signupResponse = await fetch(
       `${env.supabaseUrl}/functions/v1/create-user-from-website`,
       {
@@ -229,13 +233,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // Only isolated commercial acceptance uses the cross-checkout lock.
+    const hold = await commercial?.memberProtection(email, userId, priceId, env.stripeSecretKey);
     const stripe = new Stripe(env.stripeSecretKey);
     const metadata: Stripe.MetadataParam = {
       user_id: userId,
       plan,
     };
 
-    const session = await stripe.checkout.sessions.create({
+    const params: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
       customer_email: email,
@@ -247,7 +253,11 @@ export async function POST(request: Request) {
       success_url: `${env.siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${env.siteUrl}/checkout/cancelled`,
       allow_promotion_codes: true,
-    });
+      ...(hold ? { expires_at: Math.floor(Date.parse(hold.expires_at)/1000) } : {}),
+    };
+    const session = hold
+      ? await stripe.checkout.sessions.create(params, { idempotencyKey: "commercial-member-" + hold.attempt })
+      : await stripe.checkout.sessions.create(params);
 
     if (!session.url) {
       return jsonResponse(

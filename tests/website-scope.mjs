@@ -8,6 +8,10 @@ const baseline = "250fb1a4919bbc6724a6899846bdf8b6d9dfcf77";
 const git=(...args)=>execFileSync("git",args,{ encoding:"utf8" }).trim();
 const paths=git("diff","--name-only",baseline,"--").split("\n");
 const allowed=[
+  /^tests\/manual-fulfilment\.test\.mjs$/,
+  /^src\/app\/(?:_components\/ManualCheckout|commercial\/confirmation\/page)\.tsx$/,
+  /^src\/lib\/commercial\/(?:checkout|reconcile|stripe)\.ts$/,
+  /^src\/app\/api\/(?:commercial\/(?:checkout|webhook)|admin\/vip-clients\/purchases)\/route\.ts$/,
   /^docs\/(post-workout-section-7-assets|website-only)\.md$/,
   /^next\.config\.ts$/,
   /^tests\/(commercial-offers\.test|post-workout-nutrition-calculator\.test|public-navigation\.test|subscription-checkout\.test|webinar-catalogue\.test|website-only\.test|website-scope)\.mjs$/,

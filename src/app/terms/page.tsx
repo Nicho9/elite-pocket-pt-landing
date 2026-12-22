@@ -11,9 +11,16 @@ const sections = [
   {
     title: "VIP coaching",
     body: [
-      "Applications are free for adults aged 18 or over. An approved invitation reserves a place for 48 hours. Subscription begins after payment and renews at $199 USD per month until cancelled.",
+      "Applications are free for adults aged 18 or over. An approved invitation reserves a place for 48 hours. Your subscription begins after payment and renews at $199 USD per month until cancelled. Coach Mike activates access manually after payment is verified.",
       "VIP includes individual training programming and nutrition planning by Coach Mike, two private coaching calls per month and full Elite Pocket PT app membership. Existing paid members need an individual review before subscribing.",
       "Contact mike@elitepocketpt.com about cancellation or an existing membership. Applying or joining the waiting list does not authorise a charge.",
+    ],
+  },
+  {
+    title: "Six-Week Transformation",
+    body: [
+      "Registration is free. The standard price is $199 USD once. FIRST50 reduces the price to $99.50 USD. There is no automatic renewal.",
+      "Payment must be completed before 1 January 2027 at 00:00 Dubai time. Coach Mike activates verified purchases manually. Access runs from 1 January 2027 at 00:00 until 12 February 2027 at 00:00 Dubai time.",
     ],
   },
   {

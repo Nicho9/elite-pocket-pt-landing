@@ -3,16 +3,14 @@ import Registration from "./Registration";
 import Link from "next/link";
 import PublicHeader from "../_components/PublicHeader";
 import OfferComparison from "../_components/OfferComparison";
-import { offers, usd } from "@/lib/commercialOffers";
 
-const offer = offers.challenge;
 const benefits = [
   ["Train with purpose","Choose three to six training days a week. Follow a dedicated programme at your level and log your workouts with full app access."],
   ["Eat for your goals","Use personalised calorie and macronutrient targets, track meals and learn from educational webinars."],
   ["Get guidance","Review your progress with weekly coaching feedback and get direct support from Coach Mike."],
 ];
 const questions = [
-  ["Already a member?", "Your current membership and billing are unchanged. Challenge enrolment is closed."],
+  ["Already a member?", "Your current membership and billing are unchanged. Coach Mike activates challenge access manually on the start date."],
   ["When does access end?", "Challenge access runs from 1 January at 00:00 until 12 February 2027 at 00:00 Dubai time. Your account and training history stay with you."],
   ["What happens next?", "There’s no automatic renewal. You can continue with App Membership or explore individual VIP Coaching below."],
 ];
@@ -30,9 +28,6 @@ export default function Challenge() {
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Look better. Move better. Stay stronger for longer. Build a routine for life after 30 with Functional Longevity.</p>
           </div>
           <div className="rounded-3xl bg-white p-5 text-[#0B1930] sm:p-8" aria-live="polite">
-            <h2 className="text-xl font-bold">Enrolment closed</h2>
-            <p className="mt-4 text-3xl font-bold">{usd(offer.standardCents)} USD once</p>
-            <p className="mt-3 leading-relaxed">FIRST50 promotional price {usd(offer.promotionCents)}. Payment is closed.</p>
             <Registration />
             <Link className="mt-6 flex min-h-13 items-center justify-center rounded-full bg-[#1157d8] px-4 py-3 text-center text-sm font-bold text-white hover:bg-[#0a39a8]" href="/vip-webinars">Explore Free Webinars</Link>
           </div>

@@ -56,6 +56,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
           <li>Two private coaching calls per month</li>
           <li>Full Elite Pocket PT app membership</li>
         </ul>
+        <p>Applying is free. After approval and verified payment, Coach Mike activates access manually.</p>
         <div className={styles.inventory}>
           <strong>Limited to {offer.capacity} coaching places</strong>
           {snapshot && snapshot.state !== "closed"

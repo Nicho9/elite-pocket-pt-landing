@@ -19,8 +19,9 @@ type Item = {
   answers?: Record<string, string>;
 };
 type Contact = Pick<Item, "name" | "email" | "created_at">;
-type Queue = { revision: number; reconciledUntil?: string; registrations: Contact[]; counts: Counts; items: Item[]; waiting: Pick<Item, "email" | "name" | "created_at">[] };
-const date = (s: string) => new Date(s).toLocaleString();
+type Order = import("@/lib/commercial/stripe").Order & {fulfilled_by?:string;removed_by?:string};
+type Queue = { asOf:string; orders:Order[]; revision: number; reconciledUntil?: string; registrations: Contact[]; counts: Counts; items: Item[]; waiting: Pick<Item, "email" | "name" | "created_at">[] };
+const date = (s: string) => new Date(s).toLocaleString("en-GB",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"})+" Dubai";
 export default function Applications() {
   const access = useVipCoachingAccess();
   const [queue, setQueue] = useState<Queue>(),
@@ -49,6 +50,27 @@ export default function Applications() {
   if (access.status !== "authorized" || !client) {
     return <ManagementState error={access.error} onRetry={access.retry} />;
   }
+  const purchase = (action:"invite"|"fulfil"|"remove"|"refresh", id:string, label:string, revision?:number) => (
+    <button type="button" disabled={busy} onClick={async()=>{
+      const record=action==="fulfil" || action==="remove";
+      if (record && !window.confirm(action==="fulfil"
+        ? "Have you granted all required access for this verified account and confirmed the dates? This records your action only."
+        : "Have you removed only the access for this order and checked any other memberships? This records your action only.")) return;
+      setBusy(true);
+      setMessage("");
+      try {
+        const result=await coachingRequest<{url?:string}>(client,"/purchases",{
+          method:"POST",body:JSON.stringify({action,id,...(record?{revision,confirmed:true}:{})}),
+        });
+        if (action==="invite" && result.url) {
+          await navigator.clipboard.writeText(result.url);
+          setMessage("Private invitation copied. Share only with the approved applicant. No email was sent.");
+        } else setMessage(record?"Manual action recorded.":"Payment status refreshed.");
+        await load();
+      } catch (e) {setMessage(e instanceof Error?e.message:"Please refresh the order.");}
+      finally {setBusy(false);}
+    }}>{label}</button>
+  );
   const action = (label: string, op: string, id?: string) => (
     <button
       type="button"
@@ -58,7 +80,7 @@ export default function Applications() {
         const confirmation = op === "roster"
           ? "I verified " + occupied + " existing paid clients. This excludes all applicants, administrators and unpaid holds."
           : op === "approve"
-          ? "I checked this applicant’s existing membership and onboarding needs. Reserve a place for 48 hours? No payment or invitation will be issued."
+          ? "I checked this applicant’s existing membership and onboarding needs. Reserve a place for 48 hours? Copy the private invitation separately."
           : label + "?";
         if (!window.confirm(confirmation)) return;
         setBusy(true);
@@ -73,7 +95,7 @@ export default function Applications() {
             }),
           });
           setMessage(
-            r.state === "approved" ? "Place reserved for 48 hours. Payments are disabled." :
+            r.state === "approved" ? "Place reserved for 48 hours. No message was sent." :
             r.state === "review" ? "Marked for review." : "Updated.",
           );
           if (op === "roster") setOccupied("");
@@ -96,7 +118,7 @@ export default function Applications() {
         <>
           <fieldset disabled={busy}>
             <legend>Verified roster</legend>
-            <p>Count only existing paid coaching clients. Reserved places are counted separately.</p>
+            <p>Enter the total paid roster, including verified website purchases. Exclude administrators and unpaid reservations.</p>
             {queue.reconciledUntil && <p>Roster verification expires {date(queue.reconciledUntil)}</p>}
             <label>Paid places
               <input required type="number" min="0" max="10" step="1" value={occupied}
@@ -116,12 +138,37 @@ export default function Applications() {
             : <p>Pending roster reconciliation</p>}
           <p role="status">{message}</p>
           <p>
-            Approval reserves a place for 48 hours. Billing, invitations and access changes remain disabled.
+            Approval reserves a place for 48 hours. An open Stripe checkout holds its place until reconciled.
           </p>
+          <h2>Payments and manual access</h2>
+          <p>Check Stripe, the account ID and access dates. Grant or remove access in the authorised controls first. These records do not change app access.</p>
+          {!queue.orders?.length && <p>No website orders yet.</p>}
+          {queue.orders?.map(o=>{
+            const ended=!!o.end_at && Date.parse(o.end_at)<=Date.parse(queue.asOf);
+            const eligible=o.state==="paid" && !!o.start_at && Date.parse(o.start_at)<=Date.parse(queue.asOf) && !ended;
+            const removal=ended || ["refunded","ended"].includes(o.state);
+            const status=o.removed_at?"Removal recorded":o.fulfilled_at?(removal?"Removal due":"Grant recorded"):
+              eligible?"Grant due":o.state==="paid" && !ended?"Scheduled":"No grant recorded";
+            return <details key={o.id}>
+              <summary>{o.name} · {o.offer==="vip"?"VIP":"FIRST50"} · {o.state} · {status}</summary>
+              <p>{o.email} · Account {o.uid}</p>
+              <p>Order {o.id} · Stripe customer {o.customer}<br/>{o.subscription || o.payment || o.session || "Awaiting Checkout"}</p>
+              <p>{o.offer==="vip"?"$199 USD monthly":"$99.50 USD once"} · {o.paid_at?"First paid "+date(o.paid_at):"Awaiting verified payment"}
+                {o.cancel_at_end && " · Cancellation scheduled"}</p>
+              <p>Access from {o.start_at?date(o.start_at):"verified payment"} until {o.end_at?date(o.end_at):"the end of the paid period"}</p>
+              {o.fulfilled_at && <p>Grant recorded {date(o.fulfilled_at)} by {o.fulfilled_by}</p>}
+              {o.removed_at && <p>Removal recorded {date(o.removed_at)} by {o.removed_by}</p>}
+              {["review","failed"].includes(o.state) && <strong>Review the payment and any existing access before taking action.</strong>}
+              {purchase("refresh",o.id,"Check Stripe")}
+              {eligible && !o.fulfilled_at && purchase("fulfil",o.id,"Record access granted",o.revision)}
+              {removal && o.fulfilled_at && !o.removed_at && purchase("remove",o.id,"Record access removed",o.revision)}
+            </details>;
+          })}
+          <h2>Applications and registrations</h2>
           {queue.registrations?.length > 0 && (
             <details>
               <summary>Six-week registrations ({queue.registrations.length})</summary>
-              <p>Registration is free. No payments or access grants have been made.</p>
+              <p>Registration is free. See verified orders above for payment and fulfilment.</p>
               {queue.registrations.map(w => <p key={w.email}>{w.name} · {w.email} · {date(w.created_at)}</p>)}
             </details>
           )}
@@ -139,6 +186,7 @@ export default function Applications() {
               </summary>
               <p>{item.email} · {date(item.created_at)}</p>
               {item.deadline && <p>Reservation deadline — {date(item.deadline)}</p>}
+              {item.state === "approved" && purchase("invite",item.id,"Copy private payment invitation")}
               {item.state === "approved" && action("Revoke reservation", "revoke", item.id)}
               {item.answers && (
                 <dl>

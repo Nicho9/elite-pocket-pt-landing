@@ -19,7 +19,8 @@ const sections = [
   {
     title: "Six-week registration",
     body: [
-      "If you register interest, authorised staff use your name and email to manage that request. Registration does not grant access, charge a payment method or add you to the newsletter. Contact mike@elitepocketpt.com to withdraw your request.",
+      "Authorised staff use your name and email to manage your registration. Registering is free and does not grant access or add you to the newsletter. Contact mike@elitepocketpt.com to withdraw your request.",
+      "If you choose to pay, Stripe processes your payment. We use your verified account ID, email, Stripe references, payment status and access dates to check the purchase and record when Coach Mike activates or removes access.",
     ],
   },
   {

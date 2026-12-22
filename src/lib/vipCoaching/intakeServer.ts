@@ -35,7 +35,8 @@ export function sign(input: string) {
 }
 export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
-    | "approve" | "revoke" | "roster" | "register" | "registration_status",
+    | "approve" | "revoke" | "roster" | "register" | "registration_status"
+    | "member_hold" | "eligible" | "prepare" | "order" | "bind" | "settle" | "fulfil" | "remove",
   p: Record<string, unknown> = {},
 ): Promise<T> {
   const ref = process.env.WEBSITE_INTAKE_REF;
@@ -59,6 +60,12 @@ export async function rpc<T = Record<string, string>>(
       closed: op === "register" ? "Registration is closed." : "Applications are closed.",
       review: "Refresh the queue and verify the roster and individual review before approving.",
       full: "All places are taken or reserved.",
+      pending: "Reconcile the open Stripe Checkout before releasing this place.",
+      duplicate: "An order already exists. Check your payment status with Coach Mike.",
+      overlap: "Your existing membership or checkout needs individual review by Coach Mike.",
+      ineligible: "Check the invitation, your verified account and the payment deadline.",
+      deadline: "Too little time remains to open a secure Stripe session.",
+      retry: "Payment details changed. Refresh and try again.",
       limited: "Please try again later.",
     };
     throw new HttpError(
