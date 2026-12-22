@@ -17,6 +17,12 @@ const sections = [
     ],
   },
   {
+    title: "Six-week registration",
+    body: [
+      "If you register interest, authorised staff use your name and email to manage that request. Registration does not grant access, charge a payment method or add you to the newsletter. Contact mike@elitepocketpt.com to withdraw your request.",
+    ],
+  },
+  {
     title: "Information we collect",
     body: [
       "We may collect account details such as your name, email address, login information, and subscription status.",

@@ -108,3 +108,79 @@ test("commercial service rechecks capacity on submission and does not accept a s
   const h=harness(settings,{error:"full"});
   assert.equal((await h.post(form)).status,409);
 });
+
+const cutoff = Date.parse("2027-01-01T00:00:00+04:00");
+function registrationFixture(now, result) {
+  const calls = [];
+  const terms = compile("lib/commercialOffers.ts");
+  const intake = compile("lib/vipCoaching/intake.ts", {"../commercialOffers": terms});
+  class HttpError extends Error {constructor(status, message){super(message);this.status=status;}}
+  const server=compile("lib/vipCoaching/intakeServer.ts",{
+    "server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
+    "@/lib/newsletterDelivery/service":{readObject:r=>r.json()}
+  },{process:{env:settings},fetch:async (url,options)=>{
+    calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
+    return Response.json(result);
+  }});
+  const route=compile("app/api/transformation/registration/route.ts",{
+    zod:{z}, "@/lib/vipCoaching/intakeServer":server, "@/lib/commercialOffers":terms,
+  },{Date: class extends Date { static now(){return now;} }});
+  return {calls,get:route.GET,post:(patch={})=>route.POST(new Request(site,{
+    method:"POST",headers:{"Content-Type":"application/json",origin:site},
+    body:JSON.stringify({...contact,code:"FIRST50",...patch}),
+  }))};
+}
+test("free registration exposes only the server quote and never a Checkout URL", async()=>{
+  const h=registrationFixture(cutoff-1,{received:true,checkout:false,url:"https://untrusted.invalid"});
+  const response=await h.post();
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{received:true,checkout:false,currency:"USD",code:"FIRST50",standardCents:19900,promotionalCents:9950});
+  assert.equal(h.calls.length,1);
+  assert.equal(h.calls[0].body.op,"register");
+  assert.equal(h.calls[0].body.target,ref);
+  assert.equal(h.calls[0].body.p.version,"jan27-interest-v1");
+  assert.equal(h.calls[0].redirect,"error");
+  assert.doesNotMatch(JSON.stringify(h.calls),/newsletter|verification|stripe|subscription|entitlement/);
+});
+test("registration rejects changed price, consent, promotion and subscription fields before storage",async()=>{
+  const h=registrationFixture(cutoff-10,{received:true,checkout:false});
+  for (const patch of [{consent:false},{code:"OTHER"},{amount:100},{newsletter:true},{subscription:true}])
+    assert.equal((await h.post(patch)).status,400);
+  assert.equal(h.calls.length,0);
+});
+test("registration cutoff is exclusive at Dubai midnight and prevents calls even if provider is open",async()=>{
+  for (const now of [cutoff,cutoff+1,cutoff+86400000]){
+    const h=registrationFixture(now,{received:true,registration:true,checkout:false});
+    assert.equal((await h.post()).status,410);
+    assert.equal((await h.get()).status,410);
+    assert.equal(h.calls.length,0);
+  }
+});
+test("registration is closed by default and cannot be converted into a purchase by the service",async()=>{
+  const h=registrationFixture(cutoff-1,{registration:true,checkout:true,received:true});
+  assert.equal((await h.get()).status,410);
+  assert.equal((await h.post()).status,503);
+  const paused=registrationFixture(cutoff-1,{error:"closed"});
+  assert.equal((await paused.post()).status,409);
+  const free=registrationFixture(cutoff-1,{registration:true,checkout:false});
+  assert.deepEqual(await (await free.get()).json(),{registration:true,checkout:false,deadline:cutoff});
+});
+
+test("management operations bind the operator server-side and reject payment or unverifiable holds",async()=>{
+  const calls=[];
+  const route=compile("app/api/admin/vip-clients/applications/route.ts",{
+    zod:{z},"@/lib/vipCoaching/server":{authorize:async()=>({actorId:"operator-fixture"})},
+    "@/lib/vipCoaching/intakeServer":{handle:fn=>fn(),body:r=>r,rpc:async(op,p)=>calls.push([op,{...p}])},
+  });
+  const id="cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  for(const data of [{action:"approve",id},{action:"approve",id,reviewed:true,actor:"impostor"},
+    {action:"roster",occupied:11,verified:true,revision:0},{action:"roster",occupied:2,verified:false,revision:0},
+    {action:"pay",id},{action:"mark_paid",id},{action:"grant",id},{action:"invite",id},{action:"revoke"}])
+    await assert.rejects(route.POST(data));
+  assert.equal(calls.length,0);
+  for(const data of [{action:"review",id},{action:"approve",id,reviewed:true},{action:"revoke",id},
+    {action:"decline",id},{action:"roster",occupied:1,verified:true,revision:0}])
+    await route.POST(data);
+  assert.equal(calls.length,5);
+  assert.ok(calls.every(([,p])=>p.actor==="operator-fixture"));
+});

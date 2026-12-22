@@ -15,7 +15,7 @@ const allowed=[
   /^src\/app\/(6-week-transformation|elite-8-week-transformation|vip-coaching|vip-webinars)\/.*\.(tsx|ts|css)$/,
   /^src\/app\/_components\/(PublicHeader|OfferComparison|VipCapacity)(\.module\.css|\.tsx)$/,
   /^src\/app\/admin\/vip-clients\/(VipClientDirectory|applications\/page)\.tsx$/,
-  /^src\/app\/api\/(admin\/vip-clients\/applications|vip-coaching\/(applications|waitlist|availability|\[action\])|stripe\/create-(transformation-)?checkout-session|transformation\/checkout)\/route\.ts$/,
+  /^src\/app\/api\/(admin\/vip-clients\/applications|vip-coaching\/(applications|waitlist|availability|\[action\])|stripe\/create-(transformation-)?checkout-session|transformation\/(?:checkout|registration))\/route\.ts$/,
   /^src\/lib\/(commercialOffers|publicNavigation|resolveCommercialAction|vipCoaching\/intake(Server)?)\.ts$/
 ];
 for (const path of paths) {

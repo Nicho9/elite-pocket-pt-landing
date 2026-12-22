@@ -34,7 +34,8 @@ export function sign(input: string) {
   return createHmac("sha256", key).update(input).digest("base64url");
 }
 export async function rpc<T = Record<string, string>>(
-  op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open",
+  op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
+    | "approve" | "revoke" | "roster" | "register" | "registration_status",
   p: Record<string, unknown> = {},
 ): Promise<T> {
   const ref = process.env.WEBSITE_INTAKE_REF;
@@ -55,7 +56,8 @@ export async function rpc<T = Record<string, string>>(
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("vip_unavailable");
   if (data.error) {
     const reasons: Record<string, string> = {
-      closed: "Applications are closed.",
+      closed: op === "register" ? "Registration is closed." : "Applications are closed.",
+      review: "Refresh the queue and verify the roster and individual review before approving.",
       full: "All places are taken or reserved.",
       limited: "Please try again later.",
     };

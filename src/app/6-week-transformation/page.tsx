@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Registration from "./Registration";
 import Link from "next/link";
 import PublicHeader from "../_components/PublicHeader";
 import OfferComparison from "../_components/OfferComparison";
@@ -31,7 +32,8 @@ export default function Challenge() {
           <div className="rounded-3xl bg-white p-5 text-[#0B1930] sm:p-8" aria-live="polite">
             <h2 className="text-xl font-bold">Enrolment closed</h2>
             <p className="mt-4 text-3xl font-bold">{usd(offer.standardCents)} USD once</p>
-            <p className="mt-3 leading-relaxed">FIRST50 promotional price {usd(offer.promotionCents)}. Registration and payment are closed.</p>
+            <p className="mt-3 leading-relaxed">FIRST50 promotional price {usd(offer.promotionCents)}. Payment is closed.</p>
+            <Registration />
             <Link className="mt-6 flex min-h-13 items-center justify-center rounded-full bg-[#1157d8] px-4 py-3 text-center text-sm font-bold text-white hover:bg-[#0a39a8]" href="/vip-webinars">Explore Free Webinars</Link>
           </div>
         </div>
