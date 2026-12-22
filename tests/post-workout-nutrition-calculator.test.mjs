@@ -66,7 +66,7 @@ const comparison = loadSource("src/app/_components/OfferComparison.tsx", {
   "./VipCapacity": { useVipAvailability: () => null },
   "@/lib/vipCoaching/intake": { routes: {}, validSnapshot: () => false },
 });
-const salesImports = { "@/app/_components/OfferComparison": comparison, react: React, "react/jsx-runtime": jsx, "./PostWorkoutWebinarContent": presentation, "./postWorkoutSalesAssets": salesAssets,
+const salesImports = { "next/image": ImageStub, "@/lib/commercialOffers": terms, "@/app/_components/OfferComparison": comparison, react: React, "react/jsx-runtime": jsx, "./PostWorkoutWebinarContent": presentation, "./postWorkoutSalesAssets": salesAssets,
   "./PostWorkoutSalesAccordions": accordions, "./PostWorkoutSalesMedia": salesMedia, "./PostWorkoutSales.module.css": {sales: "section-seven-sales"} };
 const sales = loadSource(salesPath, salesImports);
 const salesUrl = "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840";
@@ -2331,8 +2331,7 @@ for(const environment of ["development","production"]) test(`${environment} pres
 });
 
 test("membership choice reveals both exact store listings and website options without checkout",()=>{
-  const landing=readFileSync(new URL('../src/app/page.tsx',import.meta.url),'utf8');
-  for(const url of [salesUrl,playUrl]) assert.ok(landing.includes(url));
+  assert.deepEqual(Array.from(terms.appStores, store=>store.href),[salesUrl,playUrl]);
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks()}));
   checkOffers(html);
   assert.doesNotMatch(html,/#pricing|Open the pricing page|Choose the monthly|\$29 USD PER MONTH|START YOUR ELITE POCKET PT MEMBERSHIP/);
@@ -2353,7 +2352,11 @@ test("membership choice reveals both exact store listings and website options wi
   assert.equal(parts(expanded,"data-app-store","google").length,1);
   assert.equal(parts(expanded,"data-web-membership").length,1);
   assert.match(expanded,/href="\/#get-started"/);
-  assert.doesNotMatch(expanded,/checkout|stripe/);
+  assert.match(expanded,/View Stripe web checkout options/);
+  assert.match(expanded,/store-badges\/app-store\.svg/);
+  assert.match(expanded,/store-badges\/google-play\.png/);
+  assert.ok(expanded.includes(terms.iosTrialNotice));
+  assert.doesNotMatch(expanded,/buy\.stripe\.com|api\/stripe|3DAYFREE/);
   const links=nodes(sales.AppDownloadLinks(),n=>n.type==='a');assert.equal(links.length,2);
   for(const {node} of links){assert.equal(node.props.target,'_blank');assert.equal(node.props.rel,'noopener noreferrer');assert.match(node.props['aria-label'],/Download Elite Pocket PT \(opens in a new tab\)/);}
   assert.deepEqual(links.map(({node})=>node.props.href),[salesUrl,playUrl]);

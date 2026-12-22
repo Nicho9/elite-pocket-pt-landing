@@ -5,7 +5,9 @@ import OfferComparison from "@/app/_components/OfferComparison";
 import type { PostWorkoutSaveStatus } from "./PostWorkoutQuizResults";
 import { PostWorkoutImage, PostWorkoutTextBody, learnerFacingMediaBody, postWorkoutProductScreens } from "./PostWorkoutWebinarContent";
 import { ApprovedMemberTestimonials, ApprovedSalesVideo, CoachPhilosophySeries, FounderVideo, WorkWithUsVideo } from "./PostWorkoutSalesMedia";
-import { POST_WORKOUT_APP_DOWNLOADS, isApprovedSalesPhoto, isApprovedSalesVideo, postWorkoutSalesMedia, type SalesMediaConfig } from "./postWorkoutSalesAssets";
+import Image from "next/image";
+import { appStores, iosTrialNotice } from "@/lib/commercialOffers";
+import { isApprovedSalesPhoto, isApprovedSalesVideo, postWorkoutSalesMedia, type SalesMediaConfig } from "./postWorkoutSalesAssets";
 import { CoachProfessionalProfile, KnowledgeIntoAction } from "./PostWorkoutSalesAccordions";
 import styles from "./PostWorkoutSales.module.css";
 
@@ -57,11 +59,15 @@ function SalesDetails({ title, body, id }: { title: string; body: string; id?: s
 }
 
 export function AppDownloadLinks() {
-  return <div data-sales-downloads>{POST_WORKOUT_APP_DOWNLOADS.map(store => <a key={store.store} data-sales-cta="membership" data-app-store={store.store}
-    href={store.href} target="_blank" rel="noopener noreferrer" aria-label={`${store.label} — Download Elite Pocket PT (opens in a new tab)`}>
-    <svg aria-hidden="true" width="28" height="32" viewBox="0 0 28 32" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="5" y="2" width="18" height="28" rx="4" /><path d="M14 8v13m-5-5 5 5 5-5M11 26h6" /></svg>
-    <span><span data-download-label>Download Elite Pocket PT</span><strong>{store.label}</strong></span><span data-download-arrow aria-hidden="true">↗</span>
-  </a>)}</div>;
+  return <div data-sales-downloads>
+    {appStores.map(store => (
+      <a key={store.store} data-app-store={store.store} href={store.href}
+        target="_blank" rel="noopener noreferrer"
+        aria-label={`${store.label} — Download Elite Pocket PT (opens in a new tab)`}>
+        <Image src={store.badge} alt={store.alt} width={store.width} height={store.height} unoptimized />
+      </a>
+    ))}
+  </div>;
 }
 
 // Only the legacy invitation has these authored promotional paragraphs.
@@ -114,8 +120,9 @@ function CoachingOptions({ saveStatus }: { saveStatus?: PostWorkoutSaveStatus })
         <h3 id="pwn-platform-title">Start your app membership</h3>
         <p>Choose where to subscribe. Review the price and billing period on your chosen platform before you confirm.</p>
         <AppDownloadLinks />
+        <p>{iosTrialNotice}</p>
         <a href="/#get-started" target="_blank" rel="noopener noreferrer" data-web-membership>
-          See membership options on the website <span className="sr-only">(opens in a new tab)</span> ↗
+          View Stripe web checkout options <span className="sr-only">(opens in a new tab)</span> ↗
         </a>
       </div>
     </section>}

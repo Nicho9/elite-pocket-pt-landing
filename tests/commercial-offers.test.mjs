@@ -106,12 +106,16 @@ test("missing or unsafe destinations never enable restricted actions", () => {
     }
   }
 });
-test("preserve all website media references and six verbatim client accounts", () => {
+test("remove only the generated coach portrait and preserve all other website media and six client accounts", () => {
   for (const path of ["src/app/page.tsx","src/app/elite-8-week-transformation/page.tsx","src/app/elite-band/page.tsx"]) {
     const before = execFileSync("git",["show","250fb1a4919bbc6724a6899846bdf8b6d9dfcf77:"+path],{encoding:"utf8"});
     const assets = s => s.match(/"\/[^"]+\.(?:jpg|png|mp4|webp)"/gi)?.sort();
-    assert.deepEqual(assets(read(path)), assets(before));
+    const original = assets(before);
+    const expected = path === "src/app/page.tsx"
+      ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"') : original;
+    assert.deepEqual(assets(read(path)), expected);
     if (path==="src/app/page.tsx") {
+      assert.match(read(path), /const coachMikeImages = \[\s*\{ src: "\/hero\/coach-mike-athlete\.png"/);
       const accounts=s=>s.match(/quote: "[^\n]+\n\s+label: "[^\n]+\n\s+tag: "[^\n]+\n\s+image: "[^\n]+/g);
       assert.equal(accounts(before).length,6);
       assert.deepEqual(accounts(read(path)),accounts(before));

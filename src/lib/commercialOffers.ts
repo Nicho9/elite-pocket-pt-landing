@@ -1,5 +1,22 @@
 // Public display terms only. Payment, admission and access are checked by their owners.
 export const displayRevision = "2026-12-21";
+// Original English badges from developer.apple.com and play.google.com.
+// Google's supplied PNG includes transparent space around the badge.
+export const appStores = [
+  {
+    store: "apple", label: "Apple App Store", alt: "Download on the App Store",
+    href: "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840",
+    badge: "/store-badges/app-store.svg", width: 156, height: 52,
+  },
+  {
+    store: "google", label: "Google Play", alt: "Get it on Google Play",
+    href: "https://play.google.com/store/apps/details?id=com.elitepocketpt.app",
+    badge: "/store-badges/google-play.png", width: 200, height: 77,
+  },
+] as const;
+export const iosTrialNotice =
+  "Eligible new subscribers receive a 3-day free trial automatically when subscribing through the iOS app.";
+
 export const billingOptions = {
   monthly: { label: "Monthly", price: "$29", period: "month" },
   annual: { label: "Annual", price: "$199", period: "year" },

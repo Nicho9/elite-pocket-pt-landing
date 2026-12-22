@@ -12,12 +12,14 @@
 .price { margin-top: 20px; font-size: 2rem; font-weight: 750; letter-spacing: -.035em; line-height: 1.15; }
 .price span { font-size: 1.1rem; letter-spacing: -.02em; }
 .price small, .term { font-size: .9rem; font-weight: 600; display: block; letter-spacing: normal; margin-top: 7px; color: #4b596f; line-height: 1.35; }
+.capacity { min-width: 0; }
 .term { font-weight: 400; }
 .summary { margin-top: 18px; padding-top: 15px; border-top: 1px solid #d7dfed; line-height: 1.52; color: #43516a; }
 .support { margin: auto 0 18px; padding-top: 16px; font-weight: 700; font-size: .96rem; }
-.action { border-radius: 28px; background: #1157d8; color: white; font-weight: 700; text-align: center; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 10px 14px; cursor: pointer; }
+.action { flex-shrink: 0; width: 100%; border-radius: 28px; background: #1157d8; color: white; font-weight: 700; text-align: center; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 10px 14px; cursor: pointer; }
 .action[data-alternative=true] { background: #eef5ff; color: #104cae; }
 .action:hover { background: #0a39a8; color: white; }
+.details { min-width: 0; }
 .details summary { cursor: pointer; font-weight: 650; color: #1157d8; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; margin-top: 5px; }
 .details summary::-webkit-details-marker { display: none; }
 .details summary::after { content: "+"; font-size: 1.4rem; }
@@ -27,8 +29,11 @@
 .section[data-placement=webinar] { padding: 1.25rem 1rem; border-radius: 20px; }
 @container (min-width: 60rem) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-  .card { display: grid; grid-template-rows: subgrid; grid-row: span 9; row-gap: 0; }
-  .details { align-self: start; }
+  @supports (grid-template-rows: subgrid) {
+    /* The optional capacity indicator always has a slot. Details grow below the aligned actions. */
+    .card { display: grid; grid-template-rows: subgrid; grid-row: span 10; row-gap: 0; }
+    .details { align-self: start; }
+  }
 }
 @container (max-width: 59.99rem) {
   .grid { max-width: 35rem; margin-inline: auto; }

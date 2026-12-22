@@ -44,13 +44,6 @@ export const postWorkoutSalesMedia: SalesMediaConfig = {
   problemPhotos: {},
 };
 
-// Exact listing URLs already used in src/app/page.tsx and src/lib/newsletterHtml.ts.
-// Website presentation only; no change to store products or billing configuration.
-export const POST_WORKOUT_APP_DOWNLOADS = [
-  { store: "apple", label: "Apple App Store", href: "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840" },
-  { store: "google", label: "Google Play Store", href: "https://play.google.com/store/apps/details?id=com.elitepocketpt.app" },
-] as const;
-
 // Production briefs, not available media. Filenames alone never enable a player.
 export const coachEpisodeBriefs = [
   { key: "founder", title: "Why I Created Elite Pocket PT", filename: "coach-mike-why-i-created-elite-pocket-pt.mp4", targetDuration: "90–120 seconds" },

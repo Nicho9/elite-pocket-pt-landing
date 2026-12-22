@@ -254,6 +254,15 @@ for (const interval of ["monthly", "annual"]) {
     tree = h.render();
     const pricing = findAll(tree, (node) => node.props.id === "membership-options")[0];
     const html = renderToStaticMarkup(pricing);
+    const links = findAll(pricing, node => node.type === "a" && node.props["data-app-store"]).map(node => node.props.href);
+    assert.deepEqual(links, [
+      "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840",
+      "https://play.google.com/store/apps/details?id=com.elitepocketpt.app",
+    ]);
+    assert.ok(html.indexOf("Apple App Store") < html.indexOf("Google Play"));
+    assert.ok(html.indexOf("Google Play") < html.indexOf("Stripe web checkout"));
+    assert.match(html, /Eligible new subscribers receive a 3-day free trial automatically when subscribing through the iOS app\./);
+    assert.doesNotMatch(html, /3DAYFREE|offercodes|Check eligibility/);
     assert.match(html, /Monthly/);
     assert.match(html, /Annual/);
     assert.match(html, /\$29 USD\/month/);

@@ -6,11 +6,7 @@ import Link from "next/link";
 import PublicHeader from "./_components/PublicHeader";
 import { eliteBandPricing } from "@/lib/eliteBandPricing";
 import OfferComparison from "./_components/OfferComparison";
-import { billingOptions as fullAppBillingOptions, type BillingInterval } from "@/lib/commercialOffers";
-
-const iosAppStoreHref = "https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840";
-const appleFreeTrialHref =
-  "https://apps.apple.com/redeem?ctx=offercodes&id=6761879840&code=3DAYFREE";
+import { appStores, billingOptions as fullAppBillingOptions, iosTrialNotice, type BillingInterval } from "@/lib/commercialOffers";
 
 type SystemPillarImageLayout = "standard" | "health" | "single";
 
@@ -108,9 +104,8 @@ const systemPillars: SystemPillar[] = [
 ];
 
 const coachMikeImages = [
-  "/hero/coach-mike-profile.png",
-  "/hero/coach-mike-competitor.png",
-  "/hero/coach-mike-athlete.png",
+  { src: "/hero/coach-mike-athlete.png", alt: "Coach Mike training with battle ropes" },
+  { src: "/hero/coach-mike-competitor.png", alt: "Coach Mike in competition" },
 ];
 
 type CheckoutStatus = "idle" | "loading" | "error";
@@ -386,11 +381,11 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-7 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
           <div className="order-last mx-auto w-full max-w-60 md:order-first">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-slate-100">
-              <Image src={coachMikeImages[activeCoachImage]} alt={["Mike Nicholson coaching a squat", "Coach Mike in competition", "Coach Mike training"][activeCoachImage]}
+              <Image src={coachMikeImages[activeCoachImage].src} alt={coachMikeImages[activeCoachImage].alt}
                 fill sizes="240px" className="object-cover" />
             </div>
             <div className="flex flex-wrap items-center justify-center">
-              {coachMikeImages.map((src, index) => (
+              {coachMikeImages.map(({ src }, index) => (
                 <button key={src} type="button" className="grid size-[44px] shrink-0 cursor-pointer place-items-center"
                   aria-label={"Coach photo " + (index + 1)} aria-pressed={activeCoachImage === index}
                   onClick={() => { setRotateCoach(false); setActiveCoachImage(index); }}>
@@ -440,10 +435,23 @@ export default function Home() {
           className="scroll-mt-[72px] bg-[#080A0D] px-5 py-12 text-white">
           <div className="mx-auto max-w-6xl">
             <h2 id="platform-title" className="text-center text-3xl font-bold">Start your app membership</h2>
-            <p className="mt-2 text-center text-slate-200">Choose where to subscribe. Store pricing and trial eligibility are confirmed by your platform.</p>
+            <p className="mt-2 text-center text-slate-200">Choose where to subscribe. Your platform confirms the price before payment.</p>
             <div className="mt-8 grid gap-4 lg:grid-cols-3">
+              {appStores.map(store => (
+                <div key={store.store} className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
+                  <h3 className="text-xl font-bold">{store.label}</h3>
+                  <a href={store.href} data-app-store={store.store}
+                    className="mt-3 inline-flex min-h-20 max-w-full items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                    <Image src={store.badge} unoptimized width={store.width} height={store.height}
+                      alt={store.alt} className="h-auto max-w-full" />
+                  </a>
+                  <p className="mt-3 text-slate-200">{store.store === "apple"
+                    ? iosTrialNotice
+                    : "Get the app from Google Play, then create your account and subscribe in the app."}</p>
+                </div>
+              ))}
               <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
-                <h3 className="text-xl font-bold">Web checkout</h3>
+                <h3 className="text-xl font-bold">Stripe web checkout</h3>
                 <fieldset className="mt-3">
                   <legend>Choose your billing period</legend>
                   {(["monthly", "annual"] as const).map(interval => {
@@ -457,17 +465,6 @@ export default function Home() {
                 </fieldset>
                 <button type="button" className="mt-3 min-h-12 rounded-full bg-[#1157D8] px-5 py-2 font-bold" ref={webTrigger} onClick={openCheckout}>Start web checkout</button>
                 <p className="mt-3 text-sm leading-6 text-slate-300">Create your account, then pay securely with Stripe. Manage your subscription online.</p>
-              </div>
-              <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
-                <h3 className="text-xl font-bold">iPhone or iPad</h3>
-                <p className="mt-3 text-slate-200">Get the app and set up your subscription through Apple.</p>
-                <a className="mt-6 block py-3 font-bold text-[#9BC4FF] underline" href={iosAppStoreHref}>Download on the App Store</a>
-                <a className="block py-3 font-bold text-[#9BC4FF] underline" href={appleFreeTrialHref}>Check eligibility for the 3-day Apple trial</a>
-              </div>
-              <div className="rounded-3xl border border-slate-700 bg-[#101722] p-6">
-                <h3 className="text-xl font-bold">Android</h3>
-                <p className="mt-3 text-slate-200">Get the app from Google Play, then create your account and subscribe in the app.</p>
-                <a className="mt-6 block py-3 font-bold text-[#9BC4FF] underline" href="https://play.google.com/store/apps/details?id=com.elitepocketpt.app">Download on Google Play</a>
               </div>
             </div>
             <a href="#pricing" className="mt-5 inline-flex min-h-11 items-center font-bold underline" onClick={() => setShowPlatforms(false)}>Compare all options</a>

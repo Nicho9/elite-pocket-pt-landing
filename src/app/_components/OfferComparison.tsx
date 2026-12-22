@@ -65,7 +65,11 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                       <span> once</span><small>Standard price · Enrolment closed</small></> :
                     <>{usd(offers.vip.monthlyCents)}<span> / month</span><small>Maximum {offers.vip.capacity} coaching places</small></>}
                 </div>
-                {id === "vip" && availability.vip && vip.enabled && <VipCapacity occupied={availability.vip.occupied} reserved={availability.vip.reserved} />}
+                <div className={styles.capacity}>
+                  {id === "vip" && availability.vip && vip.enabled && (
+                    <VipCapacity occupied={availability.vip.occupied} reserved={availability.vip.reserved} />
+                  )}
+                </div>
                 <p className={styles.term}>{offer.commitment}{action?.access && <span className="block">Access from {action.access}</span>}</p>
                 <p className={styles.summary}>{offer.summary}</p>
                 <p className={styles.support}>{offer.support}</p>

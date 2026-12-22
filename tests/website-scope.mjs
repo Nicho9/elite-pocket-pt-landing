@@ -3,10 +3,15 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { parse } from "parse5";
+import { createHash } from "node:crypto";
 
 const baseline = "250fb1a4919bbc6724a6899846bdf8b6d9dfcf77";
 const git=(...args)=>execFileSync("git",args,{ encoding:"utf8" }).trim();
 const paths=git("diff","--name-only",baseline,"--").split("\n");
+const badges = new Map([
+  ["public/store-badges/app-store.svg", "a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f"],
+  ["public/store-badges/google-play.png", "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849"],
+]);
 const allowed=[
   /^tests\/manual-fulfilment\.test\.mjs$/,
   /^src\/app\/(?:_components\/ManualCheckout|commercial\/confirmation\/page)\.tsx$/,
@@ -23,6 +28,10 @@ const allowed=[
   /^src\/lib\/(commercialOffers|publicNavigation|resolveCommercialAction|vipCoaching\/intake(Server)?)\.ts$/
 ];
 for (const path of paths) {
+  if (badges.has(path)) {
+    assert.equal(createHash("sha256").update(readFileSync(path)).digest("hex"),badges.get(path),path);
+    continue;
+  }
   assert.ok(allowed.some(pattern=>pattern.test(path)),path);
   if (!path.startsWith("src/")) continue;
   const code=readFileSync(path,"utf8");
@@ -30,7 +39,7 @@ for (const path of paths) {
 }
 for (const path of ["package-lock.json","package.json","src/app/api/stripe/webhook","src/app/api/internal",
   "src/app/api/customer-communications","src/app/api/admin/transformations","src/app/admin/transformations",
-  "src/app/account","src/app/checkout","src/app/api/post-workout-webinar","public"]) {
+  "src/app/account","src/app/checkout","src/app/api/post-workout-webinar"]) {
   assert.equal(git("diff","--name-only",baseline,"--",path),"",path);
 }
 const pages=["index","6-week-transformation","vip-coaching/apply","vip-coaching/waitlist","vip-coaching/invite",

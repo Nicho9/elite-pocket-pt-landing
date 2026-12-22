@@ -318,13 +318,10 @@
 .sales.sales [data-sales-placeholder][data-orientation="portrait"] [data-video-art-theme] { padding: 0; font-size: clamp(18px,2vw,26px); margin-top: 0; }
 .sales.sales [data-sales-testimonial-grid] [data-sales-placeholder] h4 { font-size: 19px; }
 .sales.sales [data-sales-testimonial-grid] [data-sales-placeholder] figcaption { padding: 16px; }
-.sales.sales [data-sales-downloads] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 24px; }
-.sales.sales [data-sales-downloads] [data-sales-cta] { min-width: 0; margin: 0; min-height: 80px; padding: 16px; justify-content: flex-start; gap: 12px; background: #0c1729; border: 1px solid #64748b; color: white; text-align: left; }
-.sales.sales [data-sales-downloads] [data-sales-cta]:hover { background: #192b45; border-color: #59b4ff; }
-.sales.sales [data-sales-downloads] svg { flex-shrink: 0; }
-.sales.sales [data-download-label] { display: block; font-size: 12px; font-weight: 400; line-height: 1.5; color: #e2e8f0; }
-.sales.sales [data-sales-downloads] strong { display: block; font-size: 19px; line-height: 1.4; }
-.sales.sales [data-download-arrow] { margin-left: auto; color: #b9dfff; }
+.sales.sales [data-sales-downloads] { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 16px; }
+.sales.sales [data-app-store] { display: inline-flex; max-width: 100%; min-height: 76px; align-items: center; border-radius: 6px; }
+.sales.sales [data-app-store] img { display: block; max-width: 100%; height: auto; }
+.sales.sales [data-app-store]:focus-visible { outline: 3px solid #1157d8; outline-offset: 3px; }
 @media (max-width: 1023px) {
   .sales.sales [data-sales-testimonial-grid] { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -342,7 +339,7 @@
   .sales.sales [data-sales-testimonial-grid] [data-sales-placeholder] figcaption { padding: 12px; }
   .sales.sales [data-sales-testimonial-grid] [data-sales-placeholder] h4 { font-size: 17px; }
   .sales.sales [data-sales-testimonial-grid] [data-video-intended] { font-size: 12px; }
-  .sales.sales [data-sales-downloads] { grid-template-columns: minmax(0,1fr); }
+  .sales.sales [data-sales-downloads] { justify-content: center; }
 }
 @media (max-width: 389px) {
   .sales.sales [data-video-art] { padding: 12px; }
