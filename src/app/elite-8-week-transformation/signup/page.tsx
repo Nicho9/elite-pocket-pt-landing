@@ -10,7 +10,7 @@ export default function ClosedRegistration() {
         <p className="mt-5 text-lg leading-8 text-slate-200">This programme ended on 1 November 2026. You can explore our current coaching options or learn with Coach Mike for free.</p>
         <div className="my-8 flex flex-wrap gap-4">
           <Link href="/#pricing" className="rounded-full bg-[#1157D8] px-6 py-4 font-bold">Ways to Work With Us</Link>
-          <Link href="/vip-webinars" className="rounded-full border border-slate-400 px-6 py-4 font-bold">Free Webinars</Link>
+          <Link href="/vip-webinars" className="rounded-full border border-slate-400 px-6 py-4 font-bold">Webinars</Link>
         </div>
         <div className="flex flex-wrap gap-x-6 text-[#9BC4FF] underline">
           <Link className="py-3" href="/elite-8-week-transformation">Programme archive</Link>

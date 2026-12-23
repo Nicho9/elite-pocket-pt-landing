@@ -189,7 +189,7 @@ export default function EliteEightWeekTransformationPage() {
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link href="/#pricing" className="rounded-full bg-[#1157D8] px-6 py-4 font-bold">Ways to Work With Us</Link>
-                <Link href="/vip-webinars" className="rounded-full border border-slate-400 px-6 py-4 font-bold">Free Webinars</Link>
+                <Link href="/vip-webinars" className="rounded-full border border-slate-400 px-6 py-4 font-bold">Webinars</Link>
               </div>
               <p className="mt-6 text-[#9BC4FF]">
                 <Link className="inline-block py-3 underline" href="/login">Existing client login</Link>

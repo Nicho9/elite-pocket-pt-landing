@@ -34,14 +34,34 @@ async function render(rows,env="production"){
   if(env==="production")assert.deepEqual(calls,[["is_published",true]]);
   return html;
 }
-test("two on-demand free lessons appear before the separate VIP library and retain exact registrations",async()=>{
-  const html=await render([record("restricted","vip",{short_description:"A live educational webinar about training."}),record(intro,"free"),record(blueprint,"free",{duration_minutes:30,short_description:"A useful short description."})]);
-  assert.match(html,/Free Educational Webinars.*post-workout-nutrition\/register.*30 min.*A useful short description.*performance-nutrition\/register.*VIP-only library.*href="\/vip-webinars\/restricted"/s);
-  assert.equal(html.split(">Register free").length-1,2);
-  assert.equal(html.split("On demand").length-1,2);
-  assert.match(html,/VIP only.*Released.*An educational webinar/s);
-  assert.doesNotMatch(html,/\blive\b|restricted\/register/i);
+test("one published library preserves all three cards, original descriptions and exact routes",async()=>{
+  const insulin = "insulin-resistance-what-it-is-and-what-does-it-affect";
+  const rows = [
+    record(blueprint,"free",{duration_minutes:30,short_description:"Discover what to eat after training."}),
+    record(intro,"free",{duration_minutes:55,short_description:"A practical introduction to performance nutrition."}),
+    record(insulin,"vip",{duration_minutes:60,short_description:"A live educational webinar about training."}),
+  ].map(row=>({...row, thumbnail_url:"https://example.test/"+row.slug+".jpg"}));
+  const html=await render([...rows].reverse());
+  assert.doesNotMatch(html,/Free Educational Webinars|free-lessons|VIP-only library|vip-library/);
+  const cards = html.match(/<a .*?<\/a>/gs);
+  assert.equal(cards.length,3);
+  rows.forEach((row,index)=>{
+    const card=cards[index];
+    assert.ok(card.includes('href="/vip-webinars/'+row.slug+(row.access_tier==="free"?"/register":"")+'"'));
+    for (const value of [row.thumbnail_url,row.title,row.short_description,row.duration_minutes+" min"]) assert.ok(card.includes(value),value);
+    assert.ok(card.includes(row.access_tier==="free"?"Register free":"VIP Members"));
+  });
+  assert.doesNotMatch(cards[2],/register/i);
 });
+
+test("published categories can be interleaved without assigning new permissions",async()=>{
+  const tiers=["app","free","transformation","vip"];
+  const html=await render(tiers.map((tier,i)=>record("lesson-"+i,tier,{created_at:"2026-01-0"+(i+1)})));
+  assert.match(html,/App Members.*lesson-0.*Free.*lesson-1.*Transformation Participants.*lesson-2.*VIP Members.*lesson-3/s);
+  assert.doesNotMatch(html,/\/register|href="\/vip-webinars\/lesson-[012]"/);
+  assert.match(html,/href="\/vip-webinars\/lesson-3"/);
+});
+
 test("tier, missing and unsupported slugs, publication and release locks never infer registration access",async()=>{
   for(const row of [record(blueprint,"vip"),record(intro,"unknown"),record(blueprint,null),record("unknown","free"),record("","free"),record(blueprint,"free",{is_published:false}),record(intro,"free",{scheduled_release_at:"broken"})]){
     const html=await render([row]);

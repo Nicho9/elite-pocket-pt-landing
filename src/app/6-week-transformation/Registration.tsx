@@ -50,7 +50,7 @@ export default function Registration() {
     <h2 className="text-xl font-bold">Enrolment closed</h2>
     <ChallengeDates />
     <p>Standard price {usd(offer.standardCents)} USD once. {offer.code} promotional price {usd(offer.promotionCents)}. Payment is closed.</p>
-    <Link href="/vip-webinars" className="font-bold text-[#1157d8] underline">Explore Free Webinars</Link>
+    <Link href="/vip-webinars" className="font-bold text-[#1157d8] underline">Explore Webinars</Link>
   </div>;
   if (received) return <>
     <p role="status" className="font-semibold">Registration received. No payment has been taken.</p>

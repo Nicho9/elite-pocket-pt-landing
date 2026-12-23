@@ -737,7 +737,7 @@ export default function VipWebinarDetailPage() {
 
       const accessTier = readString(webinarData, ["access_tier"]).toLowerCase();
 
-      if (!session && !hasFreeWebinarRegistration) {
+      if (!session && (accessTier !== "free" || !hasFreeWebinarRegistration)) {
         if (accessTier === "free") {
           router.replace(`/vip-webinars/${encodeURIComponent(slug)}/register`);
         } else {
@@ -747,7 +747,15 @@ export default function VipWebinarDetailPage() {
         return;
       }
 
-      if (accessTier !== "free") {
+      // Only VIP lessons use the existing VIP entitlement. Never treat a
+      // different programme tier as VIP or accept a guest registration for it.
+      if (accessTier !== "free" && accessTier !== "vip") {
+        setErrorMessage("Access to this webinar is not currently available.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (accessTier === "vip") {
         const { data: profileData, error: profileError } = await supabase
           .from("User")
           .select("role,subscription_tier,subscription_status")
@@ -1267,7 +1275,7 @@ export default function VipWebinarDetailPage() {
         ) : webinar ? (
           <>
             <div data-pwn-intro={isPostWorkoutWebinar || undefined} className="mt-8 rounded-[2rem] border border-[#E1E7F0] bg-white p-6 shadow-[0_22px_64px_rgba(15,23,42,0.08)] sm:p-10">
-              <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">{isPostWorkoutWebinar ? "Elite Pocket PT · Nutrition masterclass" : "VIP Webinar"}</p>
+              <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">{isPostWorkoutWebinar ? "Elite Pocket PT · Nutrition masterclass" : readString(webinar, ["access_tier"]).toLowerCase() === "free" ? "Free webinar" : "VIP Webinar"}</p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#0B1220] sm:text-5xl">
                 {readString(webinar, ["title", "name"]) || "VIP Webinar"}
               </h1>

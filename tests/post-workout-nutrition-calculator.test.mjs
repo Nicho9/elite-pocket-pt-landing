@@ -728,7 +728,7 @@ function pageDriver(options = {}) {
     throwOnSave: options.throwOnSave ?? false, missingSession: options.missingSaveSession ?? false };
   let sessionReads = 0;
   const session = options.guest ? null : { user: { id: "fixture-user" }, access_token: "fixture-token" };
-  const webinar = { id: "fixture-webinar", slug: currentSlug, title: "Fixture webinar", access_tier: options.free || currentSlug === slug ? "free" : "vip", is_published: options.published ?? true };
+  const webinar = { id: "fixture-webinar", slug: currentSlug, title: "Fixture webinar", access_tier: options.tier ?? (options.free || currentSlug === slug ? "free" : "vip"), is_published: options.published ?? true };
   const router = { replace(path) { redirects.push(path); }, push(path) { redirects.push(path); } };
   const supabase = {
     auth: { async getSession() { sessionReads++; return { data: { session: sessionReads > 1 && saveControl.missingSession ? null : session }, error: null }; } },
@@ -952,6 +952,28 @@ for (const guest of [true, false]) {
     assert.ok(driver.queries.every((query) => query.table === "vip_webinar_user_progress"));
   });
 }
+
+test("restricted webinars require sign-in and the existing VIP entitlement", async () => {
+  const slug = "insulin-resistance-what-it-is-and-what-does-it-affect";
+  const guest = pageDriver({slug, guest:true});
+  await guest.loaded();
+  assert.deepEqual(guest.redirects, ["/login?redirect="+encodeURIComponent("/vip-webinars/"+slug)]);
+  assert.deepEqual(guest.queries.map(q=>q.table), ["vip_webinars"]);
+  for (const [subscription_tier,subscription_status,allowed] of [
+    ["vip","active",true], ["vip","trial",true], ["vip","expired",false], ["app","active",false],
+  ]) {
+    const driver = pageDriver({slug,profile:{role:"member",subscription_tier,subscription_status}});
+    const html = renderToStaticMarkup(await driver.loaded());
+    assert.equal(driver.queries.some(q=>q.table==="vip_webinar_sections"),allowed);
+    assert.equal(html.includes("VIP access required"),!allowed);
+    assert.equal(driver.writes.length,0);
+  }
+  for (const tier of ["app","transformation","unknown"]) {
+    const driver = pageDriver({slug,tier});
+    assert.match(renderToStaticMarkup(await driver.loaded()),/Access to this webinar is not currently available/);
+    assert.deepEqual(driver.queries.map(q=>q.table), ["vip_webinars"]);
+  }
+});
 
 test("registered introductory guests retain local progress and the existing assessment flow", async () => {
   const driver = pageDriver({ slug: "an-introduction-to-performance-nutrition", guest: true, free: true, sections: [{ id: "intro-section", title: "Intro" }], completed: [] });
@@ -2412,7 +2434,7 @@ test("webinar uses central prices and safe informational links while routes are 
     assert.ok(offer.indexOf("<summary")>offer.indexOf("</h4>"));
   }
   assert.match(app,/\$29.*month.*\$199.*year.*Start Your Membership.*<details/s);
-  assert.match(challenge,/Enrolment closed.*\$199.*once.*href="\/vip-webinars".*Explore Free Webinars.*<details/s);
+  assert.match(challenge,/Enrolment closed.*\$199.*once.*href="\/vip-webinars".*Explore Webinars.*<details/s);
   assert.doesNotMatch(challenge,/\$99|signup/);
   assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*href="\/#coach-mike".*Meet Coach Mike.*<details/s);
   assert.doesNotMatch(vip,/\d+ taken|\d+ available|\d+ reserved/);

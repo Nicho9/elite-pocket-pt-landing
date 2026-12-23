@@ -302,7 +302,7 @@ export default function Home() {
                   Ways to Work With Us
                 </a>
                 <Link href="/vip-webinars" className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/30 bg-white/5 px-6 py-3 font-bold hover:bg-white/15">
-                  Free Webinars
+                  Webinars
                 </Link>
               </div>
             </div>
@@ -1016,11 +1016,9 @@ export default function Home() {
       <section className="bg-[#0B1220] px-5 py-16 text-white">
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2">
           <div>
-            <h2 className="text-3xl font-bold">Free educational webinars</h2>
-            <p className="mt-4 leading-7 text-slate-200">Register for a free lesson without a paid membership.</p>
-            <Link className="block py-3 font-bold text-[#9BC4FF] underline" href="/vip-webinars/post-workout-nutrition/register">Post-Workout Nutrition · 30 min</Link>
-            <Link className="block py-3 font-bold text-[#9BC4FF] underline" href="/vip-webinars/an-introduction-to-performance-nutrition/register">An Introduction to Performance Nutrition · 55 min</Link>
-            <Link className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#1157D8] px-6 font-bold" href="/vip-webinars">Explore Free Webinars</Link>
+            <h2 className="text-3xl font-bold">Webinars</h2>
+            <p className="mt-4 leading-7 text-slate-200">Explore Coach Mike’s interactive lessons on training and nutrition. See which webinars are free and which are included with your membership or programme.</p>
+            <Link className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#1157D8] px-6 font-bold" href="/vip-webinars">Explore Webinars</Link>
           </div>
           <div>
             <h2 className="text-3xl font-bold">Get the newsletter</h2>
@@ -1109,7 +1107,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-6 gap-y-3 text-sm font-semibold text-[#4B5563]">
           <a href="#pricing">Ways to Work With Us</a>
           <Link href="/how-to">App Tutorials</Link>
-          <Link href="/vip-webinars">Free Webinars</Link>
+          <Link href="/vip-webinars">Webinars</Link>
           <Link href="/login">Login</Link>
           <Link href="/privacy" className="transition hover:text-[#1157D8]">
             Privacy Policy

@@ -50,7 +50,7 @@ for (const placement of ["home", "webinar", "promotion", "landing"]) test(placem
   assert.equal(html.match(/<details/g)?.length, 3);
   assert.equal(html.match(/<article/g)?.length, 3);
   assert.equal(html.match(/id="get-started"/g)?.length ?? 0, placement === "home" ? 1 : 0);
-  for (const term of ["$29", "$199", "Enrolment closed", "Explore Free Webinars", "Start Your Membership", "Meet Coach Mike", "Maximum 10 coaching places"])
+  for (const term of ["$29", "$199", "Enrolment closed", "Explore Webinars", "Start Your Membership", "Meet Coach Mike", "Maximum 10 coaching places"])
     assert.ok(html.includes(term), term);
   assert.doesNotMatch(html, /Join the Transformation|Apply for VIP|Waiting List|8 available|2 taken|stripe|\/signup|\$99/);
 });

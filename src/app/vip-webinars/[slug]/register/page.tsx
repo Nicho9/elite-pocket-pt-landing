@@ -225,7 +225,7 @@ export default function FreeWebinarRegistrationPage() {
                   onChange={(event) => setNewsletterConsent(event.target.checked)}
                   className="mt-1 h-4 w-4 shrink-0 rounded border-[#94A3B8] text-[#1157D8] focus:ring-[#1157D8]"
                 />
-                <span>I agree to receive Elite Pocket PT education, webinar updates and emails.</span>
+                <span>I agree to receive the Elite Pocket PT newsletter, including educational content, webinar updates and marketing emails. I can unsubscribe at any time.</span>
               </label>
             </div>
 

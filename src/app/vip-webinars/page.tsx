@@ -86,38 +86,44 @@ function webinarIsLocked(webinar: WebinarRecord, now: number) {
   return !Number.isFinite(releaseTime) || releaseTime > now;
 }
 
-function tierOf(webinar: WebinarRecord) {
-  return readString(webinar, ["access_tier"]).toLowerCase();
-}
+// Display categories only. A badge never authorises access to a lesson.
+const audience = new Map([
+  ["free", "Free"],
+  ["app", "App Members"],
+  ["transformation", "Transformation Participants"],
+  ["vip", "VIP Members"],
+]);
 
 function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) {
   const slug = readString(webinar, ["slug"]);
-  const free = tierOf(webinar) === "free";
+  const tier = readString(webinar, ["access_tier"]).toLowerCase();
+  const free = tier === "free";
   const supported = slug === POST_WORKOUT_SLUG || slug === PERFORMANCE_NUTRITION_WEBINAR_SLUG;
   const locked = webinarIsLocked(webinar, now);
   const releaseAt = readString(webinar, ["scheduled_release_at", "release_at"]);
   const validDate = Number.isFinite(Date.parse(releaseAt));
   const duration = readNumber(webinar, ["duration_minutes", "duration"]);
   const thumbnail = readString(webinar, ["thumbnail_url"]);
-  const description = readString(webinar, ["short_description", "description", "summary", "intro"])
-    .replace(/^A live educational webinar /i, "An educational webinar ");
+  const description = readString(webinar, ["short_description", "description", "summary", "intro", "full_description"]);
   const preview = process.env.NODE_ENV === "development" && slug === PERFORMANCE_NUTRITION_WEBINAR_SLUG;
   // Only the two known free lessons have registration handlers. Other tiers
   // never inherit a registration route, even when their slug looks familiar.
-  const actionable = !locked && slug && (free ? supported : tierOf(webinar) === "vip");
+  const actionable = !locked && slug && (free ? supported : tier === "vip");
   const status = locked ? "Upcoming" : supported && free ? "On demand" : "Released";
   const body = (
     <>
-      <div className={`aspect-video bg-[#eaf2ff] bg-cover bg-center ${locked ? "opacity-80" : ""}`}
-        style={thumbnail ? { backgroundImage: `url("${thumbnail}")` } : undefined} />
+      <div className="aspect-video shrink-0 overflow-hidden bg-[#E8EEF7]">
+        <div className={`h-full bg-cover bg-center transition duration-500 ${locked ? "opacity-90 saturate-75" : "group-hover:scale-105"}`}
+          style={thumbnail ? { backgroundImage: `url("${thumbnail}")` } : undefined} />
+      </div>
       <div className="flex flex-1 flex-col items-start p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-          <span className={`rounded-full px-3 py-1 ${free ? "bg-[#e3f7ee] text-[#0a6041]" : "bg-[#101b35] text-white"}`}>{free ? "Free" : "VIP only"}</span>
+          <span className={`rounded-full px-3 py-1 ${free ? "bg-[#e3f7ee] text-[#0a6041]" : "bg-[#101b35] text-white"}`}>{audience.get(tier) ?? "Restricted"}</span>
           <span className="text-[#1157d8]">{status}</span>
           {duration !== null && <span className="text-[#475569]">· {duration} min</span>}
           {preview && <span>Local preview</span>}
         </div>
-        <h3 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-[#0b1220]">{readString(webinar, ["title", "name"]) || "Webinar"}</h3>
+        <h2 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-[#0b1220]">{readString(webinar, ["title", "name"]) || "Webinar"}</h2>
         {description && <p className="mt-3 mb-5 leading-relaxed text-[#475569]">{description}</p>}
         {locked ? <p className="mt-auto text-sm font-semibold">{validDate ? `Opens ${formatReleaseDate(releaseAt)} · ${formatCountdown(releaseAt, now)}` : "Release date to be confirmed"}</p>
           : actionable ? <span className={`mt-auto inline-flex min-h-12 items-center gap-3 rounded-full px-6 font-bold text-white ${free ? "bg-[#1157d8] group-hover:bg-[#0a3999]" : "bg-[#101b35]"}`}>
@@ -126,10 +132,10 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
       </div>
     </>
   );
-  const card = "group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-[#dce4ef] bg-white shadow-sm focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1157d8]";
+  const card = "group flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-[#E4EAF4] bg-white shadow-[0_24px_70px_rgba(15,23,42,0.12)] ring-1 ring-white/80 transition focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1157d8]";
   if (!actionable) return <div className={card} aria-disabled="true">{body}</div>;
   const path = `/vip-webinars/${encodeURIComponent(slug)}`;
-  return <Link className={card} href={free ? path + "/register" : path}>{body}</Link>;
+  return <Link className={card + " hover:-translate-y-1 hover:border-[#1157D8]/45 hover:shadow-[0_28px_80px_rgba(17,87,216,0.18)]"} href={free ? path + "/register" : path}>{body}</Link>;
 }
 
 export default function VipWebinarsPage() {
@@ -154,7 +160,9 @@ export default function VipWebinarsPage() {
       setIsLoading(true);
       setErrorMessage("");
 
-      const webinarQuery = supabase.from("vip_webinars").select("*");
+      const webinarQuery = supabase.from("vip_webinars").select(
+        "id,slug,title,short_description,full_description,thumbnail_url,duration_minutes,scheduled_release_at,created_at,is_published,access_tier",
+      );
       const { data, error } =
         process.env.NODE_ENV === "development"
           ? await webinarQuery.or(`is_published.eq.true,slug.eq.${PERFORMANCE_NUTRITION_WEBINAR_SLUG}`)
@@ -194,39 +202,64 @@ export default function VipWebinarsPage() {
     return new Date(leftDate).getTime() - new Date(rightDate).getTime();
   });
 
-  const free = sortedWebinars.filter(item => tierOf(item) === "free");
-  const restricted = sortedWebinars.filter(item => tierOf(item) !== "free");
-  const renderCard = (webinar: WebinarRecord) => (
-    <WebinarCard key={readString(webinar, ["id", "webinar_id", "slug"])} webinar={webinar} now={now} />
-  );
-
   return (
     <>
-      <PublicHeader active="VIP Webinars" />
-      <main className="min-h-screen bg-[#f5f7fb] px-5 pt-32 pb-20 text-[#101b35]">
-        <div className="mx-auto max-w-6xl">
-          <header className="max-w-4xl">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1157d8]">Learn with Coach Mike</p>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">Free Educational Webinars</h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#475569]">
-              Explore practical lessons in training and nutrition at your own pace. Register free to get started. No paid membership is required for these lessons.
-            </p>
-          </header>
-          {isLoading ? <p className="mt-8" role="status">Loading webinars…</p>
-            : errorMessage ? <p className="mt-8" role="alert">{errorMessage}</p>
-            : <>
-              <section aria-labelledby="free-lessons" className="mt-9">
-                <h2 id="free-lessons" className="sr-only">Free lessons</h2>
-                <div className="grid gap-6 md:grid-cols-2">{free.map(renderCard)}</div>
-                {!free.length && <p>No free sessions are published currently.</p>}
-              </section>
-              {restricted.length > 0 && <section aria-labelledby="vip-library" className="mt-14 border-t border-[#ccd7e8] pt-10">
-                <h2 id="vip-library" className="text-3xl font-bold tracking-tight">VIP-only library</h2>
-                <p className="mt-2 mb-6 text-[#475569]">Sign in with an eligible VIP account to access these sessions.</p>
-                <div className="grid gap-6 md:grid-cols-2">{restricted.map(renderCard)}</div>
-              </section>}
-            </>}
-        </div>
+      <PublicHeader active="Webinars" />
+      <main className="min-h-screen bg-[#F5F7FB] pt-[72px] text-[#111827]">
+        <section className="relative overflow-hidden px-5 py-10 sm:py-12">
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,#FFFFFF_0%,#EEF4FF_42%,#F7FAFC_100%)]" />
+          <div className="absolute inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_18%_10%,rgba(17,87,216,0.15),transparent_34%),radial-gradient(circle_at_82%_0%,rgba(20,83,45,0.12),transparent_30%)]" />
+
+          <div className="relative mx-auto w-full max-w-7xl">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(340px,0.54fr)] lg:items-end">
+              <div>
+                <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">
+                  Webinars
+                </p>
+                <h1 className="mt-4 max-w-4xl text-4xl font-bold tracking-tight text-[#0B1220] sm:text-5xl lg:text-6xl">
+                  Interactive education sessions for serious progress.
+                </h1>
+                <p className="mt-5 max-w-3xl text-lg font-medium leading-8 text-[#374151]">
+                  Explore training and nutrition with Coach Mike. Register by email for free webinars or sign in with
+                  the membership or programme shown on the webinar.
+                </p>
+              </div>
+
+              <div className="min-w-0 rounded-[1.75rem] border border-white/80 bg-white/80 p-3 sm:p-5 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur">
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#1157D8]">
+                  Webinar library
+                </p>
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  <div className="rounded-2xl border border-[#E5E7EB] bg-white px-1 py-3 text-center sm:px-3">
+                    <p className="text-2xl font-bold text-[#0B1220]">{sortedWebinars.length}</p>
+                    <p className="mt-1 text-[0.62rem] font-bold uppercase tracking-wide sm:text-xs text-[#64748B]">Sessions</p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E5E7EB] bg-white px-1 py-3 text-center sm:px-3">
+                    <p className="text-2xl font-bold text-[#0B1220]">
+                      {sortedWebinars.filter((webinar) => webinarIsLocked(webinar, now)).length}
+                    </p>
+                    <p className="mt-1 text-[0.62rem] font-bold uppercase tracking-wide sm:text-xs text-[#64748B]">Upcoming</p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E5E7EB] bg-white px-1 py-3 text-center sm:px-3">
+                    <p className="text-2xl font-bold text-[#0B1220]">
+                      {sortedWebinars.filter((webinar) => !webinarIsLocked(webinar, now)).length}
+                    </p>
+                    <p className="mt-1 text-[0.62rem] font-bold uppercase tracking-wide sm:text-xs text-[#64748B]">Released</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {isLoading ? <p className="mt-8" role="status">Loading webinars…</p>
+              : errorMessage ? <p className="mt-8" role="alert">{errorMessage}</p>
+              : sortedWebinars.length === 0 ? <p className="mt-8">No webinars published yet.</p>
+              : <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                {sortedWebinars.map(webinar => (
+                  <WebinarCard key={readString(webinar, ["id", "webinar_id", "slug"])} webinar={webinar} now={now} />
+                ))}
+              </div>}
+          </div>
+        </section>
       </main>
     </>
   );

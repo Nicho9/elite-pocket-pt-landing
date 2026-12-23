@@ -9,7 +9,7 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/publicNav
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { module, exports: module.exports });
 const navigation = (...args) => JSON.parse(JSON.stringify(module.exports.publicNavigation(...args)));
-const labels = ["Ways to Work With Us", "Free Webinars", "How It Works", "About Mike", "Login", "App Tutorials", "System", "Client Results", "Consultations", "Corporate Packages", "Newsletter", "Elite Band", "Support"];
+const labels = ["Ways to Work With Us", "Webinars", "How It Works", "About Mike", "Login", "App Tutorials", "System", "Client Results", "Consultations", "Corporate Packages", "Newsletter", "Elite Band", "Support"];
 for (const home of [false, true]) test("public navigation order and destinations (" + (home ? "homepage" : "other pages") + ")", () => {
   const links = navigation(home);
   const anchor = name => (home ? "" : "/") + "#" + name;
@@ -26,4 +26,12 @@ test("every public navigation anchor exists on the homepage", () => {
     assert.ok(home.includes('id="' + id + '"'), "Missing destination #" + id);
   }
   assert.match(readFileSync(new URL("../src/app/_components/OfferComparison.tsx", import.meta.url), "utf8"), /"get-started"/);
+});
+
+test("homepage webinar links all lead to the shared library", () => {
+  const home = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  const destinations = [...home.matchAll(/href="(\/vip-webinars[^"]*)"/g)].map(match => match[1]);
+  assert.ok(destinations.length > 0);
+  assert.ok(destinations.every(href => href === "/vip-webinars"));
+  assert.doesNotMatch(home, /Free educational webinars|Free Webinars/);
 });
