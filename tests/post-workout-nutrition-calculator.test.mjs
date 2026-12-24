@@ -2434,7 +2434,7 @@ test("webinar uses central prices and safe informational links while routes are 
     assert.ok(offer.indexOf("<summary")>offer.indexOf("</h4>"));
   }
   assert.match(app,/\$29.*month.*\$199.*year.*Start Your Membership.*<details/s);
-  assert.match(challenge,/Enrolment closed.*\$199.*once.*href="\/vip-webinars".*Explore Webinars.*<details/s);
+  assert.match(challenge,/Coming soon.*\$199.*once.*href="\/vip-webinars".*Explore Webinars.*<details/s);
   assert.doesNotMatch(challenge,/\$99|signup/);
   assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*href="\/#coach-mike".*Meet Coach Mike.*<details/s);
   assert.doesNotMatch(vip,/\d+ taken|\d+ available|\d+ reserved/);

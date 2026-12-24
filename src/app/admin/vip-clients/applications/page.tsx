@@ -220,7 +220,7 @@ export default function Applications() {
           )}
           {tab === "payments" && (
             <section className={dashboard.section}>
-          <h2>Payments and manual access</h2>
+          <h2>Payments and coaching onboarding</h2>
           <p>Check Stripe, the account ID and access dates. Grant or remove access in the authorised controls first. These records do not change app access.</p>
           {!queue.orders?.some(o => o.offer === "vip") && <p>No website orders yet.</p>}
           {queue.orders?.filter(o => o.offer === "vip").map(o=>{

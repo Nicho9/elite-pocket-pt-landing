@@ -46,11 +46,11 @@ export function Checkout({offer,registrationEmail}:{offer:Offer;registrationEmai
     <strong className="text-sm text-blue-800">Stripe sandbox · Test payments only</strong>
     <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly":"INTENT50 · $99.50 USD once"}</h2>
     {!vip && <ChallengeDates />}
-    <p>{vip?"Coach Mike activates your coaching and app access manually after payment is verified. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
+    <p>{vip?"Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
       "Coach Mike manages onboarding and activates access manually. Open Checkout at least 31 minutes before midnight on 31 December and pay by 23:59 Dubai time. No early access or automatic renewal."}</p>
     <p>Use the verified account matching your {vip?"application":"registration"} email. {login} and return here.</p>
     <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} />{" "}
-      {vip?"I agree to pay $199 USD each month until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} I understand that Coach Mike activates access manually.</label>
+      {vip?"I agree to pay $199 USD each month until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} {vip?"I understand that my VIP subscription activates automatically after successful payment.":"I understand that Coach Mike activates access manually."}</label>
     {vip && !token && <p>Open your approved invitation to continue.</p>}
     {message && <p role="alert">{message}</p>}
     <button className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
@@ -105,6 +105,7 @@ export function Confirmation() {
       {paid && status.start && status.end && <>
         {status.offer === "vip" && <p>Access period in Dubai time<br/>{date(status.start)} – {date(status.end)}</p>}
         <p>{status.removed || Date.parse(status.end)<=status.asOf?"This access period has ended.":
+          status.offer === "vip"?"Your VIP subscription is processed automatically. Coach Mike will arrange your personalised coaching.":
           status.fulfilled?"Coach Mike has recorded your access as activated.":
           "Coach Mike will activate your access manually. Access begins no earlier than the training or subscription start date."}</p>
         {status.offer==="vip" && <p>{status.cancelAtEnd?"Your subscription is set to end.":"Your subscription renews monthly until cancelled."}</p>}

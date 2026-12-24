@@ -38,7 +38,7 @@ export function resolveCommercialAction(
       return { status: "Registration open", label: offer.action, href: offer.detailsPath + "#registration",
         enabled: true, expiresAt: Math.min(v.expiresAt, v.closesAt) };
     }
-    return { status: "Enrolment closed", label: "Explore Webinars", href: "/vip-webinars", enabled: false };
+    return { status: "Coming soon", label: "Explore Webinars", href: "/vip-webinars", enabled: false };
   }
   const v = availability.vip;
   const fallback = { status: "Applications unavailable here", label: "Meet Coach Mike", href: "/#coach-mike", enabled: false };

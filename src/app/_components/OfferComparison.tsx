@@ -111,7 +111,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                     id === "challenge" ? challenge.enabled ?
                       <>{usd(offers.challenge.promotionCents)}<span> once</span>
                         <small><s>{usd(offers.challenge.standardCents)}</s> · 50% off with {offers.challenge.code}</small></> :
-                      <>{usd(offers.challenge.standardCents)}<span> once</span><small>Standard price · Enrolment closed</small></> :
+                      <>{usd(offers.challenge.standardCents)}<span> once</span><small>Standard price · Coming soon</small></> :
                     <>{usd(offers.vip.monthlyCents)}<span> / month</span><small>Maximum {offers.vip.capacity} coaching places</small></>}
                 </div>
                 <div className={styles.capacity}>

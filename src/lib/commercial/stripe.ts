@@ -16,7 +16,7 @@ export const cutoff = Date.parse("2027-01-01T00:00:00+04:00") / 1000;
 const account = "acct_1Up0vaLnxHPzqcwq";
 const env = process.env;
 
-// No live-mode branch. Manual access controls still need operational verification.
+// Production VIP payments are independently enabled. Transformation payments remain closed.
 export function liveMode() {
   return env.COMMERCIAL_MODE === "production";
 }
@@ -97,7 +97,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
   if (vip) Object.assign(metadata,{plan:"vip",tier:"vip"});
   const redirect = site+"/commercial/confirmation?order="+o.id;
   const terms = vip
-    ? "USD 199 monthly until cancelled. Coach Mike activates VIP access manually after verified payment."
+    ? "USD 199 monthly until cancelled. Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching."
     : "INTENT50 • USD 99.50 once. Coach Mike manages onboarding on 31 December 2026 and activates access manually. Training starts 1 January 2027 and finishes 11 February 2027. Dubai time. No renewal.";
   return {
     mode:vip?"subscription":"payment", customer:o.customer, client_reference_id:o.uid, metadata,

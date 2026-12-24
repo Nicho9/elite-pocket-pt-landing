@@ -50,7 +50,7 @@ for (const placement of ["home", "webinar", "promotion", "landing"]) test(placem
   assert.equal(html.match(/<details/g)?.length, 3);
   assert.equal(html.match(/<article/g)?.length, 3);
   assert.equal(html.match(/id="get-started"/g)?.length ?? 0, placement === "home" ? 1 : 0);
-  for (const term of ["$29", "$199", "Enrolment closed", "Explore Webinars", "Start Your Membership", "Meet Coach Mike", "Maximum 10 coaching places"])
+  for (const term of ["$29", "$199", "Coming soon", "Explore Webinars", "Start Your Membership", "Meet Coach Mike", "Maximum 10 coaching places"])
     assert.ok(html.includes(term), term);
   assert.doesNotMatch(html, /Join the Transformation|Apply for VIP|Waiting List|8 available|2 taken|stripe|\/signup|\$99/);
 });
@@ -157,7 +157,7 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
     assert.equal(html.match(/data-seat="occupied"/g)?.length, occupied);
     assert.ok(html.includes(occupied === 2 ? routes.apply : routes.wait));
     assert.ok(!html.includes(occupied === 2 ? routes.wait : routes.apply));
-    for (const term of ["$199", "Enrolment closed", "/vip-webinars", "/#get-started"]) {
+    for (const term of ["$199", "Coming soon", "/vip-webinars", "/#get-started"]) {
       assert.ok(html.includes(term), term);
     }
     assert.ok(!html.includes(routes.join+"#registration"));

@@ -62,7 +62,7 @@ for (const page of pages) {
   assert.doesNotMatch(content,/Video placeholder/i,page);
   assert.ok(!links.some(href=>/buy\.stripe\.com|\/(?:6-week|elite-8-week)-transformation\/signup|\/vip-coaching\/invite|\/api\/stripe/.test(href)),page);
   if (page==="index") {
-    for (const term of ["App Membership","VIP Coaching","6-Week Transformation Challenge","$29","$199","Enrolment closed"]) assert.ok(content.includes(term),term);
+    for (const term of ["App Membership","VIP Coaching","6-Week Transformation Challenge","$29","$199","Coming soon"]) assert.ok(content.includes(term),term);
     for (const path of ["/vip-coaching/apply","/6-week-transformation","/vip-webinars"]) assert.ok(links.includes(path),path);
   }
   if(page==="vip-coaching/apply") {
@@ -81,7 +81,7 @@ for (const page of pages) {
       [["experience",true],["health",false],["motivation",true]]);
   }
   if(page==="vip-coaching/invite") assert.match(content,/VIP payments are closed/);
-  if(page==="6-week-transformation") for(const term of ["Enrolment closed","INTENT50","$99.50","$199","31 December 2026","1 January 2027","11 February 2027"]) assert.ok(content.includes(term),term);
+  if(page==="6-week-transformation") for(const term of ["Coming soon","INTENT50","$99.50","$199","31 December 2026","1 January 2027","11 February 2027"]) assert.ok(content.includes(term),term);
   if(page==="elite-8-week-transformation/signup") assert.match(content,/Registration is closed/);
   results[page]="pass";
 }
