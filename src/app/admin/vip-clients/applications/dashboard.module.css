@@ -1,0 +1,76 @@
+
+.capacity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.capacity > div {
+  background: #f5f8fc;
+  border: 1px solid #dce4ef;
+  border-radius: 16px;
+  padding: 20px;
+}
+.capacity small {
+  display: block;
+  color: #52647d;
+  font-weight: 600;
+}
+.capacity strong {
+  display: block;
+  font-size: 32px;
+  color: #1157d8;
+  margin-top: 8px;
+}
+.tabs, .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+.tabs button, .filters button {
+  background: #eef2f7;
+  color: #34465f;
+  border: 1px solid #dce4ef;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.tabs button[aria-pressed="true"],
+.filters button[aria-pressed="true"] {
+  background: #1157d8;
+  color: white;
+}
+.section {
+  margin-top: 24px;
+}
+.applicant {
+  background: white;
+  border: 1px solid #dce4ef !important;
+  border-radius: 16px;
+  padding: 20px !important;
+  margin: 12px 0;
+}
+.applicant summary {
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 700;
+}
+.applicant dt {
+  font-weight: 600;
+  color: #52647d;
+  margin-top: 16px;
+}
+.applicant dd {
+  margin: 6px 0 16px;
+  padding: 12px;
+  background: #f5f8fc;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .capacity { gap: 8px; }
+  .capacity > div { padding: 12px; }
+  .capacity strong { font-size: 24px; }
+}

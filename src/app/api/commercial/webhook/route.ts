@@ -1,5 +1,5 @@
 import { consume } from "@/lib/commercial/reconcile";
-import { enabled, provider } from "@/lib/commercial/stripe";
+import { liveMode, enabled, provider } from "@/lib/commercial/stripe";
 
 export async function POST(r:Request) {
   const signature=r.headers.get("stripe-signature");
@@ -11,7 +11,7 @@ export async function POST(r:Request) {
     const raw=await r.text();
     if (raw.length>1024*1024) throw Error();
     event=stripe.webhooks.constructEvent(raw,signature,process.env.COMMERCIAL_WEBHOOK_SECRET!,300);
-    if (event.livemode!==false || event.account) throw Error();
+    if (event.livemode!==liveMode() || event.account) throw Error();
   } catch { return new Response(null,{status:400}); }
   try {
     await consume(stripe,event);

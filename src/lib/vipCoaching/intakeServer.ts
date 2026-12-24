@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import { Resend } from "resend";
 import { readObject } from "@/lib/newsletterDelivery/service";
 import { HttpError } from "./server";
 import { type Counts, projectCounts, ratings } from "./intake";
@@ -25,6 +26,7 @@ export const questionnaire = contact.extend({
   health: z.string().trim().max(600).optional(),
   motivation: answer,
   investment: z.literal(true),
+  newsletterConsent: z.boolean().default(false),
 });
 function application(data: z.infer<typeof questionnaire>) {
   const { name, email, age, investment, consent, experience, health, motivation } = data;
@@ -34,6 +36,7 @@ function application(data: z.infer<typeof questionnaire>) {
   for (const [key, , , group] of ratings) groups[group][key] = data[key];
   return { name, email, answers: {
     questionnaire: 2, age, investment, consent, ...groups,
+    newsletterConsent: data.newsletterConsent,
     challenges: experience, health: health || null, reason: motivation,
   } };
 }
@@ -146,9 +149,56 @@ export async function submit(r: Request, wait = false) {
   const bucket = sign(
     "intake:" + (r.headers.get("x-vercel-forwarded-for") || r.headers.get("x-real-ip") || "local"),
   );
-  const result = await rpc<{received: boolean}>(wait ? "wait" : "application", {
+  const result = await rpc<{received: boolean; created?: boolean; id?: string}>(wait ? "wait" : "application", {
     name, email, bucket, answers, version: "vip-1",
   });
   if (result.received !== true) throw Error("intake unavailable");
+  if (!wait && result.created === true && raw.newsletterConsent === true &&
+      process.env.COMMERCIAL_MODE === "production") {
+    try {
+      const response = await fetch(origin() + "/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          referralSource: "landing_newsletter_signup",
+          newsletterConsent: true,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const data = await response.json();
+      if (!(response.ok && data.success === true) &&
+          data.code !== "duplicate_email") {
+        console.error("vip_newsletter_registration_failed");
+      }
+    } catch {
+      console.error("vip_newsletter_registration_failed");
+    }
+  }
+
+  if (!wait && result.created === true && process.env.RESEND_API_KEY) {
+    try {
+      const resend = new Resend(process.env.RESEND_API_KEY);
+      const { error } = await resend.emails.send({
+        from: "Elite Pocket PT <hello@elitepocketpt.com>",
+        to: "mike@elitepocketpt.com",
+        subject: "New VIP Coaching application",
+        text: [
+          "A VIP Coaching application has been received.",
+          "",
+          "Name: " + name,
+          "Email: " + email,
+          "",
+          "Review the application:",
+          "https://www.elitepocketpt.com/admin/vip-clients/applications",
+        ].join("\n"),
+      });
+      if (error) console.error("vip_notification_failed");
+    } catch {
+      console.error("vip_notification_failed");
+    }
+  }
+
   return { received: true };
 }

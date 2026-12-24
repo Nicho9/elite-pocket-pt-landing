@@ -2,7 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { randomUUID } from "node:crypto";
 import { rpc } from "@/lib/vipCoaching/intakeServer";
-import { checked, provider, priceId, productId, type Order } from "./stripe";
+import { liveMode, checked, provider, priceId, productId, type Order } from "./stripe";
 
 const iso=(t:number)=>new Date(t*1000).toISOString();
 function requireMatch(ok:unknown): asserts ok {
@@ -11,7 +11,7 @@ function requireMatch(ok:unknown): asserts ok {
 export function verifySession(o:Order,s:Stripe.Checkout.Session) {
   const vip=o.offer==="vip";
   const line=s.line_items?.data[0];
-  requireMatch(s.id===o.session && s.id.startsWith("cs_test_") && s.livemode===false &&
+  requireMatch(s.id===o.session && s.id.startsWith(liveMode() ? "cs_live_" : "cs_test_") && s.livemode===liveMode() &&
     s.customer===o.customer && s.metadata?.commercial_order===o.id && s.metadata.source===o.source_id &&
     s.metadata.user_id===o.uid && s.metadata.offer===o.offer && s.client_reference_id===o.uid &&
     s.mode===(vip?"subscription":"payment") && s.currency==="usd" && s.amount_subtotal===19900 &&
@@ -28,9 +28,9 @@ type Result={state:string;payment?:string;subscription?:string;paid_at?:string;e
 async function charge(s:Stripe,o:Order,id:string) {
   const pi=await checked(s,()=>s.paymentIntents.retrieve(id,{expand:["latest_charge"]}));
   const c=pi.latest_charge;
-  requireMatch(!pi.livemode && pi.id===id && pi.customer===o.customer && pi.status==="succeeded" &&
+  requireMatch(pi.livemode===liveMode() && pi.id===id && pi.customer===o.customer && pi.status==="succeeded" &&
     pi.amount===o.cents && pi.amount_received===o.cents && pi.currency==="usd" &&
-    c && typeof c!=="string" && c.customer===o.customer && c.payment_intent===id && !c.livemode &&
+    c && typeof c!=="string" && c.customer===o.customer && c.payment_intent===id && c.livemode===liveMode() &&
     c.paid && c.captured && c.amount_captured===o.cents && c.currency==="usd" && c.status==="succeeded");
   if (o.offer==="challenge") requireMatch(pi.metadata.commercial_order===o.id && pi.metadata.user_id===o.uid);
   if (c.disputed || (c.amount_refunded>0 && !c.refunded)) return {state:"review"};
@@ -41,7 +41,7 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   const sub=await checked(s,()=>s.subscriptions.retrieve(id,{expand:["latest_invoice"]}));
   const item=sub.items.data[0];
   const inv=sub.latest_invoice;
-  requireMatch(sub.id===id && !sub.livemode && sub.customer===o.customer && sub.metadata.user_id===o.uid &&
+  requireMatch(sub.id===id && sub.livemode===liveMode() && sub.customer===o.customer && sub.metadata.user_id===o.uid &&
     sub.metadata.commercial_order===o.id && sub.metadata.plan==="vip" && sub.metadata.tier==="vip" &&
     sub.items.data.length===1 && !sub.items.has_more && item.quantity===1 && item.price.id===priceId("vip") &&
     item.price.product===productId("vip") && item.price.recurring?.interval==="month" &&
@@ -50,7 +50,7 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   if (["canceled","incomplete_expired"].includes(sub.status)) return {...base,state:"ended"};
   if (sub.status!=="active" || sub.pause_collection || !inv || typeof inv==="string" || inv.status!=="paid")
     return {...base,state:"failed"};
-  requireMatch(!inv.livemode && inv.customer===o.customer && inv.parent?.subscription_details?.subscription===id &&
+  requireMatch(inv.livemode===liveMode() && inv.customer===o.customer && inv.parent?.subscription_details?.subscription===id &&
     inv.amount_paid===19900 && inv.amount_due===19900 && inv.currency==="usd" && inv.status_transitions.paid_at);
   const payments=await checked(s,()=>s.invoicePayments.list({invoice:inv.id,status:"paid",limit:2}));
   const pi=payments.data[0]?.payment.payment_intent;
@@ -101,7 +101,7 @@ export async function reconcile(o:Order,event?:string,priorRefund=false):Promise
 }
 
 export async function consume(s:Stripe,e:Stripe.Event) {
-  requireMatch(e.livemode===false && !e.account && e.id.startsWith("evt_"));
+  requireMatch(e.livemode===liveMode() && !e.account && e.id.startsWith("evt_"));
   let id:string|undefined, priorRefund=false;
   switch (e.type) {
     case "checkout.session.completed":

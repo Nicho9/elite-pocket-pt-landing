@@ -17,7 +17,24 @@ const account = "acct_1Up0vaLnxHPzqcwq";
 const env = process.env;
 
 // No live-mode branch. Manual access controls still need operational verification.
+export function liveMode() {
+  return env.COMMERCIAL_MODE === "production";
+}
+
 export function enabled(offer: Offer) {
+  if (liveMode()) {
+    return offer === "vip" &&
+      env.COMMERCIAL_VIP_ENABLED === "true" &&
+      env.VERCEL_ENV === "production" &&
+      env.WEBSITE_INTAKE_REF === "xihextvkmyznsunuyquy" &&
+      !!env.WEBSITE_INTAKE_SECRET &&
+      !!env.WEBSITE_INTAKE_HASH_SECRET &&
+      /^[sr]k_live_/.test(env.COMMERCIAL_STRIPE_KEY || "") &&
+      /^whsec_/.test(env.COMMERCIAL_WEBHOOK_SECRET || "") &&
+      !!env.COMMERCIAL_VIP_PRICE &&
+      !!env.COMMERCIAL_VIP_PRODUCT;
+  }
+
   const prefix = offer === "vip" ? "COMMERCIAL_VIP_" : "COMMERCIAL_CHALLENGE_";
   return env.COMMERCIAL_MODE === "sandbox" && env.VERCEL_ENV !== "production" &&
     ![env.SB_URL,env.NEXT_PUBLIC_SUPABASE_URL].some(url=>url?.includes("bbxhhjyvzwkddazcioqr")) &&
@@ -32,7 +49,7 @@ export function provider(offer: Offer) {
   return new Stripe(env.COMMERCIAL_STRIPE_KEY!, { maxNetworkRetries: 1, timeout: 7500 });
 }
 export async function checked<T>(s: Stripe, task: () => Promise<T>) {
-  if ((await s.accounts.retrieve(null)).id !== account) throw Error("Wrong sandbox");
+  if ((await s.accounts.retrieve(null)).id !== (liveMode() ? "acct_1L4aAoLuPG1NFWds" : account)) throw Error("Wrong Stripe account");
   return task();
 }
 export function invitation(id: string, deadline: string) {
@@ -55,8 +72,8 @@ export const productId = (offer: Offer) => offer==="vip" ? env.COMMERCIAL_VIP_PR
 
 export async function validateCatalog(s: Stripe, offer: Offer) {
   const p = await checked(s,()=>s.prices.retrieve(priceId(offer),{expand:["product"]}));
-  if (p.livemode || !p.active || p.id!==priceId(offer) || typeof p.product==="string" || p.product.deleted ||
-      !p.product.active || p.product.livemode || p.product.id!==productId(offer) || p.currency!=="usd" ||
+  if (p.livemode !== liveMode() || !p.active || p.id!==priceId(offer) || typeof p.product==="string" || p.product.deleted ||
+      !p.product.active || p.product.livemode !== liveMode() || p.product.id!==productId(offer) || p.currency!=="usd" ||
       p.unit_amount!==19900 || p.billing_scheme!=="per_unit" || p.transform_quantity || p.custom_unit_amount)
     throw Error("Invalid price");
   if (offer==="vip") {

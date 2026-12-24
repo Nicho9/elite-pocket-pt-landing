@@ -7,6 +7,13 @@ export const managementAreas = [
     action: "Open dashboard",
   },
   {
+    id: "vip-applications",
+    title: "VIP Applications",
+    href: "/admin/vip-clients/applications",
+    description: "Review applicants, questionnaire answers and available coaching places.",
+    action: "View applications",
+  },
+  {
     id: "vip",
     title: "VIP Clients",
     href: "/admin/vip-clients",

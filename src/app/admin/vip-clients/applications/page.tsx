@@ -7,6 +7,7 @@ import { type Counts, reviewAnswers } from "@/lib/vipCoaching/intake";
 import ManagementState from "../../_components/ManagementState";
 import VipCapacity from "@/app/_components/VipCapacity";
 import styles from "@/app/vip-coaching/vip.module.css";
+import dashboard from "./dashboard.module.css";
 
 type Item = {
   id: string;
@@ -28,6 +29,9 @@ export default function Applications() {
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const [occupied, setOccupied] = useState("");
+  const [tab, setTab] = useState("applications");
+  const [filter, setFilter] = useState("all");
+
   const client = access.client;
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!client || access.status !== "authorized") return;
@@ -113,37 +117,113 @@ export default function Applications() {
   return (
     <main className={styles.panel}>
       <Link href="/admin/vip-clients">← VIP Clients</Link>
-      <h1>Applications and places</h1>
+      <h1>VIP Applications</h1>
       {queue && (
         <>
-          <fieldset disabled={busy}>
-            <legend>Verified roster</legend>
-            <p>Enter the total paid roster, including verified website purchases. Exclude administrators and unpaid reservations.</p>
-            {queue.reconciledUntil && <p>Roster verification expires {date(queue.reconciledUntil)}</p>}
-            <label>Paid places
-              <input required type="number" min="0" max="10" step="1" value={occupied}
-                onChange={e => setOccupied(e.currentTarget.value)} />
-            </label>
-            {action("Confirm paid places", "roster")}
-          </fieldset>
-          {queue.counts.reconciled
-            ? (
-              <>
-                <VipCapacity {...queue.counts} />
-                {queue.counts.enabled
-                  ? action("Pause applications", "pause")
-                  : action("Open applications", "open")}
-              </>
-            )
-            : <p>Pending roster reconciliation</p>}
+
+          <div className={dashboard.capacity}>
+            {[
+              ["Occupied", queue.counts.occupied],
+              ["Reserved", queue.counts.reserved],
+              ["Available", 10 - queue.counts.occupied - queue.counts.reserved]
+            ].map(([label, value]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <strong>{value}</strong>
+              </div>
+            ))}
+          </div>
+          <VipCapacity {...queue.counts} />
           <p role="status">{message}</p>
-          <p>
-            Approval reserves a place for 48 hours. An open Stripe checkout holds its place until reconciled.
-          </p>
+          <nav className={dashboard.tabs}>
+            {[
+              ["applications", "VIP Applications"],
+              ["payments", "Payments & access"],
+
+              ["settings", "Capacity settings"]
+            ].map(([key, label]) => (
+              <button key={key} type="button"
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          {tab === "applications" && (
+            <section className={dashboard.section}>
+              <h2>VIP Applications</h2>
+              <div className={dashboard.filters}>
+                {[
+                  ["all", "All"],
+                  ["submitted", "New"],
+                  ["review", "Under review"],
+                  ["approved", "Accepted"],
+                  ["declined", "Declined"]
+                ].map(([key, label]) => (
+                  <button key={key} type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}>
+                    {label} ({queue.items.filter(i =>
+                      key === "all" || i.state === key).length})
+                  </button>
+                ))}
+              </div>
+          {queue.items.filter(item =>
+              filter === "all" || item.state === filter
+            ).map((item) => (
+            <details key={item.id} className={dashboard.applicant}>
+              <summary>
+                {item.name} · {item.state.replaceAll("_", " ")}{" "}
+                {Number(item.answers?.age) > 100 && " · onboarding review"}
+              </summary>
+              <p><a href={"mailto:" + item.email}>{item.email}</a></p>
+                <p>Applied {date(item.created_at)}</p>
+              {item.deadline && <p>Reservation deadline — {date(item.deadline)}</p>}
+              {item.state === "approved" && purchase("invite",item.id,"Copy private payment invitation")}
+              {item.state === "approved" && action("Revoke reservation", "revoke", item.id)}
+              {item.answers && (
+                <dl>
+                  <dt>Age</dt>
+                  <dd>{String(item.answers.age)}</dd>
+                  {reviewAnswers(item.answers).map(({key, question, value}) => (
+                    <div key={key}>
+                      <dt>{question}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                  <dt>$199 monthly commitment and review consent</dt>
+                  <dd>Confirmed</dd>
+                    <dt>Newsletter consent</dt>
+                    <dd>{item.answers.newsletterConsent === true
+                      ? "Opted in"
+                      : item.answers.newsletterConsent === false
+                        ? "Declined" : "Not recorded"}</dd>
+                </dl>
+              )}
+              {["submitted", "review"].includes(item.state) && (
+                <>
+                  {item.state === "submitted" && action("Mark for review", "review", item.id)}
+                  {item.state === "review" && Number(item.answers?.age) <= 100 && queue.counts.reconciled && queue.counts.enabled &&
+                    queue.counts.occupied + queue.counts.reserved < 10 && action("Approve and reserve place", "approve", item.id)}
+                  {action("Decline", "decline", item.id)}
+                </>
+              )}
+            </details>
+          ))}          {queue.waiting.length > 0 && (
+            <details>
+              <summary>Waiting list ({queue.waiting.length})</summary>
+              {queue.waiting.map((w) => <p key={w.email}>{w.name} · {w.email} · {date(w.created_at)}</p>)}
+            </details>
+          )}
+
+            </section>
+          )}
+          {tab === "payments" && (
+            <section className={dashboard.section}>
           <h2>Payments and manual access</h2>
           <p>Check Stripe, the account ID and access dates. Grant or remove access in the authorised controls first. These records do not change app access.</p>
-          {!queue.orders?.length && <p>No website orders yet.</p>}
-          {queue.orders?.map(o=>{
+          {!queue.orders?.some(o => o.offer === "vip") && <p>No website orders yet.</p>}
+          {queue.orders?.filter(o => o.offer === "vip").map(o=>{
             const ended=!!o.end_at && Date.parse(o.end_at)<=Date.parse(queue.asOf);
             const eligible=o.state==="paid" && !!o.start_at && Date.parse(o.start_at)<=Date.parse(queue.asOf) && !ended;
             const removal=ended || ["refunded","ended"].includes(o.state);
@@ -164,54 +244,40 @@ export default function Applications() {
               {removal && o.fulfilled_at && !o.removed_at && purchase("remove",o.id,"Record access removed",o.revision)}
             </details>;
           })}
-          <h2>Applications and registrations</h2>
-          {queue.registrations?.length > 0 && (
-            <details>
-              <summary>Six-week registrations ({queue.registrations.length})</summary>
-              <p>Registration is free. See verified orders above for payment and fulfilment.</p>
-              {queue.registrations.map(w => <p key={w.email}>{w.name} · {w.email} · {date(w.created_at)}</p>)}
-            </details>
+
+            </section>
           )}
-          {queue.waiting.length > 0 && (
-            <details>
-              <summary>Waiting list ({queue.waiting.length})</summary>
-              {queue.waiting.map((w) => <p key={w.email}>{w.name} · {w.email} · {date(w.created_at)}</p>)}
-            </details>
+
+          {tab === "settings" && (
+            <section className={dashboard.section}>
+          <fieldset disabled={busy}>
+            <legend>Verified roster</legend>
+            <p>Enter the total paid roster, including verified website purchases. Exclude administrators and unpaid reservations.</p>
+            {queue.counts.reconciled && <p>Client roster verified.</p>}
+            <label>Paid places
+              <input required type="number" min="0" max="10" step="1" value={occupied}
+                onChange={e => setOccupied(e.currentTarget.value)} />
+            </label>
+            {action("Confirm paid places", "roster")}
+          </fieldset>
+          {queue.counts.reconciled
+            ? (
+              <>
+                <VipCapacity {...queue.counts} />
+                {queue.counts.enabled
+                  ? action("Pause applications", "pause")
+                  : action("Open applications", "open")}
+              </>
+            )
+            : <p>Pending roster reconciliation</p>}
+          <p role="status">{message}</p>
+          <p>
+            Approval reserves a place for 48 hours. An open Stripe checkout holds its place until reconciled.
+          </p>
+
+            </section>
           )}
-          {queue.items.map((item) => (
-            <details key={item.id}>
-              <summary>
-                {item.name} · {item.state.replaceAll("_", " ")}{" "}
-                {Number(item.answers?.age) > 100 && " · onboarding review"}
-              </summary>
-              <p>{item.email} · {date(item.created_at)}</p>
-              {item.deadline && <p>Reservation deadline — {date(item.deadline)}</p>}
-              {item.state === "approved" && purchase("invite",item.id,"Copy private payment invitation")}
-              {item.state === "approved" && action("Revoke reservation", "revoke", item.id)}
-              {item.answers && (
-                <dl>
-                  <dt>Age</dt>
-                  <dd>{String(item.answers.age)}</dd>
-                  {reviewAnswers(item.answers).map(({key, question, value}) => (
-                    <div key={key}>
-                      <dt>{question}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                  <dt>$199 monthly commitment and review consent</dt>
-                  <dd>Confirmed</dd>
-                </dl>
-              )}
-              {["submitted", "review"].includes(item.state) && (
-                <>
-                  {item.state === "submitted" && action("Mark for review", "review", item.id)}
-                  {item.state === "review" && Number(item.answers?.age) <= 100 && queue.counts.reconciled && queue.counts.enabled &&
-                    queue.counts.occupied + queue.counts.reserved < 10 && action("Approve and reserve place", "approve", item.id)}
-                  {action("Decline", "decline", item.id)}
-                </>
-              )}
-            </details>
-          ))}
+
         </>
       )}
       {!queue && <p>{message || "Loading applications…"}</p>}

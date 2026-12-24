@@ -3,7 +3,7 @@ import type Stripe from "stripe";
 import { serviceClient } from "@/lib/newsletterDelivery/service";
 import { HttpError } from "@/lib/vipCoaching/server";
 import { origin, rpc } from "@/lib/vipCoaching/intakeServer";
-import { checked, checkoutParams, conflict, cutoff, provider, validateCatalog, verifyInvitation,
+import { liveMode, checked, checkoutParams, conflict, cutoff, provider, validateCatalog, verifyInvitation,
   type Offer, type Order } from "./stripe";
 import { verifySession, reconcile } from "./reconcile";
 
@@ -42,7 +42,7 @@ async function customer(s:Stripe,b:Buyer,offer:Offer,linked:string|null,source:s
   if (existing && (linked ? existing.id!==linked : existing.metadata.user_id!==uid)) conflict();
   const c=linked? await checked(s,()=>s.customers.retrieve(linked)) : existing ||
     await checked(s,()=>s.customers.create({email,metadata:{user_id:uid}},{idempotencyKey:"commercial-customer-"+uid}));
-  if (c.deleted || c.livemode || c.email?.trim().toLowerCase()!==email || c.balance!==0 ||
+  if (c.deleted || c.livemode !== liveMode() || c.email?.trim().toLowerCase()!==email || c.balance!==0 ||
     (c.metadata.user_id && c.metadata.user_id!==uid)) conflict();
   if (offer==="vip") {
     const subs=await checked(s,()=>s.subscriptions.list({customer:c.id,status:"all",limit:100}));

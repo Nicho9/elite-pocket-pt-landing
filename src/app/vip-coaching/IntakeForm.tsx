@@ -113,6 +113,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
       ...(!wait ? {
         age: Number(form.get("age")),
         investment: form.has("investment"),
+        newsletterConsent: form.has("newsletterConsent"),
         ...Object.fromEntries(ratings.map(([key]) => [key, Number(form.get(key))])),
       } : {}),
     };
@@ -270,6 +271,15 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                     : "I agree to the review of my answers, including any health details I choose to share, and to contact about this application."}
                 </label>
                 {hint("consent")}
+                {!wait && (
+                  <label className={styles.check}>
+                    <input type="checkbox" name="newsletterConsent" />
+                    I would like to receive the Elite Pocket PT newsletter,
+                    including coaching advice and updates.
+                    I can unsubscribe at any time.
+                  </label>
+                )}
+
                 {issueCount > 0 && (
                   <p role="alert">Please complete {issueCount === 1 ? "the highlighted answer" : "the " + issueCount + " highlighted answers"}.</p>
                 )}
