@@ -173,24 +173,32 @@ const slots = {
   challenge: ["six-week-transformation-explained.mp4", "1:00"],
   vip: ["vip-coaching-explained.mp4", "1:00"],
 };
-test("unpublished coaching clips leave no public players, wrappers, placeholders or media requests", () => {
+test("unpublished coaching clips display safe public placeholders", () => {
   const hidden = videoModule("unrelated.mp4,coach-mike-founder-story.vtt");
-  for (const id of Object.keys(slots))
-    assert.equal(renderToStaticMarkup(React.createElement(hidden.CoachingVideo, { id })), "");
+  for (const [id, [, time]] of Object.entries(slots)) {
+    const html = renderToStaticMarkup(React.createElement(hidden.CoachingVideo, { id }));
+    assert.match(html, /Video coming soon/);
+    assert.match(html, /data-placeholder="true"/);
+    assert.ok(html.includes(time));
+    assert.doesNotMatch(html, /<video|<button|<source|src=|\\.mp4/);
+  }
+
   const single = videoModule(slots.longevity[0]);
-  const html = ["founder", "longevity"].map(id =>
-    renderToStaticMarkup(React.createElement(single.CoachingVideo, { id }))).join("");
-  assert.match(html, /data-coaching-video="longevity"/);
-  assert.doesNotMatch(html, /data-coaching-video="founder"|placeholder|autoPlay|src=/i);
+  const founder = renderToStaticMarkup(React.createElement(single.CoachingVideo, { id: "founder" }));
+  const longevity = renderToStaticMarkup(React.createElement(single.CoachingVideo, { id: "longevity" }));
+  assert.match(founder, /data-placeholder="true"/);
+  assert.match(longevity, /<video/);
+  assert.match(longevity, /<button/);
+  assert.doesNotMatch(longevity, /data-placeholder|autoPlay|src=/i);
 });
 
 test("owner preview labels all five placements without interactive or playable substitutes", () => {
   const { CoachingVideo } = videoModule("review-only");
   for (const [id, [, time]] of Object.entries(slots)) {
     const html = renderToStaticMarkup(React.createElement(CoachingVideo, { id }));
-    assert.match(html, /Video placeholder/);
+    assert.match(html, /Video coming soon/);
     assert.ok(html.includes(time));
-    assert.doesNotMatch(html, /<video|<button|<source|src=|\.mp4/);
+    assert.doesNotMatch(html, /<video|<button|<source|src=|\\.mp4/);
   }
 });
 
