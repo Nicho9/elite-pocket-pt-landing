@@ -112,9 +112,17 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
   const status = locked ? "Upcoming" : supported && free ? "On demand" : "Released";
   const body = (
     <>
-      <div className="aspect-video shrink-0 overflow-hidden bg-[#E8EEF7]">
+      <div className="relative aspect-video shrink-0 overflow-hidden bg-[#E8EEF7]">
         <div className={`h-full bg-cover bg-center transition duration-500 ${locked ? "opacity-90 saturate-75" : "group-hover:scale-105"}`}
           style={thumbnail ? { backgroundImage: `url("${thumbnail}")` } : undefined} />
+          {locked && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <svg aria-label="Locked" className="h-14 w-14 text-white opacity-40 drop-shadow-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            </div>
+          )}
       </div>
       <div className="flex flex-1 flex-col items-start p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -253,11 +261,50 @@ export default function VipWebinarsPage() {
             {isLoading ? <p className="mt-8" role="status">Loading webinars…</p>
               : errorMessage ? <p className="mt-8" role="alert">{errorMessage}</p>
               : sortedWebinars.length === 0 ? <p className="mt-8">No webinars published yet.</p>
-              : <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {sortedWebinars.map(webinar => (
-                  <WebinarCard key={readString(webinar, ["id", "webinar_id", "slug"])} webinar={webinar} now={now} />
-                ))}
-              </div>}
+              : <div className="mt-10 space-y-14">
+  {[
+    {
+      title: "Free Masterclasses",
+      description: "Expert education to help you look better, feel better and perform better.",
+      slugs: ["post-workout-nutrition", "an-introduction-to-performance-nutrition", "nutrition-for-longevity", "nutrition-for-golf-performance", "science-of-fat-loss", "functional-longevity"]
+    },
+    {
+      title: "Transformation Workshops",
+      description: "Practical education supporting every stage of your transformation.",
+      slugs: []
+    },
+    {
+      title: "VIP Webinars",
+      description: "In-depth education for registered Elite Pocket PT app users.",
+      slugs: ["insulin-resistance-what-it-is-and-what-does-it-affect", "building-muscle-after-35", "sleep-and-recovery", "supplements-science-vs-marketing"]
+    }
+  ].map(section => {
+    const cards = sortedWebinars.filter(webinar =>
+      section.slugs.includes(readString(webinar, ["slug"])) ||
+      (section.title === "Transformation Workshops" &&
+        readString(webinar, ["access_tier"]) === "transformation")
+    );
+    return (
+      <section key={section.title}>
+        <h2 className="text-3xl font-bold tracking-tight text-[#0B1220]">{section.title}</h2>
+        <p className="mt-2 text-[#475569]">{section.description}</p>
+        <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {cards.map(webinar => (
+            <WebinarCard key={readString(webinar, ["id", "slug"])} webinar={webinar} now={now} />
+          ))}
+          {section.title === "Transformation Workshops" && cards.length === 0 &&
+            ["Your Transformation Blueprint", "Nutrition for Body Composition", "Training for Your Transformation", "Maintaining Your Results"].map(title => (
+              <div key={title} className="rounded-3xl border border-[#E4EAF4] bg-white p-7">
+                <h3 className="text-xl font-bold">{title}</h3>
+                <p className="mt-3 text-sm text-[#64748B]">Coming soon</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+    );
+  })}
+</div>}
           </div>
         </section>
       </main>
