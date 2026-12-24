@@ -20,6 +20,7 @@ const preview = files.has("review-only");
 
 function Player({ id }: { id: Placement }) {
   const recording = recordings[id];
+  const placeholder = preview || !files.has(recording.file);
   const player = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"ready" | "started" | "failed">("ready");
   const started = state === "started";
@@ -38,7 +39,7 @@ function Player({ id }: { id: Placement }) {
 
   function play() {
     const video = player.current;
-    if (!video || preview) return;
+    if (!video || placeholder) return;
     // Set the source and call play in the same user gesture, including on iOS.
     video.src = directory + recording.file;
     setState("started");
@@ -52,7 +53,7 @@ function Player({ id }: { id: Placement }) {
 
   const face = (
     <>
-      <span className={styles.label}>{preview ? "Video placeholder" : "Coach Mike"}</span>
+      <span className={styles.label}>{placeholder ? "Video coming soon" : "Coach Mike"}</span>
       <span className={styles.duration}>{recording.time}</span>
       <span className={styles.play} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
@@ -65,7 +66,7 @@ function Player({ id }: { id: Placement }) {
 
   return (
     <div className={styles.frame} data-coaching-video={id}>
-      {preview ? (
+      {placeholder ? (
         <div className={styles.face} data-placeholder="true">{face}</div>
       ) : (
         <>
@@ -95,5 +96,5 @@ function Player({ id }: { id: Placement }) {
 }
 
 export function CoachingVideo({ id }: { id: Placement }) {
-  return preview || files.has(recordings[id].file) ? <Player id={id} /> : null;
+  return <Player id={id} />;
 }

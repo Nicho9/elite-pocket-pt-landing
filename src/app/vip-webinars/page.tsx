@@ -113,11 +113,11 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
   const body = (
     <>
       <div className="relative aspect-video shrink-0 overflow-hidden bg-[#E8EEF7]">
-        <div className={`h-full bg-cover bg-center transition duration-500 ${locked ? "opacity-90 saturate-75" : "group-hover:scale-105"}`}
+        <div className={`h-full bg-cover bg-center transition duration-500 ${locked ? "grayscale brightness-75" : "group-hover:scale-105"}`}
           style={thumbnail ? { backgroundImage: `url("${thumbnail}")` } : undefined} />
           {locked && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <svg aria-label="Locked" className="h-14 w-14 text-white opacity-40 drop-shadow-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <svg aria-label="Locked" className="h-14 w-14 text-white opacity-60 drop-shadow-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <rect x="5" y="10" width="14" height="11" rx="2" />
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
               </svg>
@@ -125,22 +125,22 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
           )}
       </div>
       <div className="flex flex-1 flex-col items-start p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+        <div className="flex min-h-[32px] flex-wrap items-center gap-2 text-xs font-bold">
           <span className={`rounded-full px-3 py-1 ${free ? "bg-[#e3f7ee] text-[#0a6041]" : "bg-[#101b35] text-white"}`}>{audience.get(tier) ?? "Restricted"}</span>
           <span className="text-[#1157d8]">{status}</span>
           {duration !== null && <span className="text-[#475569]">· {duration} min</span>}
           {preview && <span>Local preview</span>}
         </div>
-        <h2 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-[#0b1220]">{readString(webinar, ["title", "name"]) || "Webinar"}</h2>
-        {description && <p className="mt-3 mb-5 leading-relaxed text-[#475569]">{description}</p>}
-        {locked ? <p className="mt-auto text-sm font-semibold">{validDate ? `Opens ${formatReleaseDate(releaseAt)} · ${formatCountdown(releaseAt, now)}` : "Release date to be confirmed"}</p>
+        <h2 className="mt-4 min-h-[3.75rem] text-2xl font-bold leading-tight tracking-tight text-[#0b1220]">{readString(webinar, ["title", "name"]) || "Webinar"}</h2>
+        {description && <p className="mt-3 mb-5 flex-1 leading-relaxed text-[#475569]">{description}</p>}
+        {locked ? <p className="mt-auto flex min-h-12 items-center text-sm font-semibold">{validDate ? `Opens ${formatReleaseDate(releaseAt)} · ${formatCountdown(releaseAt, now)}` : "Coming soon"}</p>
           : actionable ? <span className={`mt-auto inline-flex min-h-12 items-center gap-3 rounded-full px-6 font-bold text-white ${free ? "bg-[#1157d8] group-hover:bg-[#0a3999]" : "bg-[#101b35]"}`}>
             {free ? "Register free" : "View VIP webinar"} <span aria-hidden="true">→</span>
           </span> : <p>Access unavailable</p>}
       </div>
     </>
   );
-  const card = "group flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-[#E4EAF4] bg-white shadow-[0_24px_70px_rgba(15,23,42,0.12)] ring-1 ring-white/80 transition focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1157d8]";
+  const card = "group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-[#E4EAF4] bg-white shadow-[0_24px_70px_rgba(15,23,42,0.12)] ring-1 ring-white/80 transition focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1157d8]";
   if (!actionable) return <div className={card} aria-disabled="true">{body}</div>;
   const path = `/vip-webinars/${encodeURIComponent(slug)}`;
   return <Link className={card + " hover:-translate-y-1 hover:border-[#1157D8]/45 hover:shadow-[0_28px_80px_rgba(17,87,216,0.18)]"} href={free ? path + "/register" : path}>{body}</Link>;
@@ -293,11 +293,23 @@ export default function VipWebinarsPage() {
             <WebinarCard key={readString(webinar, ["id", "slug"])} webinar={webinar} now={now} />
           ))}
           {section.title === "Transformation Workshops" && cards.length === 0 &&
-            ["Your Transformation Blueprint", "Nutrition for Body Composition", "Training for Your Transformation", "Maintaining Your Results"].map(title => (
-              <div key={title} className="rounded-3xl border border-[#E4EAF4] bg-white p-7">
-                <h3 className="text-xl font-bold">{title}</h3>
-                <p className="mt-3 text-sm text-[#64748B]">Coming soon</p>
-              </div>
+            [
+              ["Your Transformation Blueprint", "transformation-blueprint-cover.jpg", "Establish your goals, track progress and build consistent habits."],
+              ["Nutrition for Body Composition", "transformation-nutrition-cover.jpg", "Understand calorie balance, protein requirements and muscle preservation."],
+              ["Training for Your Transformation", "transformation-training-cover.jpg", "Develop strength, improve conditioning and optimise recovery."],
+              ["Maintaining Your Results", "transformation-maintaining-results-cover.jpg", "Build sustainable habits and maintain your results beyond the challenge."]
+            ].map(([title, filename, description]) => (
+              <WebinarCard
+                key={filename}
+                now={now}
+                webinar={{
+                  title,
+                  short_description: description,
+                  thumbnail_url: "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/" + filename,
+                  access_tier: "transformation",
+                  scheduled_release_at: "infinity"
+                }}
+              />
             ))
           }
         </div>
