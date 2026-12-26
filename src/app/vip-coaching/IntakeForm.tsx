@@ -6,6 +6,7 @@ import { ratings, written, routes, validSnapshot } from "@/lib/vipCoaching/intak
 import { offers, usd } from "@/lib/commercialOffers";
 import VipCapacity, { useVipAvailability } from "../_components/VipCapacity";
 import styles from "./vip.module.css";
+import { CoachingVideo } from "../_components/CoachingVideo";
 
 type AnswerControl = HTMLInputElement | HTMLTextAreaElement;
 
@@ -151,6 +152,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
           <li>Full Elite Pocket PT app membership</li>
         </ul>
         <p>Applying is free. After approval and successful payment, your VIP app subscription activates automatically. Coach Mike then personalises your coaching.</p>
+        <CoachingVideo id="vip" />
         <div className={styles.inventory}>
           <strong>Limited to {offer.capacity} coaching places</strong>
           {snapshot && snapshot.state !== "closed"

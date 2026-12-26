@@ -4,6 +4,7 @@ import { offers } from "@/lib/commercialOffers";
 import Link from "next/link";
 import PublicHeader from "../_components/PublicHeader";
 import OfferComparison from "../_components/OfferComparison";
+import { CoachingVideo } from "../_components/CoachingVideo";
 
 const benefits = [
   ["Train with purpose","Choose three to six training days a week. Follow a dedicated programme at your level and log your workouts with full app access."],
@@ -27,6 +28,7 @@ export default function Challenge() {
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#9bc4ff]">Six-Week Transformation Challenge</p>
             <h1 className="mt-4 text-[2rem] leading-[1.09] font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] text-balance">{offers.challenge.promo}</h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Launching 1 January 2027. Choose your own start date when registering.</p>
+          <div className="mt-6"><CoachingVideo id="challenge" /></div>
           </div>
           <div id="registration" className="scroll-mt-24 rounded-3xl border border-white bg-linear-to-b from-white to-[#f7faff] p-5 text-[#0B1930] shadow-[0_2px_0_#99baff,0_24px_60px_#020a1c80] sm:p-7" aria-live="polite">
             <Registration />
