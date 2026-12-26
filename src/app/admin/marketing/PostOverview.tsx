@@ -23,15 +23,37 @@ function Icon({ platform }: { platform: Platform }) {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">{marks[platform]}</svg>;
 }
 
+function thumbnailUrl(value: string | null) {
+  const src = safePublicationUrl(value);
+  if (!src) return null;
+  const { pathname, searchParams } = new URL(src);
+  if (/\.mp4$/i.test(pathname) || /(?:^|[/_.-])(?:placeholder|no[-_]?image|image[-_]?unavailable)(?:[/_.-]|$)/i.test(pathname)) return null;
+
+  // Meta signs CDN URLs with a hexadecimal expiry. TikTok uses Unix seconds.
+  const oe = searchParams.get("oe");
+  const expires = oe && /^[0-9a-f]{8}$/i.test(oe)
+    ? parseInt(oe, 16)
+    : Number(searchParams.get("x-expires") ?? searchParams.get("Expires"));
+  return expires > 0 && expires * 1000 <= Date.now() ? null : src;
+}
+
 function Preview({ post }: { post: OriginalPost }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const candidates = post.rows.map(r => safePublicationUrl(r.thumbnail_url)).filter((u): u is string => !!u && !failed.includes(u));
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const candidates = post.rows.map(r => thumbnailUrl(r.thumbnail_url)).filter((u): u is string => !!u && !failed.includes(u));
   const src = candidates.find(u => u.startsWith("https://i.ytimg.com/")) || candidates[0];
+  const reject = () => setFailed(previous => [...previous, src]);
   const seconds = Math.round(post.rows.find(r => r.duration_seconds)?.duration_seconds ?? 0);
   return <div className="relative aspect-[2/1] overflow-hidden bg-linear-to-br from-slate-600 to-slate-900 text-white">
     {/* Provider thumbnails can expire. Fall through to another copy of this post. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {src ? <img loading="lazy" referrerPolicy="no-referrer" alt="" src={src} onError={() => setFailed(f => [...f, src])}
+    {src ? <img key={src} loading="lazy" referrerPolicy="no-referrer" alt="" src={src} onError={reject}
+      style={{ opacity: loaded === src ? 1 : 0 }}
+      onLoad={({ currentTarget: image }) => {
+        // YouTube can return a decodable 120 × 90 placeholder even on a 404.
+        if (image.naturalWidth <= 120 && image.naturalHeight <= 90) reject();
+        else setLoaded(src);
+      }}
       className="h-full w-full object-cover object-[50%_36%] transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
       : <span className="absolute inset-x-0 top-1/3 text-center text-sm text-slate-200">No preview available</span>}
     {seconds > 0 && <span className="absolute right-3 top-3 rounded-md bg-black/65 px-2 py-1 text-xs font-medium">▶ {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>}

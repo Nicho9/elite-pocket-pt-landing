@@ -92,25 +92,58 @@ test('a reviewed link survives an edited upload title without joining other uplo
   assert.equal(originalPosts([b])[0].views,14);
 });
 
-test('each post lists seven accounts, including a missing copy and a measured zero',async()=>{
-  const React=await import('react');
-  const {renderToStaticMarkup}=await import('react-dom/server');
+async function loadOverview(React) {
   const jsx=await import('react/jsx-runtime');
   const imports={
     react:React,'react/jsx-runtime':jsx,
     '../../../lib/marketing/navigation':{useMarketingNavigation:()=>({navigation:{socialPost:''}})},
     '../../../lib/marketing/organicPosts':loaded.exports,
-    '../../../lib/marketing/organic':{safePublicationUrl:()=>null},
+    '../../../lib/marketing/organic':{safePublicationUrl:url=>url?.startsWith('https://') ? url : null},
   };
   const component=readFileSync(new URL('../../src/app/admin/marketing/PostOverview.tsx',import.meta.url),'utf8');
-  const code=ts.transpileModule(component,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
+  const code=ts.transpileModule(component+'\nexport { Preview };',{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
   const out={exports:{}};
-  vm.runInNewContext(code,{module:out,exports:out.exports,require:name=>imports[name]??assert.fail(name)});
+  vm.runInNewContext(code,{module:out,exports:out.exports,URL,require:name=>imports[name]??assert.fail(name)});
+  return out.exports;
+}
+
+test('a decoded YouTube placeholder, expired links, videos and broken images fall through within one post',async()=>{
+  const state=[];
+  let cursor=0;
+  const {Preview}=await loadOverview({useState(initial){
+    const i=cursor++;
+    if(!(i in state))state[i]=initial;
+    return [state[i],next=>{state[i]=typeof next==='function'?next(state[i]):next;}];
+  }});
+  const urls=['https://media.example/clip.MP4?sig=abc','https://cdn.example/expired.jpg?oe=60000000',
+    'https://cdn.example/expired.jpg?x-expires=100','https://cdn.example/placeholder.jpg',
+    'https://cdn.example/broken.jpg','https://cdn.example/broken.jpg','https://cdn.example/real.jpg',
+    'https://i.ytimg.com/vi/example/maxresdefault.jpg'];
+  const post={rows:urls.map(thumbnail_url=>({thumbnail_url})),views:0};
+  const render=()=>{cursor=0;return Preview({post}).props.children[0];};
+  const youtube=render();
+  assert.equal(youtube.props.src,urls.at(-1));
+  youtube.props.onLoad({currentTarget:{naturalWidth:120,naturalHeight:90}});
+  const broken=render();
+  assert.equal(broken.props.src,urls[4]);
+  broken.props.onError();
+  const real=render();
+  assert.equal(real.props.src,urls[6]);
+  real.props.onLoad({currentTarget:{naturalWidth:720,naturalHeight:1280}});
+  assert.equal(render().props.style.opacity,1);
+  real.props.onError();
+  assert.equal(render().props.children,'No preview available');
+});
+
+test('each post lists seven accounts, including a missing copy and a measured zero',async()=>{
+  const React=await import('react');
+  const {renderToStaticMarkup}=await import('react-dom/server');
+  const {default:Overview}=await loadOverview(React);
   const accounts=['instagram','instagram','facebook','facebook','youtube','tiktok','linkedin'].map((platform,i)=>({
     id:String(i),platform,name:'Channel '+i,status:'connected',enabled:true,last_success_at:'2026-12-25T06:30:00Z'
   }));
   const publications=accounts.slice(0,6).map((a,i)=>copy(a.id,{platform:a.platform,post_id:'shared',views:i}));
-  const render=channels=>renderToStaticMarkup(React.createElement(out.exports.default,{accounts:channels,publications}));
+  const render=channels=>renderToStaticMarkup(React.createElement(Overview,{accounts:channels,publications}));
   const html=render(accounts);
   assert.equal((html.match(/aria-label="[^"]+ · Channel /g)??[]).length,7);
   accounts.forEach((a,i)=>assert.ok(html.includes(' · '+a.name+' · '+(i<6?i+' views':'No publication'))));
