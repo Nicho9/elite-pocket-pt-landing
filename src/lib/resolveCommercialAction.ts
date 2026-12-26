@@ -7,7 +7,7 @@ export type Availability = {
   challenge?: Snapshot & {
     ownerApproved: boolean; enrolmentOpen: boolean; seatsAvailable: boolean;
     currency: "USD"; amountCents: number; opensAt: number; closesAt: number;
-    accessStartsOn: string; accessEndsOn: string;
+    accessDays: number;
   };
   vip?: Snapshot & {
     reconciled: boolean; occupied: number; reserved: number; closed?: boolean; applicationsOpen: boolean; waitingListOpen: boolean;
@@ -32,8 +32,8 @@ export function resolveCommercialAction(
     if (v && fresh(v, now) && v.expiresAt - v.verifiedAt <= 30000 &&
         v.ownerApproved === true && v.enrolmentOpen === true && v.seatsAvailable === true &&
         v.currency === "USD" && v.amountCents === offer.promotionCents &&
-        v.opensAt <= now && now < v.closesAt && v.closesAt === offer.closesAt &&
-        v.accessStartsOn === offer.startsOn && v.accessEndsOn === offer.endsOn &&
+        v.opensAt <= now && now < v.closesAt && v.closesAt === v.expiresAt &&
+        v.accessDays === offer.accessDays &&
         routes.join === offer.detailsPath) {
       return { status: "Registration open", label: offer.action, href: offer.detailsPath + "#registration",
         enabled: true, expiresAt: Math.min(v.expiresAt, v.closesAt) };

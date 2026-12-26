@@ -46,10 +46,7 @@ export const offers = {
     promotionCents: 9950,
     code: "INTENT50",
     promo: "Get 50% off your first Six-Week Transformation Challenge with code INTENT50.",
-    deadline: "Registration closes 31 December 2026 at 23:59 Dubai time.",
-    closesAt: Date.parse("2027-01-01T00:00:00+04:00"),
-    startsOn: "2027-01-01",
-    endsOn: "2027-02-11",
+    accessDays: 42,
     detailsPath: "/6-week-transformation",
   },
   vip: {

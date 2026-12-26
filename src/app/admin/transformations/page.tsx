@@ -5,6 +5,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "../../../lib/supabaseClient";
 
+type ChallengePurchase = {
+  id: string;
+  name: string;
+  email: string;
+  state: string;
+  cents: number;
+  start_at: string;
+  end_at: string;
+  owner_sent: boolean;
+  buyer_sent: boolean;
+  fulfilled_at: string | null;
+};
+
 type TransformationSignup = {
   id: string;
   full_name: string | null;
@@ -77,6 +90,8 @@ export default function AdminTransformationsPage() {
   const supabase = useMemo(() => createBrowserSupabaseClient(), []);
   const [signups, setSignups] = useState<TransformationSignup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [purchases, setPurchases] = useState<ChallengePurchase[]>([]);
+  const [purchaseError, setPurchaseError] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -123,6 +138,19 @@ export default function AdminTransformationsPage() {
       }
 
       try {
+        try {
+          const res = await fetch("/api/admin/transformations/purchases", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: "no-store",
+          });
+          const result = await res.json();
+          if (!res.ok || !Array.isArray(result.purchases))
+            throw Error("Could not load six-week purchases.");
+          if (isMounted) setPurchases(result.purchases);
+        } catch {
+          if (isMounted) setPurchaseError("Six-week purchase queue unavailable.");
+        }
+
         const response = await fetch("/api/admin/transformations", {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -173,7 +201,7 @@ export default function AdminTransformationsPage() {
               Elite Pocket PT
             </p>
             <h1 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-              Elite 8-week Transformation signups
+              Transformation purchases and signups
             </h1>
             <p className="max-w-2xl text-base font-medium text-[#4B5563]">
               Review programme signup records and payment status.
@@ -188,6 +216,28 @@ export default function AdminTransformationsPage() {
           </Link>
         </div>
 
+        <section className="mt-8 rounded-2xl border bg-white p-5">
+          <h2 className="text-xl font-bold">Six-Week Transformation purchases</h2>
+          {purchaseError && <p role="alert">{purchaseError}</p>}
+          {!purchaseError && !isLoading && purchases.length === 0 &&
+            <p>No verified purchases yet.</p>}
+          {purchases.map(p => (
+            <div key={p.id} className="mt-4 border-t pt-4 wrap-anywhere">
+              <p className="font-bold">{p.name} — {p.email}</p>
+              <p>USD {(p.cents / 100).toFixed(2)} · {p.state}</p>
+              <p className="text-sm text-slate-600">Order {p.id}</p>
+              <p>Start: {new Date(p.start_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai"})}</p>
+              <p>Access expires at midnight Dubai time on {new Date(p.end_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai"})}</p>
+              {p.state === "paid" && (!p.owner_sent || !p.buyer_sent) && <p>
+                Email confirmation pending for {(!p.owner_sent && !p.buyer_sent) ? "Mike and buyer" : p.owner_sent ? "buyer" : "Mike"}.
+              </p>}
+              <p>{p.state !== "paid" ? "Payment requires review" :
+                p.fulfilled_at ? "Fulfilled" : "Coach Mike manages app access manually."}</p>
+            </div>
+          ))}
+        </section>
+
+        <h2 className="mt-8 text-xl font-bold">Elite 8-week Transformation signups</h2>
         {errorMessage && (
           <p className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
             {errorMessage}

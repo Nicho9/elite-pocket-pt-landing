@@ -18,6 +18,8 @@ const users = [
   await context.route("**/*", async (route) => {
     const request = route.request(), url = new URL(request.url());
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (url.origin === new URL(base).origin && url.pathname === "/api/marketing/status" && request.method() === "GET")
+      return json({consent:null,withdrawalPending:false});
     if (url.hostname === "vip-fixture.invalid" || url.hostname.endsWith(".supabase.co")) {
       if (url.pathname === "/auth/v1/token") {
         const now = Math.floor(Date.now() / 1000);

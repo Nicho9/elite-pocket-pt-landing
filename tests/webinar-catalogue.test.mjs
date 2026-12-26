@@ -56,10 +56,13 @@ test("one published library preserves all three cards, original descriptions and
 
 test("published categories can be interleaved without assigning new permissions",async()=>{
   const tiers=["app","free","transformation","vip"];
-  const html=await render(tiers.map((tier,i)=>record("lesson-"+i,tier,{created_at:"2026-01-0"+(i+1)})));
+  // Match the deployed library's curated slugs. Only the Transformation
+  // section discovers new lessons by tier. A guest purchase grants no links.
+  const slugs=["nutrition-for-longevity","science-of-fat-loss","lesson-2","sleep-and-recovery"];
+  const html=await render(tiers.map((tier,i)=>record(slugs[i],tier,{title:"lesson-"+i,created_at:"2026-01-0"+(i+1)})));
   assert.match(html,/App Members.*lesson-0.*Free.*lesson-1.*Transformation Participants.*lesson-2.*VIP Members.*lesson-3/s);
-  assert.doesNotMatch(html,/\/register|href="\/vip-webinars\/lesson-[012]"/);
-  assert.match(html,/href="\/vip-webinars\/lesson-3"/);
+  assert.doesNotMatch(html,/\/register|href="\/vip-webinars\/(?:nutrition-for-longevity|science-of-fat-loss|lesson-2)"/);
+  assert.match(html,/href="\/vip-webinars\/sleep-and-recovery"/);
 });
 
 test("tier, missing and unsupported slugs, publication and release locks never infer registration access",async()=>{

@@ -1,11 +1,11 @@
 import { consume } from "@/lib/commercial/reconcile";
-import { liveMode, enabled, provider } from "@/lib/commercial/stripe";
+import { liveMode, enabled, configured, provider } from "@/lib/commercial/stripe";
 
 export async function POST(r:Request) {
   const signature=r.headers.get("stripe-signature");
   if (!signature || Number(r.headers.get("content-length"))>1024*1024) return new Response(null,{status:400});
-  if (!enabled("vip") && !enabled("challenge")) return new Response(null,{status:503});
-  const stripe=provider(enabled("vip")?"vip":"challenge");
+  if (!enabled("vip") && !configured("challenge")) return new Response(null,{status:503});
+  const stripe=provider(enabled("vip")?"vip":"challenge",true);
   let event;
   try {
     const raw=await r.text();

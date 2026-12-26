@@ -10,10 +10,13 @@ function requireMatch(ok:unknown): asserts ok {
 }
 export function verifySession(o:Order,s:Stripe.Checkout.Session) {
   const vip=o.offer==="vip";
+  const guest=!vip && o.uid===null;
   const line=s.line_items?.data[0];
   requireMatch(s.id===o.session && s.id.startsWith(liveMode() ? "cs_live_" : "cs_test_") && s.livemode===liveMode() &&
     s.customer===o.customer && s.metadata?.commercial_order===o.id && s.metadata.source===o.source_id &&
-    s.metadata.user_id===o.uid && s.metadata.offer===o.offer && s.client_reference_id===o.uid &&
+    (guest ? s.metadata.guest==="six-week-v1" && !s.metadata.user_id && s.customer===null &&
+      s.customer_email?.trim().toLowerCase()===o.email : s.metadata.user_id===o.uid) &&
+    s.metadata.offer===o.offer && s.client_reference_id===(o.uid ?? o.id) &&
     s.mode===(vip?"subscription":"payment") && s.currency==="usd" && s.amount_subtotal===19900 &&
     s.amount_total===o.cents && o.cents===(vip?19900:9950) && !s.allow_promotion_codes &&
     s.total_details?.amount_discount===(vip?0:9950) && s.total_details.amount_tax===0 &&
@@ -32,7 +35,9 @@ async function charge(s:Stripe,o:Order,id:string) {
     pi.amount===o.cents && pi.amount_received===o.cents && pi.currency==="usd" &&
     c && typeof c!=="string" && c.customer===o.customer && c.payment_intent===id && c.livemode===liveMode() &&
     c.paid && c.captured && c.amount_captured===o.cents && c.currency==="usd" && c.status==="succeeded");
-  if (o.offer==="challenge") requireMatch(pi.metadata.commercial_order===o.id && pi.metadata.user_id===o.uid);
+  if (o.offer==="challenge") requireMatch(pi.metadata.commercial_order===o.id &&
+    (o.uid===null ? pi.metadata.guest==="six-week-v1" && pi.metadata.source===o.source_id &&
+      pi.metadata.offer==="challenge" && !pi.metadata.user_id : pi.metadata.user_id===o.uid));
   if (c.disputed || (c.amount_refunded>0 && !c.refunded)) return {state:"review"};
   if (c.refunded) return {state:"refunded"};
   return {state:"paid",paid_at:iso(c.created)};
@@ -64,12 +69,19 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
 
 // A verified callback and a signed-in status request both read the current Stripe objects.
 // Neither redirect parameters nor event payloads can mark a purchase paid.
-export async function reconcile(o:Order,event?:string,priorRefund=false):Promise<Order> {
+export async function reconcile(o:Order,event?:string,priorRefund=false,failed=false,eventSession?:string):Promise<Order> {
+  const guest=o.offer==="challenge" && o.uid===null;
+  if (guest && o.state==="failed") return o;
   if (["expired","refunded","ended"].includes(o.state)) return o;
-  const s=provider(o.offer);
+  const s=provider(o.offer,true);
   // Recover a lost bind response without creating another Checkout on a new key.
-  if (!o.session) {
-    const page=await checked(s,()=>s.checkout.sessions.list({customer:o.customer,limit:100}));
+  if (!o.session && guest) {
+    requireMatch(eventSession);
+    const recovered=await checked(s,()=>s.checkout.sessions.retrieve(eventSession,{expand:["line_items"]}));
+    verifySession({...o,session:recovered.id},recovered);
+    o=await rpc<Order>("challenge_bind",{id:o.id,session:recovered.id});
+  } else if (!o.session) {
+    const page=await checked(s,()=>s.checkout.sessions.list({customer:o.customer!,limit:100}));
     const matches=page.data.filter(x=>x.metadata?.commercial_order===o.id);
     requireMatch(!page.has_more && matches.length===1);
     const recovered=await checked(s,()=>s.checkout.sessions.retrieve(matches[0].id,{expand:["line_items"]}));
@@ -80,7 +92,20 @@ export async function reconcile(o:Order,event?:string,priorRefund=false):Promise
   verifySession(o,session);
   if (session.status==="open") return o;
   let result:Result;
-  if (session.status==="expired") result={state:"expired"};
+  if (session.status==="expired") {
+    requireMatch(!guest || session.payment_status==="unpaid");
+    result={state:"expired"};
+  } else if (guest && session.status==="complete" && session.payment_status==="unpaid") {
+    if (!failed) return o; // Asynchronous payment still processing.
+    const id=session.payment_intent;
+    requireMatch(typeof id==="string");
+    const pi=await checked(s,()=>s.paymentIntents.retrieve(id));
+    requireMatch(pi.id===id && pi.livemode===liveMode() && pi.customer===null &&
+      pi.metadata.commercial_order===o.id && pi.metadata.source===o.source_id &&
+      pi.amount===9950 && pi.currency==="usd" && pi.amount_received===0 &&
+      ["requires_payment_method","canceled"].includes(pi.status));
+    result={state:"failed",payment:id};
+  }
   else {
     requireMatch(session.status==="complete" && session.payment_status==="paid" &&
       session.customer_details?.email?.trim().toLowerCase()===o.email);
@@ -96,7 +121,7 @@ export async function reconcile(o:Order,event?:string,priorRefund=false):Promise
   if (o.state==="review" && !["refunded","ended"].includes(result.state)) return o;
   if (o.state===result.state && !event && !!result.cancel_at_end===o.cancel_at_end &&
       (!result.end_at || Date.parse(result.end_at)===Date.parse(o.end_at!))) return o;
-  return rpc<Order>("settle",{...result,id:o.id,customer:o.customer,session:o.session,
+  return rpc<Order>(guest?"challenge_settle":"settle",{...result,id:o.id,customer:o.customer,session:o.session,
     revision:o.revision,event:event??("read-"+randomUUID())});
 }
 
@@ -136,5 +161,11 @@ export async function consume(s:Stripe,e:Stripe.Event) {
   }
   if (!id) return;
   const o=await rpc<Order>("order",{id});
-  await reconcile(o,e.id,priorRefund && o.offer==="vip");
+  const eventSession=e.type.startsWith("checkout.session.") ? (e.data.object as Stripe.Checkout.Session).id : undefined;
+  if (o.uid===null && eventSession && o.session) requireMatch(eventSession===o.session);
+  const settled=await reconcile(o,e.id,priorRefund && o.offer==="vip",e.type==="checkout.session.async_payment_failed",eventSession);
+  if (settled.offer==="challenge" && settled.uid===null && settled.state==="paid" && liveMode()) {
+    const { notifyGuestPurchase }=await import("./guestNotification");
+    await notifyGuestPurchase(settled);
+  }
 }

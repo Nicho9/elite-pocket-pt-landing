@@ -19,7 +19,9 @@ const change = { action: 'update', kind: 'exercise', row_ref: 'r0', exercise_nam
   const token = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: owner, aud: 'authenticated', exp: now + 3600 })).toString('base64url')}.fixture`;
   await context.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url()), json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    if (url.hostname.endsWith('.supabase.co')) {
+    if (url.origin === new URL(base).origin && url.pathname === "/api/marketing/status" && req.method() === "GET")
+      return json({consent:null,withdrawalPending:false});
+    if (url.hostname === "vip-fixture.invalid" || url.hostname.endsWith('.supabase.co')) {
       if (url.pathname === '/auth/v1/token') return json({ access_token: token, refresh_token: 'fixture', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user });
       if (url.pathname === '/auth/v1/user') return json(user);
       if (url.pathname === '/rest/v1/User') return json({ ...user, role: 'admin' });

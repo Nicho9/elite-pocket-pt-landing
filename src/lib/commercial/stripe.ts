@@ -6,33 +6,42 @@ import { timingSafeEqual } from "node:crypto";
 
 export type Offer = "vip" | "challenge";
 export type Order = {
-  id: string; offer: Offer; source_id: string; uid: string; email: string; name: string;
-  customer: string; session: string | null; subscription: string | null; payment: string | null;
+  id: string; offer: Offer; source_id: string; uid: string | null; email: string; name: string;
+  customer: string | null; session: string | null; subscription: string | null; payment: string | null;
   expires_at: string; revision: number; state: string; cents: number; start_at: string | null;
   end_at: string | null; paid_at: string | null; fulfilled_at: string | null; removed_at: string | null;
   cancel_at_end: boolean;
 };
-export const cutoff = Date.parse("2027-01-01T00:00:00+04:00") / 1000;
+
 const account = "acct_1Up0vaLnxHPzqcwq";
 const env = process.env;
 
-// Production VIP payments are independently enabled. Transformation payments remain closed.
 export function liveMode() {
   return env.COMMERCIAL_MODE === "production";
 }
 
+// Keep the browser's tab secret on the canonical public domain through Stripe.
+// Never construct the return URL from a Host header or a submitted redirect.
+export const challengeOrigin = () => liveMode() ? "https://www.elitepocketpt.com" : origin();
+
+// Pausing new sales must not block webhooks for sessions already in flight.
 export function enabled(offer: Offer) {
+  return configured(offer) && (offer === "vip" || env.COMMERCIAL_CHALLENGE_ENABLED === "true");
+}
+
+export function configured(offer: Offer) {
   if (liveMode()) {
-    return offer === "vip" &&
-      env.COMMERCIAL_VIP_ENABLED === "true" &&
-      env.VERCEL_ENV === "production" &&
+    return env.VERCEL_ENV === "production" &&
       env.WEBSITE_INTAKE_REF === "xihextvkmyznsunuyquy" &&
       !!env.WEBSITE_INTAKE_SECRET &&
       !!env.WEBSITE_INTAKE_HASH_SECRET &&
       /^[sr]k_live_/.test(env.COMMERCIAL_STRIPE_KEY || "") &&
       /^whsec_/.test(env.COMMERCIAL_WEBHOOK_SECRET || "") &&
-      !!env.COMMERCIAL_VIP_PRICE &&
-      !!env.COMMERCIAL_VIP_PRODUCT;
+      (offer === "vip" ?
+        env.COMMERCIAL_VIP_ENABLED === "true" && !!env.COMMERCIAL_VIP_PRICE && !!env.COMMERCIAL_VIP_PRODUCT :
+        !!(env.COMMERCIAL_CHALLENGE_PRICE && env.COMMERCIAL_CHALLENGE_PRODUCT &&
+           env.COMMERCIAL_CHALLENGE_PROMO && env.COMMERCIAL_CHALLENGE_COUPON && env.RESEND_API_KEY) &&
+        env.WEBSITE_INTAKE_HASH_SECRET.length >= 32);
   }
 
   const prefix = offer === "vip" ? "COMMERCIAL_VIP_" : "COMMERCIAL_CHALLENGE_";
@@ -44,12 +53,20 @@ export function enabled(offer: Offer) {
     !!env[prefix+"PRICE"] && !!env[prefix+"PRODUCT"] &&
     (offer === "vip" || !!(env.COMMERCIAL_CHALLENGE_PROMO && env.COMMERCIAL_CHALLENGE_COUPON));
 }
-export function provider(offer: Offer) {
-  if (!enabled(offer)) throw new HttpError(503,"Payments are closed.");
+export function provider(offer: Offer, existing = false) {
+  if (!(existing ? configured(offer) : enabled(offer))) throw new HttpError(503,"Payments are closed.");
   return new Stripe(env.COMMERCIAL_STRIPE_KEY!, { maxNetworkRetries: 1, timeout: 7500 });
 }
+// A provider instance is scoped to one request. Validate it before the first
+// API operation, including parallel catalogue reads, without extra round trips.
+const accounts=new WeakMap<Stripe,Promise<string>>();
 export async function checked<T>(s: Stripe, task: () => Promise<T>) {
-  if ((await s.accounts.retrieve(null)).id !== (liveMode() ? "acct_1L4aAoLuPG1NFWds" : account)) throw Error("Wrong Stripe account");
+  let accountId=accounts.get(s);
+  if (!accountId) {
+    accountId=s.accounts.retrieve(null).then(a=>a.id);
+    accounts.set(s,accountId);
+  }
+  if (await accountId !== (liveMode() ? "acct_1L4aAoLuPG1NFWds" : account)) throw Error("Wrong Stripe account");
   return task();
 }
 export function invitation(id: string, deadline: string) {
@@ -81,32 +98,48 @@ export async function validateCatalog(s: Stripe, offer: Offer) {
         p.recurring.usage_type!=="licensed" || p.recurring.trial_period_days) throw Error("Invalid VIP terms");
     return;
   }
-  const promo = await checked(s,()=>s.promotionCodes.retrieve(env.COMMERCIAL_CHALLENGE_PROMO!));
-  const coupon = await checked(s,()=>s.coupons.retrieve(env.COMMERCIAL_CHALLENGE_COUPON!,{expand:["applies_to"]}));
-  if (p.type!=="one_time" || p.recurring || promo.livemode || coupon.livemode ||
+  const [promo,coupon]=await Promise.all([
+    checked(s,()=>s.promotionCodes.retrieve(env.COMMERCIAL_CHALLENGE_PROMO!)),
+    checked(s,()=>s.coupons.retrieve(env.COMMERCIAL_CHALLENGE_COUPON!,{expand:["applies_to"]})),
+  ]);
+  if (p.type!=="one_time" || p.recurring || promo.livemode!==liveMode() || coupon.livemode!==liveMode() ||
+      promo.id!==env.COMMERCIAL_CHALLENGE_PROMO || coupon.id!==env.COMMERCIAL_CHALLENGE_COUPON ||
       !promo.active || promo.code!=="INTENT50" || promo.promotion.type!=="coupon" ||
       promo.promotion.coupon!==coupon.id || promo.customer || promo.max_redemptions!=null ||
       promo.restrictions.first_time_transaction || promo.restrictions.minimum_amount!=null ||
-      promo.expires_at!==cutoff || coupon.redeem_by!==cutoff || !coupon.valid || coupon.percent_off!==50 ||
+      promo.expires_at!=null || coupon.redeem_by!=null || !coupon.valid || coupon.percent_off!==50 ||
       coupon.duration!=="once" || coupon.max_redemptions!=null || coupon.applies_to?.products.length!==1 ||
       coupon.applies_to.products[0]!==p.product.id) throw Error("Invalid INTENT50 terms");
 }
 export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionCreateParams {
   const vip = o.offer==="vip";
-  const metadata: Stripe.MetadataParam = { commercial_order:o.id, source:o.source_id, user_id:o.uid, offer:o.offer };
+  const guest = !vip && o.uid===null;
+  const metadata: Stripe.MetadataParam = { commercial_order:o.id, source:o.source_id, offer:o.offer };
+  if (o.uid) metadata.user_id=o.uid;
+  if (guest) metadata.guest="six-week-v1";
   if (vip) Object.assign(metadata,{plan:"vip",tier:"vip"});
-  const redirect = site+"/commercial/confirmation?order="+o.id;
+  const redirect = guest ? site+"/6-week-transformation/confirmation" : site+"/commercial/confirmation?order="+o.id;
+  const start = guest ? new Date(o.start_at!).toLocaleDateString("en-GB",{
+    timeZone:"Asia/Dubai", dateStyle:"long",
+  }) : null;
   const terms = vip
     ? "USD 199 monthly until cancelled. Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching."
-    : "INTENT50 • USD 99.50 once. Coach Mike manages onboarding on 31 December 2026 and activates access manually. Training starts 1 January 2027 and finishes 11 February 2027. Dubai time. No renewal.";
+    : "INTENT50 • USD 99.50 once. Coach Mike arranges 42 days of access from your selected start date"+
+      (start ? " ("+start+")" : "")+", Dubai time. No renewal.";
   return {
-    mode:vip?"subscription":"payment", customer:o.customer, client_reference_id:o.uid, metadata,
+    mode:vip?"subscription":"payment", client_reference_id:o.uid ?? o.id, metadata,
+    ...(guest ? {
+      customer_email:o.email, customer_creation:"if_required" as const,
+      // Stable per order so a retry sends identical Stripe parameters.
+      integration_identifier:"eppt_transformation_"+o.id.slice(0,8).replace(/\d/g,d=>"ghijklmnop"[Number(d)]),
+    } : {customer:o.customer!, payment_method_types:["card" as const]}),
     ...(vip?{subscription_data:{metadata},allow_promotion_codes:false}:
       {payment_intent_data:{metadata},discounts:[{promotion_code:env.COMMERCIAL_CHALLENGE_PROMO!}]}),
-    line_items:[{price:priceId(o.offer),quantity:1}],currency:"usd",payment_method_types:["card"],
+    line_items:[{price:priceId(o.offer),quantity:1}],currency:"usd",
     wallet_options:{link:{display:"never"}},
     adaptive_pricing:{enabled:false}, expires_at:Math.floor(Date.parse(o.expires_at)/1000),
-    success_url:redirect,cancel_url:redirect,custom_text:{submit:{message:terms}},
+    success_url:guest ? redirect+"#"+o.id : redirect,
+    cancel_url:guest ? redirect+"?cancelled=1#"+o.id : redirect,custom_text:{submit:{message:terms}},
   };
 }
 

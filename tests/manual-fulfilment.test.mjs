@@ -8,7 +8,7 @@ import { z } from "zod";
 import Stripe from "stripe";
 
 const env={
-  COMMERCIAL_MODE:"sandbox",COMMERCIAL_STRIPE_KEY:"sk_test_fixture",COMMERCIAL_WEBHOOK_SECRET:"whsec_fixture",
+  COMMERCIAL_CHALLENGE_ENABLED:"true",COMMERCIAL_MODE:"sandbox",COMMERCIAL_STRIPE_KEY:"sk_test_fixture",COMMERCIAL_WEBHOOK_SECRET:"whsec_fixture",
   WEBSITE_INTAKE_REF:"xihextvkmyznsunuyquy",WEBSITE_INTAKE_SECRET:"fixture",WEBSITE_INTAKE_HASH_SECRET:"x".repeat(32),
   COMMERCIAL_CHALLENGE_PRICE:"price_challenge",COMMERCIAL_CHALLENGE_PRODUCT:"prod_challenge",
   COMMERCIAL_CHALLENGE_PROMO:"promo_intent",COMMERCIAL_CHALLENGE_COUPON:"coupon_intent",
@@ -65,7 +65,7 @@ function fixture(offer="challenge",overrides={}) {
       if(op==="prepare")return {...o,session:null,state:"creating"};
       if(op==="bind"){o.session=data.session;return {...o};}
       if(op==="order")return {...o};
-      if(op==="settle")return {...o,...data};
+      if(op==="settle" || op==="challenge_settle")return {...o,...data};
       if(op==="fulfil")return {...o};
       throw Error("Unexpected action "+op);
     }};
@@ -98,10 +98,10 @@ function fixture(offer="challenge",overrides={}) {
   deps["./reconcile"]=deps["@/lib/commercial/reconcile"]=rec;
   const checkout=load("lib/commercial/checkout",deps);
   deps["@/lib/commercial/checkout"]=checkout;
-  return {lib,rec,stripe,o,calls,charge,session,sub,user,pi,route:path=>load(path,deps)};
+  return {lib,rec,stripe,o,calls,charge,session,sub,user,pi,store,checkout,route:path=>load(path,deps)};
 }
 const req=data=>new Request(site,{method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify(data)});
-test("production, live keys and other staging projects cannot accept commercial payments",async()=>{
+test("sandbox refuses production configuration, live keys and other staging projects",async()=>{
   for(const config of [{SB_URL:"https://bbxhhjyvzwkddazcioqr.supabase.co"},{VERCEL_ENV:"production"},{COMMERCIAL_MODE:"live"},{COMMERCIAL_STRIPE_KEY:"sk_live_invalid"},
     {WEBSITE_INTAKE_REF:"other"}]){
     const {lib}=fixture("vip",config);
@@ -109,7 +109,7 @@ test("production, live keys and other staging projects cannot accept commercial 
   }
   const {lib,stripe}=fixture();
   stripe.accounts.retrieve=async()=>({id:"wrong"});
-  await assert.rejects(lib.checked(stripe,()=>assert.fail("financial operation")),/Wrong sandbox/);
+  await assert.rejects(lib.checked(stripe,()=>assert.fail("financial operation")),/Wrong Stripe account/);
 });
 test("owner-only invitation is signed and expires, paid app subscribers stop before Stripe",async()=>{
   const {lib,route,calls}=fixture("vip",{active:true});
@@ -121,12 +121,13 @@ test("owner-only invitation is signed and expires, paid app subscribers stop bef
   await assert.rejects(route(customerPath).POST(req({action:"checkout",offer:"vip",token,accepted:true})),/individual review/);
   assert.deepEqual(calls.map(x=>x.op),["list","eligible"]);
 });
-for(const offer of ["vip","challenge"])test(offer+" approved or registered identity opens the correct hosted Checkout",async()=>{
+test("VIP approved identity opens the correct hosted Checkout",async()=>{
+  const offer="vip";
   const {lib,session,route,calls}=fixture(offer);
   session.status="open";session.payment_status="unpaid";session.url="https://checkout.stripe.com/c/pay/cs_test_1";
   const payload={offer,action:"checkout",accepted:true,...(offer==="vip"?{token:lib.invitation(source,expires_at)}:{email})};
   const post=route(customerPath).POST;
-  if(offer==="challenge") await assert.rejects(post(req({...payload,email:"other@example.test"})),/same email/);
+  await assert.rejects(post(req({action:"checkout",offer:"challenge",email,accepted:true})));
   await assert.rejects(post(req({...payload,amount:1})));
   await assert.rejects(post(req({...payload,accepted:false})));
   assert.equal(calls.length,0);
@@ -225,8 +226,8 @@ test("INTENT50 applies only to the exact one-time challenge price and unrestrict
   const price={id:"price_challenge",product,active:true,livemode:false,currency:"usd",unit_amount:19900,
     billing_scheme:"per_unit",type:"one_time",recurring:null};
   const coupon={id:"coupon_intent",livemode:false,valid:true,duration:"once",percent_off:50,
-    redeem_by:lib.cutoff,applies_to:{products:[product.id]}};
-  const promo={id:"promo_intent",code:"INTENT50",livemode:false,active:true,expires_at:lib.cutoff,
+    redeem_by:null,applies_to:{products:[product.id]}};
+  const promo={id:"promo_intent",code:"INTENT50",livemode:false,active:true,expires_at:null,
     promotion:{type:"coupon",coupon:coupon.id},restrictions:{first_time_transaction:false}};
   stripe.prices={retrieve:async()=>price};
   stripe.coupons={retrieve:async()=>coupon};
@@ -234,9 +235,194 @@ test("INTENT50 applies only to the exact one-time challenge price and unrestrict
   await lib.validateCatalog(stripe,"challenge");
   const params=lib.checkoutParams(o,site);
   assert.equal(params.discounts[0].promotion_code,promo.id);
-  assert.match(params.custom_text.submit.message,/INTENT50.*99.50.*31 December 2026.*1 January 2027.*11 February 2027/);
-  for(const patch of [{code:"FIRST50"},{max_redemptions:1},{active:false},{expires_at:lib.cutoff+1}]) {
+  assert.match(params.custom_text.submit.message,/INTENT50.*99.50.*42 days.*selected start date.*No renewal/);
+  for(const patch of [{code:"FIRST50"},{max_redemptions:1},{active:false},{expires_at:now+1}]) {
     stripe.promotionCodes.retrieve=async()=>({...promo,...patch});
     await assert.rejects(lib.validateCatalog(stripe,"challenge"));
   }
+});
+
+function guestFixture() {
+  const f=fixture();
+  const {o,session,pi,charge}=f;
+  Object.assign(o,{customer:null,uid:null,name:"Test Buyer",start_at:"2027-01-04T00:00:00+04:00",end_at:"2027-02-15T00:00:00+04:00"});
+  session.customer=null;
+  session.customer_email=email;
+  session.client_reference_id=o.id;
+  delete session.metadata.user_id;
+  session.metadata.guest="six-week-v1";
+  pi.customer=charge.customer=null;
+  return f;
+}
+test("live challenge switch is independent and pausing sales keeps reconciliation available",()=>{
+  const production={COMMERCIAL_MODE:"production",VERCEL_ENV:"production",COMMERCIAL_STRIPE_KEY:"sk_live_fixture",
+    RESEND_API_KEY:"fixture",NEXT_PUBLIC_SITE_URL:"https://legacy-origin.invalid",
+    SB_URL:"https://bbxhhjyvzwkddazcioqr.supabase.co",COMMERCIAL_VIP_PRICE:"",COMMERCIAL_VIP_PRODUCT:""};
+  const {lib}=fixture("challenge",production);
+  assert.equal(lib.enabled("vip"),false);
+  assert.equal(lib.enabled("challenge"),true);
+  assert.equal(lib.challengeOrigin(),"https://www.elitepocketpt.com");
+  const paused=fixture("challenge",{...production,COMMERCIAL_CHALLENGE_ENABLED:"false"}).lib;
+  assert.equal(paused.enabled("challenge"),false);
+  assert.equal(paused.configured("challenge"),true);
+  for(const option of [{VERCEL_ENV:"preview"},{COMMERCIAL_STRIPE_KEY:"sk_test_fixture"},{RESEND_API_KEY:""},
+    {COMMERCIAL_CHALLENGE_COUPON:""},{WEBSITE_INTAKE_REF:"bbxhhjyvzwkddazcioqr"},{COMMERCIAL_WEBHOOK_SECRET:""}])
+    assert.equal(fixture("challenge",{...production,...option}).lib.enabled("challenge"),false);
+  const vip=fixture("vip",{...production,COMMERCIAL_VIP_ENABLED:"true",COMMERCIAL_VIP_PRICE:"price_vip",
+    COMMERCIAL_VIP_PRODUCT:"prod_vip",COMMERCIAL_CHALLENGE_ENABLED:"false",COMMERCIAL_CHALLENGE_PRODUCT:""}).lib;
+  assert.equal(vip.enabled("vip"),true);
+  assert.equal(vip.enabled("challenge"),false);
+});
+test("guest checkout has no app or stored customer and no client control over pricing",async()=>{
+  const {checkout,session,stripe,o,store,user}=guestFixture();
+  user.email_confirmed_at=null;
+  const ops=[];
+  store.rpc=async(op,p)=>{
+    ops.push(op);
+    if(op==="challenge_prepare"){
+      assert.equal(p.email,email);
+      assert.equal(p.startOn,"2027-01-04");
+      assert.ok(!p.attempt && p.guest.length===43 && p.bucket.length===43);
+      return {...o,session:null,state:"creating"};
+    }
+    assert.equal(op,"challenge_bind");
+    return {...o};
+  };
+  stripe.checkout.sessions.create=async(params,opts)=>{
+    assert.equal(opts.idempotencyKey,"commercial-session-"+id);
+    assert.equal(params.mode,"payment");
+    assert.equal(params.customer_email,email);
+    assert.equal(params.customer_creation,"if_required");
+    assert.equal(params.client_reference_id,id);
+    assert.equal(params.discounts[0].promotion_code,"promo_intent");
+    assert.equal(params.line_items[0].quantity,1);
+    assert.equal(params.line_items[0].price,"price_challenge");
+    assert.ok(!params.customer && !params.metadata.user_id && !params.subscription_data);
+    assert.notEqual(params.success_url,params.cancel_url);
+    assert.ok(!JSON.stringify(params.metadata).includes(email));
+    return session;
+  };
+  session.status="open";session.payment_status="unpaid";session.url="https://checkout.stripe.com/c/pay/cs_test_1";
+  const payload={name:o.name,email,startOn:"2027-01-04",attempt:"a".repeat(64),consent:true,code:"INTENT50"};
+  assert.equal((await checkout.guestCheckout(new Request(site),payload)).url,session.url);
+  assert.deepEqual(ops,["challenge_prepare","challenge_bind"]);
+  await assert.rejects(checkout.guestCheckout(new Request(site),{...payload,startOn:"2027-01-05"}));
+});
+test("guest completed, asynchronous failure and late successful evidence are verified independently",async()=>{
+  const {session,rec,pi,charge,calls,stripe}=guestFixture();
+  const event=type=>({id:"evt_guest",type:"checkout.session."+type,livemode:false,data:{object:session}});
+  session.payment_status="unpaid";
+  await rec.consume(stripe,event("completed"));
+  assert.deepEqual(calls.map(c=>c.op),["order"]);
+  pi.status="requires_payment_method";pi.amount_received=0;
+  await rec.consume(stripe,event("async_payment_failed"));
+  assert.equal(calls.at(-1).op,"challenge_settle");
+  assert.equal(calls.at(-1).state,"failed");
+  assert.equal(calls.at(-1).paid_at,undefined);
+  session.payment_status="paid";pi.status="succeeded";pi.amount_received=9950;
+  await rec.consume(stripe,event("async_payment_succeeded"));
+  assert.equal(calls.at(-1).state,"paid");
+  assert.equal(calls.at(-1).payment,"pi_one");
+  assert.equal(calls.at(-1).paid_at,new Date(charge.created*1000).toISOString());
+  for(const mutate of [x=>x.pi.amount_received--,x=>x.session.customer_email="other@example.test",
+    x=>x.session.client_reference_id=uid,x=>x.session.customer="cus_vip",x=>x.session.subscription="sub_bad",
+    x=>x.pi.metadata={...x.pi.metadata,source:"other"},x=>x.session.amount_total=19900,
+    x=>x.session.line_items.data[0].price.product="prod_vip",x=>x.charge.captured=false]){
+    const h=guestFixture();mutate(h);
+    await assert.rejects(h.rec.reconcile(h.o));
+    assert.equal(h.calls.length,0);
+  }
+});
+test("only verified guest payment sends separate idempotent owner and buyer confirmations",async()=>{
+  const {o}=guestFixture();
+  const sent=new Set(),calls=[],outbox=[];
+  let failure=true;
+  const rpc=async(op,p)=>{
+    calls.push(op);
+    if(op==="challenge_claim")return sent.has(p.recipient)?{sent:true}:{claim:p.recipient};
+    assert.equal(op,"challenge_sent");
+    assert.equal(p.claim,p.recipient);
+    assert.equal(p.payment,"pi_paid");
+    sent.add(p.recipient);
+    return {recorded:true};
+  };
+  class Resend {
+    emails={send:async(data,opts)=>{
+      outbox.push({data,key:opts.idempotencyKey});
+      if(failure && data.to===email){failure=false;return {error:{}};}
+      return {data:{id:"mail-id"}};
+    }};
+  }
+  const notify=load("lib/commercial/guestNotification",{"server-only":{},resend:{Resend},"./stripe":{liveMode:()=>true},
+    "@/lib/vipCoaching/intakeServer":{rpc}},{RESEND_API_KEY:"fixture"}).notifyGuestPurchase;
+  await assert.rejects(notify(o));assert.equal(calls.length,0);
+  const paid={...o,state:"paid",payment:"pi_paid",paid_at:new Date().toISOString()};
+  await assert.rejects(notify(paid));
+  await notify(paid);await notify(paid);
+  assert.equal(sent.size,2);
+  assert.equal(outbox.filter(m=>m.data.to==="mike@elitepocketpt.com").length,1);
+  const buyer=outbox.filter(m=>m.data.to===email);
+  assert.equal(buyer.length,2);assert.equal(buyer[0].key,buyer[1].key);
+  assert.notEqual(buyer[0].key,outbox[0].key);
+  assert.match(buyer[0].data.text,/99\.50.*No automatic renewal/);
+  assert.match(buyer[0].data.text,/14 February 2027 inclusive/);
+  assert.match(outbox[0].data.text,/15 February 2027/);
+  assert.doesNotMatch(buyer[0].data.text,/admin|pi_paid|cs_test/);
+});
+
+test("signed guest webhook retries delivery failures and rejects an unrelated session",async()=>{
+  const {o,session,pi,charge,stripe,store}=guestFixture();
+  const live={...env,COMMERCIAL_MODE:"production",VERCEL_ENV:"production",RESEND_API_KEY:"fixture",
+    COMMERCIAL_STRIPE_KEY:"sk_live_fixture",COMMERCIAL_CHALLENGE_ENABLED:"false",COMMERCIAL_VIP_ENABLED:"false"};
+  for(const object of [session,pi,charge])object.livemode=true;
+  session.id=o.session="cs_live_fixture";
+  stripe.accounts.retrieve=async()=>({id:"acct_1L4aAoLuPG1NFWds"});
+  const deps={"server-only":{},"node:crypto":crypto,stripe:Stripe,
+    "@/lib/vipCoaching/intakeServer":store,"@/lib/vipCoaching/server":{HttpError}};
+  const lib=load("lib/commercial/stripe",deps,live);
+  deps["./stripe"]=deps["@/lib/commercial/stripe"]={...lib,provider:()=>stripe};
+  const events=new Set(),delivered=new Set(),mail=[];
+  let drop=true;
+  store.rpc=async(op,p)=>{
+    if(op==="order")return {...o};
+    if(op==="challenge_settle"){
+      assert.equal(p.state,"paid");assert.equal(p.payment,"pi_one");
+      events.add(p.event);
+      Object.assign(o,{state:p.state,payment:p.payment,paid_at:p.paid_at});
+      return {...o};
+    }
+    if(op==="challenge_claim")return delivered.has(p.recipient)?{sent:true}:{claim:p.recipient};
+    assert.equal(op,"challenge_sent");
+    delivered.add(p.recipient);
+    return {recorded:true};
+  };
+  class Resend {
+    emails={send:async(message,options)=>{
+      mail.push([message.to,options.idempotencyKey]);
+      if(drop && message.to===email){drop=false;throw Error("network lost");}
+      return {data:{id:"delivery"}};
+    }};
+  }
+  deps["./guestNotification"]=load("lib/commercial/guestNotification",{...deps,resend:{Resend}},live);
+  deps["@/lib/commercial/reconcile"]=load("lib/commercial/reconcile",deps,live);
+  const handler=load(webhookPath,deps,live);
+  const post=async(object)=>{
+    const payload=JSON.stringify({id:"evt_live_fixture",type:"checkout.session.completed",livemode:true,data:{object}});
+    const signature=Stripe.webhooks.generateTestHeaderString({payload,secret:env.COMMERCIAL_WEBHOOK_SECRET});
+    const result=await handler.POST(new Request(site,{method:"POST",body:payload,headers:{"stripe-signature":signature}}));
+    return result.status;
+  };
+  assert.equal(await post({...session,id:"cs_live_unrelated"}),503);
+  assert.equal(mail.length,0);
+  charge.captured=false;
+  assert.equal(await post(session),503);
+  assert.equal(mail.length,0);
+  charge.captured=true;
+  assert.equal(await post(session),503);
+  assert.equal(await post(session),204);
+  assert.equal(await post(session),204);
+  assert.equal(events.size,1);
+  assert.deepEqual(mail.map(m=>m[0]),["mike@elitepocketpt.com",email,email]);
+  assert.equal(mail[1][1],mail[2][1]);
+  assert.equal(delivered.size,2);
 });

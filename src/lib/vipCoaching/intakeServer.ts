@@ -69,7 +69,8 @@ function stagingCredential(key: string | undefined, ref: string | undefined) {
 }
 export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
-    | "approve" | "revoke" | "roster" | "register" | "registration_status"
+    | "approve" | "revoke" | "roster" | "challenge_ready" | "challenge_prepare" | "challenge_status"
+    | "challenge_bind" | "challenge_settle" | "challenge_claim" | "challenge_sent" | "challenge_purchases"
     | "member_hold" | "eligible" | "prepare" | "order" | "bind" | "settle" | "fulfil" | "remove",
   p: Record<string, unknown> = {},
 ): Promise<T> {
@@ -82,23 +83,29 @@ export async function rpc<T = Record<string, string>>(
     [process.env.SB_URL, process.env.NEXT_PUBLIC_SUPABASE_URL].some(url => url?.includes(ref))) {
     throw Error("Commercial intake is not configured");
   }
-  const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/website_vip_intake", {
+  const challenge = op.startsWith("challenge_");
+  if (challenge && ref !== "xihextvkmyznsunuyquy") throw Error("Unexpected commercial project");
+  const fn = challenge ? "website_transformation_intake" : "website_vip_intake";
+  const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/" + fn, {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
     headers: { apikey: key, "Content-Type": "application/json", ...(legacy ? { Authorization: "Bearer " + key } : {}) },
-    body: JSON.stringify({ op, p, target: ref }),
+    body: JSON.stringify({ op, p: challenge ? {...p, live:process.env.COMMERCIAL_MODE === "production"} : p, target: ref }),
   });
   if (!response.ok) throw Error("vip_unavailable");
   const data = await response.json();
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("vip_unavailable");
   if (data.error) {
     const reasons: Record<string, string> = {
-      closed: op === "register" ? "Registration is closed." : "Applications are closed.",
+      date: "Choose a start date within the available booking window.",
+      closed: challenge ? "Registration is closed." : "Applications are closed.",
       review: "Refresh the queue and verify the roster and individual review before approving.",
       full: "All places are taken or reserved.",
       pending: "Reconcile the open Stripe Checkout before releasing this place.",
-      duplicate: "An order already exists. Check your payment status with Coach Mike.",
+      duplicate: challenge ? "We couldn’t start another checkout. Return to the original tab or contact Coach Mike before paying again." :
+        "An order already exists. Check your payment status with Coach Mike.",
       overlap: "Your existing membership or checkout needs individual review by Coach Mike.",
-      ineligible: "Check the invitation, your verified account and the payment deadline.",
+      ineligible: challenge ? "Open the original checkout tab or contact Coach Mike." :
+        "Check the invitation, your verified account and the payment deadline.",
       deadline: "Too little time remains to open a secure Stripe session.",
       retry: "Payment details changed. Refresh and try again.",
       limited: "Please try again later.",
@@ -116,18 +123,18 @@ export function reply(data: unknown, status = 200) {
     headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
   });
 }
-export async function handle(task: () => Promise<unknown>) {
+export async function handle(task: () => Promise<unknown>, fallback = unavailable) {
   try {
     return reply(await task());
   } catch (err) {
     if (err instanceof HttpError) return reply({ error: err.message }, err.status);
     if (err instanceof z.ZodError) return reply({ error: "Check the details and required choices." }, 400);
-    return reply({ state: "unavailable", error: unavailable }, 503);
+    return reply({ state: "unavailable", error: fallback }, 503);
   }
 }
-export async function body(r: Request) {
+export async function body(r: Request, expectedOrigin = origin()) {
   if (
-    r.headers.get("origin") !== origin() ||
+    r.headers.get("origin") !== expectedOrigin ||
     r.headers.get("content-type")?.split(";")[0] !== "application/json"
   ) throw new HttpError(403, "Please use the website form.");
   try {

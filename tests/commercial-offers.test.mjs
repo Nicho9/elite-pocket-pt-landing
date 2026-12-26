@@ -41,8 +41,7 @@ const now = Date.parse("2026-12-26T10:00:00+04:00");
 const common = { revision: config.displayRevision, verifiedAt: now - 1, expiresAt: now + 5000 };
 const vip = { ...common, reconciled: true, occupied: 2, reserved: 0, applicationsOpen: true, waitingListOpen: true };
 const challenge = { ...common, ownerApproved: true, enrolmentOpen: true, seatsAvailable: true,
-  currency: "USD", amountCents: 9950, opensAt: now, closesAt: config.offers.challenge.closesAt,
-  accessStartsOn: "2027-01-01", accessEndsOn: "2027-02-11" };
+  currency: "USD", amountCents: 9950, opensAt: now, closesAt: common.expiresAt, accessDays: 42 };
 const resolve = (id, params, bindings = routes, at = now) => actions.resolveCommercialAction(id, { [id]: params }, bindings, at);
 
 for (const placement of ["home", "webinar", "promotion", "landing"]) test(placement + " renders all prices, details and safe fallbacks", () => {
@@ -54,7 +53,7 @@ for (const placement of ["home", "webinar", "promotion", "landing"]) test(placem
     assert.ok(html.includes(term), term);
   assert.doesNotMatch(html, /Join the Transformation|Apply for VIP|Waiting List|8 available|2 taken|stripe|\/signup|\$99/);
 });
-test("a fresh, approved January window leads only to registration", () => {
+test("a fresh, approved 42-day window leads only to registration", () => {
   const a = resolve("challenge", challenge);
   assert.equal(a.href, "/6-week-transformation#registration");
   assert.equal(a.enabled, true);
@@ -66,7 +65,7 @@ test("a fresh, approved January window leads only to registration", () => {
 });
 for (const [key,value] of Object.entries({ ownerApproved:false, enrolmentOpen:false, seatsAvailable:false,
   amountCents:19900, currency:"GBP", closesAt:now, opensAt:now+1, revision:"stale", verifiedAt:now+1,
-  expiresAt:now, accessStartsOn:"2027-01-44", accessEndsOn:"2026-11-01" })) {
+  expiresAt:now, accessDays:41 })) {
   test("challenge closed for invalid " + key, () => {
     const a = resolve("challenge", {...challenge,[key]:value});
     assert.equal(a.enabled,false);

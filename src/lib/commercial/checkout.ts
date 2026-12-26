@@ -2,8 +2,8 @@ import "server-only";
 import type Stripe from "stripe";
 import { serviceClient } from "@/lib/newsletterDelivery/service";
 import { HttpError } from "@/lib/vipCoaching/server";
-import { origin, rpc } from "@/lib/vipCoaching/intakeServer";
-import { liveMode, checked, checkoutParams, conflict, cutoff, provider, validateCatalog, verifyInvitation,
+import { origin, rpc, sign } from "@/lib/vipCoaching/intakeServer";
+import { challengeOrigin, liveMode, checked, checkoutParams, conflict, provider, validateCatalog, verifyInvitation,
   type Offer, type Order } from "./stripe";
 import { verifySession, reconcile } from "./reconcile";
 
@@ -53,25 +53,41 @@ async function customer(s:Stripe,b:Buyer,offer:Offer,linked:string|null,source:s
     (x.metadata?.source!==source || x.metadata.user_id!==uid))) conflict();
   return c.id;
 }
-export async function checkout(request:Request,offer:Offer,proofValue:string) {
+export async function checkout(request:Request,offer:"vip",proofValue:string) {
   const stripe=provider(offer);
-  const proof=offer==="vip"?verifyInvitation(proofValue):{};
-  if (offer==="challenge" && Date.now()>=cutoff*1000) throw new HttpError(410,"Enrolment is closed.");
+  const proof=verifyInvitation(proofValue);
   const buyer=await identity(request);
-  if (offer==="challenge" && buyer.email!==proofValue)
-    throw new HttpError(403,"Sign in with the same email used for registration.");
   const payload={offer,...proof,uid:buyer.uid,email:buyer.email};
   const eligible=await rpc<{source:string}>("eligible",payload);
   if (!eligible.source) conflict();
   const linked=await billingAccount(buyer,offer);
   await validateCatalog(stripe,offer);
   const id=await customer(stripe,buyer,offer,linked,eligible.source);
-  let o=await rpc<Order>("prepare",{...payload,customer:id});
+  return openSession(stripe,await rpc<Order>("prepare",{...payload,customer:id}));
+}
+
+type Registration = {name:string; email:string; startOn:string; consent:true; code:string; attempt:string};
+export const guestHash = (attempt:string) => sign("six-week-attempt:"+attempt);
+
+export async function guestCheckout(request:Request,{attempt,...details}:Registration) {
+  const stripe=provider("challenge");
+  const bucket=sign("six-week-ip:"+(request.headers.get("x-vercel-forwarded-for") ||
+    request.headers.get("x-real-ip") || "local"));
+  const order=await rpc<Order>("challenge_prepare",{...details,bucket,guest:guestHash(attempt)});
+  if (order.uid!==null || order.customer!==null || order.offer!=="challenge" ||
+      order.email!==details.email || order.name!==details.name || order.cents!==9950 ||
+      Date.parse(order.start_at!)!==Date.parse(details.startOn+"T00:00:00+04:00") ||
+      Date.parse(order.end_at!)-Date.parse(order.start_at!)!==42*86400000) conflict();
+  await validateCatalog(stripe,"challenge");
+  return openSession(stripe,order);
+}
+
+async function openSession(stripe:Stripe,o:Order) {
   if (!o.session) {
     if (Date.parse(o.expires_at)-Date.now()<1801000) conflict();
-    const params=checkoutParams(o,origin());
+    const params=checkoutParams(o,o.uid===null ? challengeOrigin() : origin());
     const session=await checked(stripe,()=>stripe.checkout.sessions.create(params,{idempotencyKey:"commercial-session-"+o.id}));
-    o=await rpc<Order>("bind",{id:o.id,customer:id,session:session.id});
+    o=await rpc<Order>(o.uid===null?"challenge_bind":"bind",{id:o.id,customer:o.customer,session:session.id});
   }
   const session=await checked(stripe,()=>stripe.checkout.sessions.retrieve(o.session!,{expand:["line_items"]}));
   verifySession(o,session);

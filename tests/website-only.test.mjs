@@ -35,7 +35,7 @@ function harness(env=settings,reply={received:true}) {
   const intake=compile("lib/vipCoaching/intake.ts",{"../commercialOffers":terms});
   class HttpError extends Error { constructor(status,text){super(text);this.status=status;} }
   const server=compile("lib/vipCoaching/intakeServer.ts",{
-    "server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
+    resend:{Resend:class{constructor(){assert.fail("unexpected email")}}},"server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
     "@/lib/newsletterDelivery/service":{readObject:r=>r.json()}
   },{Buffer,process:{env},fetch:async (url,options)=>{
     calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
@@ -86,7 +86,8 @@ test("free application submits only the reviewed answers to the independent comm
   assert.equal(body.p.answers.age,24);
   assert.equal(body.p.answers.consent,true);
   assert.equal(body.p.answers.investment,true);
-  assert.doesNotMatch(JSON.stringify(body),/newsletter|password|stripe|subscribe/i);
+  assert.equal(body.p.answers.newsletterConsent,false);
+  assert.doesNotMatch(JSON.stringify(body).replace('"newsletterConsent":false',""),/newsletter|password|stripe|subscribe/i);
 });
 test("waitlist is independent of newsletter and applications",async()=>{
   const h=harness();
@@ -150,63 +151,62 @@ test("commercial service rechecks capacity on submission and does not accept a s
   assert.equal((await h.post(form)).status,409);
 });
 
-const cutoff = Date.parse("2027-01-01T00:00:00+04:00");
-function registrationFixture(now, result) {
+function registrationFixture({open=true,code="INTENT50",min,max}={}) {
   const calls = [];
   const terms = compile("lib/commercialOffers.ts");
+  const dates = compile("lib/transformationDates.ts");
+  const window = dates.transformationWindow();
   const intake = compile("lib/vipCoaching/intake.ts", {"../commercialOffers": terms});
   class HttpError extends Error {constructor(status, message){super(message);this.status=status;}}
   const server=compile("lib/vipCoaching/intakeServer.ts",{
-    "server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
+    resend:{}, "server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
     "@/lib/newsletterDelivery/service":{readObject:r=>r.json()}
-  },{process:{env:settings},fetch:async (url,options)=>{
+  },{process:{env:{...settings,WEBSITE_INTAKE_REF:"xihextvkmyznsunuyquy",COMMERCIAL_MODE:"sandbox"}},fetch:async (url,options)=>{
     calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
-    return Response.json(result);
+    return Response.json({code,min:min??window.min,max:max??window.max,private:"no"});
   }});
   const route=compile("app/api/transformation/registration/route.ts",{
     zod:{z}, "@/lib/vipCoaching/intakeServer":server, "@/lib/commercialOffers":terms,
-  },{Date: class extends Date { static now(){return now;} }});
-  return {calls,get:route.GET,post:(patch={})=>route.POST(new Request(site,{
-    method:"POST",headers:{"Content-Type":"application/json",origin:site},
-    body:JSON.stringify({...contact,code:"INTENT50",...patch}),
+    "@/lib/vipCoaching/server":{HttpError}, "@/lib/transformationDates":dates,
+    "@/lib/commercial/stripe":{enabled:()=>open,challengeOrigin:()=>site}, "@/lib/commercial/reconcile":{},
+    "@/lib/commercial/checkout":{guestCheckout:async(_request,data)=>{calls.push(data);return {url:"https://checkout.stripe.com/"}}}
+  });
+  return {calls,window,get:route.GET,post:(patch={},origin=site)=>route.POST(new Request(site,{
+    method:"POST",headers:{"Content-Type":"application/json",origin},
+    body:JSON.stringify({...contact,code:"INTENT50",startOn:window.min,attempt:"a".repeat(64),...patch}),
   }))};
 }
-test("free registration exposes only the server quote and never a Checkout URL", async()=>{
-  const h=registrationFixture(cutoff-1,{received:true,checkout:false,url:"https://untrusted.invalid"});
-  const response=await h.post();
+test("registration exposes only the verified commercial booking window", async()=>{
+  const h=registrationFixture();
+  const response=await h.get();
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{received:true,checkout:false,currency:"USD",code:"INTENT50",standardCents:19900,promotionalCents:9950});
-  assert.equal(h.calls.length,1);
-  assert.equal(h.calls[0].body.op,"register");
-  assert.equal(h.calls[0].body.target,ref);
-  assert.equal(h.calls[0].body.p.version,"jan27-interest-v1");
+  assert.deepEqual(await response.json(),{registration:true,checkout:true,code:"INTENT50",...h.window});
+  assert.equal(h.calls[0].body.op,"challenge_ready");
+  assert.equal(h.calls[0].body.target,"xihextvkmyznsunuyquy");
+  assert.equal(h.calls[0].body.p.live,false);
+  assert.match(h.calls[0].url,/rpc\/website_transformation_intake$/);
   assert.equal(h.calls[0].redirect,"error");
-  assert.doesNotMatch(JSON.stringify(h.calls),/newsletter|verification|stripe|subscription|entitlement/);
 });
-test("registration rejects changed price, consent, promotion and subscription fields before storage",async()=>{
-  const h=registrationFixture(cutoff-10,{received:true,checkout:false});
-  for (const patch of [{consent:false},{code:"OTHER"},{code:"FIRST50"},{amount:100},{newsletter:true},{subscription:true}])
-    assert.equal((await h.post(patch)).status,400);
+test("registration rejects tampering, invalid calendar dates and cross-origin posts before storage",async()=>{
+  const h=registrationFixture();
+  for (const patch of [{consent:false},{code:"FIRST50"},{amount:100},{newsletter:true},{subscription:true},
+      {name:"a\nb"},{attempt:"x"},{startOn:"2027-02-30"},{startOn:"2026-12-31"},{startOn:"9999-12-31"},
+      {startOn:"2027-01-01Z"},{email:"no"},{state:"paid"},{uid:"forged"}])
+    assert.equal((await h.post(patch)).status,400,JSON.stringify(patch));
+  assert.equal((await h.post({},"https://wrong.test")).status,403);
   assert.equal(h.calls.length,0);
 });
-test("registration cutoff is exclusive at Dubai midnight and prevents calls even if provider is open",async()=>{
-  for (const now of [cutoff,cutoff+1,cutoff+86400000]){
-    const h=registrationFixture(now,{received:true,registration:true,checkout:false});
-    assert.equal((await h.post()).status,410);
-    assert.equal((await h.get()).status,410);
-    assert.equal(h.calls.length,0);
-  }
+test("a guest proceeds directly to Stripe with a normalized email and chosen date",async()=>{
+  const h=registrationFixture();
+  const r=await h.post({email:" BUYER@Example.Test ",startOn:h.window.max});
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),{url:"https://checkout.stripe.com/"});
+  assert.equal(h.calls[0].email,"buyer@example.test");
+  assert.equal(h.calls[0].startOn,h.window.max);
 });
-test("registration is closed by default and cannot be converted into a purchase by the service",async()=>{
-  const h=registrationFixture(cutoff-1,{registration:true,checkout:true,received:true});
-  assert.equal((await h.get()).status,410);
-  assert.equal((await h.post()).status,503);
-  const paused=registrationFixture(cutoff-1,{error:"closed"});
-  assert.equal((await paused.post()).status,409);
-  const stale=registrationFixture(cutoff-1,{registration:true,checkout:false,code:"FIRST50"});
-  assert.equal((await stale.get()).status,410);
-  const free=registrationFixture(cutoff-1,{registration:true,checkout:false,code:"INTENT50"});
-  assert.deepEqual(await (await free.get()).json(),{registration:true,checkout:false,deadline:cutoff,code:"INTENT50"});
+test("closed switch, stale booking data or old promotion never open registration",async()=>{
+  for (const options of [{open:false},{code:"FIRST50"},{min:"2026-12-31"},{max:"2099-01-01"}])
+    assert.equal((await registrationFixture(options).get()).status,410);
 });
 
 test("management operations bind the operator server-side and reject payment or unverifiable holds",async()=>{

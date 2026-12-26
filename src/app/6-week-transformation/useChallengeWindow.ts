@@ -5,7 +5,7 @@ import type { Availability } from "@/lib/resolveCommercialAction";
 
 export const registrationPath = "/api/transformation/registration";
 const offer = offers.challenge;
-type WindowState = { registration: boolean; challenge?: Availability["challenge"] };
+type WindowState = { registration: boolean; min?: string; max?: string; challenge?: Availability["challenge"] };
 const closed: WindowState = { registration: false };
 
 // The registration service and payment switch are independent. Neither the URL
@@ -19,32 +19,29 @@ export function useChallengeWindow(enabled = true) {
     async function check() {
       window.clearTimeout(timer);
       active?.abort();
-      if (Date.now() >= offer.closesAt) return setState(closed);
       const request = new AbortController();
       active = request;
       const options = { cache: "no-store", signal: AbortSignal.any([request.signal, AbortSignal.timeout(6000)]) } as const;
       try {
-        const [registration, checkout] = await Promise.all([
-          fetch(registrationPath, options), fetch("/api/commercial/checkout", options),
-        ]);
-        const info = registration.ok && await registration.json();
-        const flags = checkout.ok && await checkout.json();
+        const response = await fetch(registrationPath, options);
+        const info = response.ok && await response.json();
         const now = Date.now();
         if (request.signal.aborted) return;
-        if (info.registration !== true || info.deadline !== offer.closesAt || info.code !== offer.code ||
-            info.checkout !== false || now >= offer.closesAt) throw Error();
-        const expiresAt = Math.min(now + 30000, offer.closesAt);
-        setState({ registration: true, challenge: flags.challenge === true ? {
+        if (info.registration !== true || info.code !== offer.code || info.checkout !== true ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(info.min) || !/^\d{4}-\d{2}-\d{2}$/.test(info.max) ||
+            info.max < info.min) throw Error();
+        const expiresAt = now + 30000;
+        setState({ registration: true, min: info.min, max: info.max, challenge: {
           ownerApproved: true, enrolmentOpen: true, seatsAvailable: true, revision: displayRevision,
-          verifiedAt: now, expiresAt, opensAt: now, closesAt: offer.closesAt, currency: "USD",
-          amountCents: offer.promotionCents, accessStartsOn: offer.startsOn, accessEndsOn: offer.endsOn,
-        } : undefined });
+          verifiedAt: now, expiresAt, opensAt: now, closesAt: expiresAt, currency: "USD",
+          amountCents: offer.promotionCents, accessDays: offer.accessDays,
+        } });
         window.clearTimeout(expiry);
         expiry = window.setTimeout(() => setState(closed), expiresAt - now);
       } catch {
         if (!request.signal.aborted) setState(closed);
       }
-      if (!request.signal.aborted && Date.now() < offer.closesAt) timer = window.setTimeout(check, 20000);
+      if (!request.signal.aborted) timer = window.setTimeout(check, 20000);
     }
     const resume = () => { if (!document.hidden) void check(); };
     void check();
