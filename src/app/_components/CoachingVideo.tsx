@@ -12,8 +12,12 @@ const recordings = {
 } as const;
 
 type Placement = keyof typeof recordings;
-const directory = "/videos/coaching/";
-const files = new Set((process.env.EPPT_COACHING_FILES ?? "").split(","));
+const directory = "https://4awmadv3kdvaakup.public.blob.vercel-storage.com/";
+const files = new Set<string>(
+  process.env.EPPT_COACHING_FILES === "review-only"
+    ? ["review-only"]
+    : Object.values(recordings).map(recording => recording.file)
+);
 // The site build supplies only filenames. The isolated owner build supplies
 // this marker instead. Neither a URL parameter nor browser storage can set it.
 const preview = files.has("review-only");

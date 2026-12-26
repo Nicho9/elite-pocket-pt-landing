@@ -173,23 +173,14 @@ const slots = {
   challenge: ["six-week-transformation-explained.mp4", "1:00"],
   vip: ["vip-coaching-explained.mp4", "1:00"],
 };
-test("unpublished coaching clips display safe public placeholders", () => {
-  const hidden = videoModule("unrelated.mp4,coach-mike-founder-story.vtt");
-  for (const [id, [, time]] of Object.entries(slots)) {
-    const html = renderToStaticMarkup(React.createElement(hidden.CoachingVideo, { id }));
-    assert.match(html, /Video coming soon/);
-    assert.match(html, /data-placeholder="true"/);
-    assert.ok(html.includes(time));
-    assert.doesNotMatch(html, /<video|<button|<source|src=|\\.mp4/);
+test("all five hosted coaching videos render without eager media requests", () => {
+  const { CoachingVideo } = videoModule();
+  for (const id of Object.keys(slots)) {
+    const html = renderToStaticMarkup(React.createElement(CoachingVideo, { id }));
+    assert.match(html, /<video/);
+    assert.match(html, /<button/);
+    assert.doesNotMatch(html, /data-placeholder|autoPlay|src=/i);
   }
-
-  const single = videoModule(slots.longevity[0]);
-  const founder = renderToStaticMarkup(React.createElement(single.CoachingVideo, { id: "founder" }));
-  const longevity = renderToStaticMarkup(React.createElement(single.CoachingVideo, { id: "longevity" }));
-  assert.match(founder, /data-placeholder="true"/);
-  assert.match(longevity, /<video/);
-  assert.match(longevity, /<button/);
-  assert.doesNotMatch(longevity, /data-placeholder|autoPlay|src=/i);
 });
 
 test("owner preview labels all five placements without interactive or playable substitutes", () => {
@@ -225,7 +216,7 @@ test("each approved clip loads only on play and pauses when its offer closes", (
     assert.equal(player.src, undefined);
     assert.deepEqual(calls, []);
     button.props.onClick();
-    assert.equal(player.src, "/videos/coaching/" + file);
+    assert.equal(player.src, "https://4awmadv3kdvaakup.public.blob.vercel-storage.com/" + file);
     assert.deepEqual(calls, ["play"]);
     details.open = false;
     toggle();
