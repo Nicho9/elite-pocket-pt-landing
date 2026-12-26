@@ -57,14 +57,14 @@ function Player({ id }: { id: Placement }) {
 
   const face = (
     <>
-      <span className={styles.label}>{placeholder ? "Video coming soon" : "Coach Mike"}</span>
-      <span className={styles.duration}>{recording.time}</span>
+      {placeholder && <span className={styles.label}>Video coming soon</span>}
+      {placeholder && <span className={styles.duration}>{recording.time}</span>}
       <span className={styles.play} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <path d="M7 4.8a1 1 0 0 1 1.51-.86l12 7.2a1 1 0 0 1 0 1.72l-12 7.2A1 1 0 0 1 7 19.2Z" />
         </svg>
       </span>
-      <span className={styles.title}>{recording.title}</span>
+      {placeholder && <span className={styles.title}>{recording.title}</span>}
     </>
   );
 
@@ -89,6 +89,13 @@ function Player({ id }: { id: Placement }) {
           </video>
           {!started && (
             <button type="button" className={styles.face} onClick={play}
+              style={state !== "failed" ? {
+                backgroundImage: `url("${directory + recording.file.replace(/\.mp4$/, ".jpg")}")`,
+                backgroundSize: "contain",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+                backgroundColor: "#0a1426"
+              } : undefined}
               aria-label={(state === "failed" ? "Retry " : "Play ") + recording.title + " (" + recording.time + ")"}>
               {state === "failed" ? <span role="alert">Video unavailable. Tap to retry.</span> : face}
             </button>
