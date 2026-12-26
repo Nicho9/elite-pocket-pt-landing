@@ -213,7 +213,9 @@ function reportFeedback(state: { data: unknown; retrievedAt?: string; loading: b
 function MarketingPage() {
   const { navigation, updateNavigation } = useMarketingNavigation();
   const activeSection = navigation.section;
-  const setActiveSection = (section: MarketingSection) => updateNavigation({ section });
+  const setActiveSection = (section: MarketingSection) => updateNavigation(
+    section === "social" ? { section, socialTab: "posts", socialPost: "" } : { section }
+  );
   const access = useAdminAccess({ preserveNewsletterEditor: true });
   const getBusinessToken = useCallback(async () => {
     if (!access.client) throw new Error("Session unavailable");

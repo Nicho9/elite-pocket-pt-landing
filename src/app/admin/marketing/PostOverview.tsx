@@ -1,0 +1,201 @@
+"use client";
+
+import { useMemo, useState, type ReactNode } from "react";
+import { useMarketingNavigation } from "../../../lib/marketing/navigation";
+import { safePublicationUrl, type SocialAccount } from "../../../lib/marketing/organic";
+import {
+  originalPosts, platformNames, sumViews, type OriginalPost, type Platform, type PostPublication,
+} from "../../../lib/marketing/organicPosts";
+
+const date = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "short", year: "numeric" });
+const sync = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const views = (value: number | null) => value == null ? "—" : value.toLocaleString("en-GB");
+const control = "min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium hover:border-slate-400";
+
+const marks = {
+  instagram: <g fill="none" stroke="#db2777" strokeWidth="2.4"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.7"/><circle cx="18" cy="6" r="1.4" fill="#db2777" stroke="none"/></g>,
+  facebook: <><circle cx="12" cy="12" r="11.5" fill="#1877F2"/><path fill="white" d="M10 23.5v-8H7V12h3V9c0-3 1.6-4.7 4.6-4.7l2.7.2v3.2h-1.8C14.2 7.7 14 8.4 14 9.5V12h3.3l-.6 3.5H14v8Z"/></>,
+  youtube: <><rect x=".5" y="4" width="23" height="16" rx="4.5" fill="#f00"/><path fill="white" d="M10 8v8l6.5-4Z"/></>,
+  tiktok: <path fill="currentColor" d="M13 2h4a5 5 0 0 0 5 5v4a9 9 0 0 1-5-1.5V16a7 7 0 1 1-7-7v4a3 3 0 1 0 3 3Z"/>,
+  linkedin: <><rect width="22" height="22" x="1" y="1" rx="3" fill="#0a66c2"/><path stroke="white" strokeWidth="3" fill="none" d="M6.3 10v9m5-9v9m0-4.5c0-4.8 6.4-5.2 6.4-.7V19"/><circle cx="6.3" cy="6.5" r="1.8" fill="white"/></>,
+};
+function Icon({ platform }: { platform: Platform }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">{marks[platform]}</svg>;
+}
+
+function Preview({ post }: { post: OriginalPost }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const candidates = post.rows.map(r => safePublicationUrl(r.thumbnail_url)).filter((u): u is string => !!u && !failed.includes(u));
+  const src = candidates.find(u => u.startsWith("https://i.ytimg.com/")) || candidates[0];
+  const seconds = Math.round(post.rows.find(r => r.duration_seconds)?.duration_seconds ?? 0);
+  return <div className="relative aspect-[2/1] overflow-hidden bg-linear-to-br from-slate-600 to-slate-900 text-white">
+    {/* Provider thumbnails can expire. Fall through to another copy of this post. */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {src ? <img loading="lazy" referrerPolicy="no-referrer" alt="" src={src} onError={() => setFailed(f => [...f, src])}
+      className="h-full w-full object-cover object-[50%_36%] transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
+      : <span className="absolute inset-x-0 top-1/3 text-center text-sm text-slate-200">No preview available</span>}
+    {seconds > 0 && <span className="absolute right-3 top-3 rounded-md bg-black/65 px-2 py-1 text-xs font-medium">▶ {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>}
+    <div className="absolute inset-x-0 bottom-0 flex items-baseline gap-2 bg-linear-to-t from-black/85 to-transparent px-5 pt-10 pb-3">
+      <strong className="text-3xl tracking-tight">{views(post.views)}</strong>
+      <span className="text-sm font-medium">{post.views == null ? "Views unavailable" : post.partial ? "Known views" : "Total views"}</span>
+    </div>
+  </div>;
+}
+
+function Card({ post, accounts, open }: { post: OriginalPost; accounts: SocialAccount[]; open: (id: string) => void }) {
+  return <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-md">
+    <button type="button" className="group flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-offset-[-3px] [&>div]:w-full" onClick={() => open(post.id)}>
+      <Preview post={post} />
+      <div className="px-5 pt-4 pb-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+          {post.published ? date.format(new Date(post.published)) : "Date unavailable"}
+          {post.partial && <span className="text-amber-800">· Partial coverage</span>}
+          {post.rows.some(r => r.stale) && <span className="text-amber-800">· Stale data</span>}
+          <span aria-hidden="true" className="ml-auto text-lg leading-4 text-blue-600">↗</span>
+        </div>
+        <span className="mt-2 line-clamp-2 min-h-12 text-lg leading-6 font-semibold tracking-tight wrap-anywhere group-hover:text-blue-700">{post.title}</span>
+      </div>
+    </button>
+    <div className="mx-4 divide-y divide-slate-100 border-t border-slate-100 pb-2">
+      {post.breakdown.map(({ platform, copies, views: count, partial }) => {
+        const channels = accounts.filter(account => account.platform === platform);
+        const multiple = channels.length > 1;
+        return <div key={platform} className={multiple ? "py-1.5" : "py-0.5"}>
+          {multiple && <div className="flex items-center gap-2 px-1 py-1 text-sm font-semibold">
+            <Icon platform={platform}/>{platformNames[platform]}
+            <span className="ml-auto tabular-nums">{views(count)}{partial && count != null && "+"}</span>
+          </div>}
+          {channels.map(channel => {
+            const rows = copies.filter(row => row.account_id === channel.id);
+            const total = sumViews(rows);
+            const value = views(total.views) + (total.partial && total.views != null ? "+" : "");
+            const status = !rows.length ? "No publication" : total.views == null ? "Views unavailable" :
+              views(total.views) + (total.partial ? " known views" : " views");
+            const label = [platformNames[platform], channel.name, status].join(" · ");
+            return <button type="button" key={channel.id} aria-label={label} title={label}
+              disabled={!rows.length} onClick={() => open(rows[0].id)}
+              className={`flex w-full items-center gap-2 rounded-lg pr-1 text-left text-sm enabled:cursor-pointer enabled:hover:bg-blue-50 enabled:hover:text-blue-700 disabled:text-slate-500 ${multiple ? "min-h-8 pl-8 text-slate-700" : "min-h-10 pl-1"}`}>
+              {!multiple && <Icon platform={platform}/>}
+              <span className="min-w-0 wrap-anywhere">{channel.name}</span>
+              <span className="ml-auto font-semibold tabular-nums">{value}</span>
+            </button>;
+          })}
+        </div>;
+      })}
+    </div>
+  </article>;
+}
+
+type Props = {
+  accounts?: SocialAccount[];
+  publications?: PostPublication[];
+  loading: boolean;
+  failed: boolean;
+  refresh: () => void;
+  detail: (account: SocialAccount, id: string, close: () => void) => ReactNode;
+};
+
+export default function PostOverview({ accounts, publications, loading, failed, refresh, detail }: Props) {
+  const { navigation, updateNavigation } = useMarketingNavigation();
+  const [stories, setStories] = useState(false);
+  const [search, setSearch] = useState("");
+  const [popular, setPopular] = useState(false);
+  const [limit, setLimit] = useState(12);
+  const posts = useMemo(() => originalPosts(publications ?? []), [publications]);
+  const selected = posts.find(p => p.rows.some(r => r.id === navigation.socialPost));
+  const active = selected?.rows.find(r => r.id === navigation.socialPost);
+  const account = accounts?.find(a => a.id === active?.account_id);
+  const open = (id: string) => {
+    updateNavigation({ socialPost: id });
+    window.scrollTo(0, 0);
+  };
+  const close = () => updateNavigation({ socialPost: "" });
+  const sourceDates = selected?.rows.flatMap(row => row.source_as_of ? [Date.parse(row.source_as_of)] : []) ?? [];
+  const warning = failed && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+    Couldn’t load the latest report. <button type="button" className="underline" onClick={refresh}>Try again</button>
+  </p>;
+  if (selected && active && accounts && account) return <section className="space-y-5">
+    <button type="button" onClick={close} className="text-sm font-semibold text-blue-700">← All posts</button>
+    {warning}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-2xl font-bold tracking-tight wrap-anywhere">{selected.title}</h2>
+      <span className="text-lg font-semibold">{selected.views == null ? "Views unavailable" :
+        views(selected.views) + (selected.partial ? " known views" : " total views")}</span>
+    </div>
+    <div className="space-y-1 text-sm text-slate-600">
+      {sourceDates.length > 0 && <p>Provider timestamps · {sync.formatRange(Math.min(...sourceDates), Math.max(...sourceDates))} Dubai</p>}
+      {selected.inferred && <p>Some copies were matched by caption and publication date. Select an account to check the original.</p>}
+    </div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+      {accounts.flatMap(a => {
+        const copies = selected.rows.filter(r => r.account_id === a.id);
+        return (copies.length ? copies : [null]).map(row =>
+          <button type="button" key={row?.id ?? a.id} disabled={!row} aria-pressed={row?.id === active.id}
+          className="rounded-xl border border-slate-200 bg-white p-3 text-left enabled:hover:border-blue-400 disabled:opacity-60 aria-pressed:border-blue-600 aria-pressed:bg-blue-50"
+          onClick={() => row && open(row.id)}>
+          <span className="flex items-center gap-2 font-semibold"><Icon platform={a.platform as Platform}/>{row ? views(row.views) : "—"}<span className="sr-only">{a.platform}</span></span>
+          <span className="mt-2 block text-xs wrap-anywhere">{a.name}</span>
+          {!row && <span className="text-xs text-slate-500">No publication</span>}
+          {row && row.views == null && <span className="text-xs text-slate-500">Views unavailable</span>}
+          </button>
+        );
+      })}
+    </div>
+    {detail(account, active.id, close)}
+  </section>;
+
+  const attention = accounts?.filter(a => !a.enabled || a.status !== "connected" || !a.last_success_at) ?? [];
+  const updates = accounts?.flatMap(a => a.last_success_at ? [Date.parse(a.last_success_at)] : []) ?? [];
+  const term = search.trim().toLowerCase();
+  const filtered = posts.filter(p => (p.format === "story") === stories &&
+    (!term || p.title.toLowerCase().includes(term) || p.rows.some(r => r.caption?.toLowerCase().includes(term))));
+  if (popular) filtered.sort((a,b) => (b.views ?? -1) - (a.views ?? -1));
+  const completeRoster = accounts?.length === 7 && new Set(accounts.map(a => a.id)).size === 7 &&
+    accounts.every(a => Object.hasOwn(platformNames, a.platform)) &&
+    publications?.every(row => accounts.some(a => a.id === row.account_id && a.platform === row.platform));
+  return <section className="space-y-5 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight">Organic Social</h2>
+        <p className="mt-1 text-sm text-slate-500">{accounts && accounts.length + " accounts"}
+          {!!updates.length && " · Latest sync " + sync.format(Math.max(...updates)) + " Dubai"}
+        </p>
+        {attention.length > 0 && <button type="button" className="mt-1 text-sm font-medium text-amber-800 hover:underline"
+          onClick={() => updateNavigation({ socialTab: "overview", socialAccount: attention[0].id, socialPost: "" })}>
+          {attention.length === 1 ? "Sync issue · " + attention[0].name : "Sync issues · " + attention.length + " accounts"} →
+        </button>}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" className={control} onClick={refresh} disabled={loading} aria-label="Refresh stored reports">
+          <svg aria-hidden="true" className={loading ? "animate-spin" : ""} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 4v6h-6M20.5 10a9 9 0 1 0 0 5"/></svg>
+        </button>
+        <button type="button" className="rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+          onClick={() => updateNavigation({ socialTab: "overview", socialPost: "" })}>Account analytics →</button>
+      </div>
+    </div>
+    {warning}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex rounded-xl bg-slate-200/70 p-1">
+        {["Posts", "Stories"].map((name, i) => <button type="button" key={name} onClick={() => {setStories(!!i); setLimit(12);}}
+          aria-pressed={stories === !!i} className="rounded-lg px-4 py-1.5 text-sm font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-slate-950 aria-pressed:shadow-xs">{name}</button>)}
+      </div>
+      <div className="flex w-full gap-2 sm:w-auto">
+        <input type="search" value={search} placeholder="Search posts" aria-label="Search posts" onChange={e => {setSearch(e.target.value); setLimit(12);}}
+          className={control + " min-w-0 flex-1 sm:w-64"}/>
+        <select aria-label="Sort posts" value={popular ? "views" : "newest"} className={control}
+          onChange={e => {setPopular(e.target.value === "views"); setLimit(12);}}>
+          <option value="newest">Newest first</option><option value="views">Most views</option>
+        </select>
+      </div>
+    </div>
+    {!publications || !accounts ? !failed && <p role="status">Loading posts…</p> :
+      !completeRoster ? <p role="alert">The seven-account catalogue is incomplete. Refresh the stored reports to try again.</p> :
+      !filtered.length ?
+      <p className="py-12 text-center text-slate-600">No {stories ? "stories" : "posts"} found.</p> : <>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {filtered.slice(0, limit).map(post => <Card post={post} accounts={accounts} key={post.id} open={open} />)}
+      </div>
+      {filtered.length > limit && <div className="text-center"><button type="button" className={control} onClick={() => setLimit(n => n + 12)}>Show more {stories ? "stories" : "posts"}</button></div>}
+    </>}
+  </section>;
+}

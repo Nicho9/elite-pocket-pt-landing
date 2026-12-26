@@ -49,3 +49,16 @@ test('history uses push for selections, replace for a continuing search edit, no
 test('blocked preference storage does not break URL navigation',()=>{
  const h=load();h.window.sessionStorage.setItem=()=>{throw Error('blocked');};assert.doesNotThrow(()=>h.updateMarketingNavigation({section:'social'}));assert.equal(h.calls.length,1);
 });
+test('Social opens the original posts and still supports direct account and content links',()=>{
+ const h=load();
+ assert.equal(h.readMarketingNavigation('section=social').socialTab,'posts');
+ const legacy='section=social&socialAccount=51fa7116-09d0-4ae5-a5d0-beb9a269a55d';
+ assert.equal(h.readMarketingNavigation(legacy).socialTab,'overview');
+ assert.equal(h.readMarketingNavigation(h.writeMarketingNavigation(legacy,{socialTab:'posts'})).socialTab,'posts');
+ for(const socialTab of ['overview','content','posts']){
+  const socialPost='51fa7116-09d0-4ae5-a5d0-beb9a269a55d';
+  const q=h.writeMarketingNavigation('section=social',{socialTab,socialPost});
+  assert.equal(h.readMarketingNavigation(q).socialTab,socialTab);
+  assert.equal(h.readMarketingNavigation(q).socialPost,socialPost);
+ }
+});

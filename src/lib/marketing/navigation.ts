@@ -8,13 +8,13 @@ const sections = ["overview", "recommendations", "customers", "acquisition", "re
 const periods: Period[] = ["7", "30", "90", "month", "previous", "all", "custom"];
 const sorts = ["posts.views", "posts.engagement", "posts.reach", "newest", "oldest"] as const;
 export type MarketingNavigation = {
-  section: typeof sections[number]; socialTab: "overview" | "content"; socialAccount: string;
+  section: typeof sections[number]; socialTab: "posts" | "overview" | "content"; socialAccount: string;
   socialPeriod: Period; socialFrom: string; socialTo: string; socialSearch: string;
   socialSort: typeof sorts[number]; socialFormat: string; socialUndated: boolean;
   socialPage: number; socialPost: string;
 };
 export const navigationDefaults: MarketingNavigation = {
-  section: "overview", socialTab: "overview", socialAccount: "", socialPeriod: "30",
+  section: "overview", socialTab: "posts", socialAccount: "", socialPeriod: "30",
   socialFrom: "", socialTo: "", socialSearch: "", socialSort: "posts.views",
   socialFormat: "all", socialUndated: true, socialPage: 1, socialPost: "",
 };
@@ -37,9 +37,13 @@ export function readMarketingNavigation(query: string): MarketingNavigation {
     const value = p.get(key); return values.includes(value as T) ? value as T : fallback;
   };
   const page = Number(p.get("socialPage"));
+  const socialAccount = identifier(p.get("socialAccount"));
+  // Older account links omitted the overview tab.
+  const fallbackTab = p.has("socialTab") || socialAccount ? "overview" : "posts";
   return {
-    section: choice("section", sections, "overview"), socialTab: choice("socialTab", ["overview", "content"], "overview"),
-    socialAccount: identifier(p.get("socialAccount")), socialPeriod: choice("socialPeriod", periods, "30"),
+    section: choice("section", sections, "overview"),
+    socialTab: choice("socialTab", ["posts", "overview", "content"], fallbackTab),
+    socialAccount, socialPeriod: choice("socialPeriod", periods, "30"),
     socialFrom: date(p.get("socialFrom")), socialTo: date(p.get("socialTo")), socialSearch: (p.get("socialSearch") ?? "").slice(0,500),
     socialSort: choice("socialSort", sorts, "posts.views"),
     socialFormat: choice("socialFormat", ["all", "video", "reel", "story", "image", "carousel", "text", "unknown"], "all"),
@@ -51,7 +55,8 @@ export function writeMarketingNavigation(query: string, patch: Partial<Marketing
   const p = new URLSearchParams(query), next = { ...readMarketingNavigation(query), ...patch };
   for (const key of keys) {
     // Always retain section so an explicit Overview entry wins over saved preferences.
-    if (key !== "section" && next[key] === navigationDefaults[key]) p.delete(key);
+    const keepPosts = key === "socialTab" && next.socialAccount;
+    if (key !== "section" && !keepPosts && next[key] === navigationDefaults[key]) p.delete(key);
     else p.set(key, String(next[key]));
   }
   return p.toString();

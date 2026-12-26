@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import PostOverview from "./PostOverview";
+import type { PostPublication } from "../../../lib/marketing/organicPosts";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import { periodComparison, publicationComparison, datedMeasurements, safePublicationUrl, type Comparison, latestFollowers, accountMeasurements, comparisonGroup, dubaiDate, filterPublications, lifetimeMetric, metricLabel,
   metricValue, reportingRange, retentionSeries, type CurvePoint, type DateRange, type Measurement,
@@ -105,20 +107,20 @@ function History({ account, range, getToken, revision }: { account: SocialAccoun
       <p className="mt-3 text-xs text-slate-500">Report retrieved {time(report.data.retrieved_at)}. Retrieval is not provider freshness.</p></>}
   </Panel>;
 }
-function ContentDetail({ account, publication, getToken, revision, close }: { account: SocialAccount; publication: string; getToken: () => Promise<string>; revision: number; close: () => void }) {
+function ContentDetail({ account, publication, getToken, revision, close, embedded = false }: { embedded?: boolean; account: SocialAccount; publication: string; getToken: () => Promise<string>; revision: number; close: () => void }) {
   const report = useReport<Base & { publications: Publication[] }>(`/api/admin/marketing/social?section=detail&account=${account.id}&publication=${publication}`, getToken, revision);
-  useEffect(() => { document.getElementById("organic-content-detail")?.scrollIntoView({ block: "start" }); }, []);
+  useEffect(() => { if (!embedded) document.getElementById("organic-content-detail")?.scrollIntoView({ block: "start" }); }, [embedded]);
   const post = report.data?.publications[0];
   const primary = ["posts.views", "posts.reach", "posts.engagement", "posts.averageWatchTime", "posts.totalWatchTime", "posts.clicks"];
   const curves = post?.metrics.filter(m => m.name.endsWith("retentionCurve")) ?? [];
   return <div id="organic-content-detail" className="scroll-mt-6"><Panel title="Individual content analytics" report={report}>
-    <button className={`${control} mt-4`} onClick={close}>Close content details</button>
+    {!embedded && <button className={`${control} mt-4`} onClick={close}>Close content details</button>}
     {post && <>
       <p className="mt-4 break-all font-medium">{post.native_id}</p><p className="mt-1 text-sm text-slate-500">{account.name} · {post.format ?? "Format unavailable"} · Published {time(post.published_at)}</p>
       <div className="mt-4 flex items-start gap-4">
           <PublicationThumbnail publication={post} />
           <div className="min-w-0">
-            <p className="whitespace-pre-line text-sm">{post.caption || "Caption unavailable"}</p>
+            <p className="whitespace-pre-line text-sm wrap-anywhere">{post.caption || "Caption unavailable"}</p>
             {safePublicationUrl(post.permalink) && <a href={safePublicationUrl(post.permalink)!} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium text-blue-600">View original publication ↗</a>}
           </div>
         </div>
@@ -395,7 +397,7 @@ function AccountDashboard({ account, getToken, revision, tab, setTab, selector }
   const invalid=period==="custom"&&(!from||!to||from>to);
   const report=useReport<Base & {account:SocialAccount;metrics:Measurement[];coverage:{publications:number}}>(`/api/admin/marketing/social?section=account&account=${account.id}`,getToken,revision);
   const source=report.data?.account??account;
-  const overdue=!source.last_success_at||clock.getTime()-Date.parse(source.last_success_at)>2*3600000;
+  const overdue=!source.enabled||source.status!=="connected"||!source.last_success_at||clock.getTime()-Date.parse(source.last_success_at)>2*3600000;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3">
       {selector}
@@ -533,7 +535,7 @@ function SocialWorkspace({account, range, getToken, revision, metrics, publicati
         <DashboardKPI label="Imported publications" value={catalogue.data ? rows.length.toLocaleString("en-GB") : "Unavailable"} symbol="▤" change={publicationChange} note="Published in selected period · retained records" />
         <DashboardKPI label="Post views" value={metricValue(views)} symbol="◎" change={viewsChange} cohort metric={views} note="Posts published in provider window" />
         <DashboardKPI label="Engagements" value={metricValue(engagement)} symbol="✧" change={engagementChange} cohort metric={engagement} note="Posts published in provider window" />
-        <DashboardKPI label="Last sync" value={time(lastSync)} symbol="↻" note="Hourly data import" />
+        <DashboardKPI label="Last sync" value={time(lastSync)} symbol="↻" note="Last successful import" />
       </div>
       {history.loading && <p role="status" className="text-xs text-slate-500">Refreshing history; retained dated measurements remain visible.</p>}
       {history.failed && <p role="alert" className="text-xs text-amber-800">History refresh failed. Charts use available retained dated measurements. <button className="underline" onClick={history.refresh}>Retry history</button></p>}
@@ -608,13 +610,33 @@ function CommercialContext({ getToken, revision }: { getToken: () => Promise<str
   </Panel>;
 }
 export default function OrganicSocial({ getToken, revision, onBack }: { getToken: () => Promise<string>; revision: number; onBack?:()=>void }) {
-  const report=useReport<Base & {accounts:SocialAccount[]}>("/api/admin/marketing/social?section=accounts",getToken,revision);
+  const [refresh,setRefresh]=useState(0);
+  const report=useReport<Base & {accounts:SocialAccount[]}>("/api/admin/marketing/social?section=accounts",getToken,revision+refresh);
   const { navigation, updateNavigation } = useMarketingNavigation();
   const accountId=navigation.socialAccount, tab=navigation.socialTab;
   const setAccountId=(id:string)=>updateNavigation({socialAccount:id,socialPost:""});
-  const setTab=(value:"overview"|"content")=>updateNavigation({socialTab:value});
+  const setTab=(value:"overview"|"content")=>updateNavigation({socialTab:value, socialPost:""});
   const account=report.data?.accounts.find(a=>a.id===accountId)??report.data?.accounts[0];
-  const [refresh,setRefresh]=useState(0);
+  const posts = useReport<Base & {publications:PostPublication[]}>(
+    tab === "posts" ? "/api/admin/marketing/social?section=posts" : null, getToken, revision + refresh
+  );
+  // Re-read the stored report while visible. Only the database scheduler contacts Zernio.
+  useEffect(() => {
+    const reload = () => { if (!document.hidden) setRefresh(v => v + 1); };
+    const timer = window.setInterval(reload, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", reload);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", reload);
+    };
+  }, []);
+  if (tab === "posts") return <PostOverview
+    accounts={report.data?.accounts} publications={posts.data?.publications}
+    loading={report.loading || posts.loading} failed={report.failed || posts.failed}
+    refresh={() => setRefresh(v => v+1)}
+    detail={(account, id, close) => <ContentDetail embedded account={account} publication={id}
+      getToken={getToken} revision={revision+refresh} close={close}/>}
+  />;
   const selector=<label className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:w-[290px]">
     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold uppercase text-white" aria-hidden="true">{account?.platform.slice(0,1)}</span>
     <span className="sr-only">Social account</span><select aria-label="Social account" className="min-w-0 w-full bg-white text-sm font-semibold text-slate-900" value={account?.id??""} onChange={e=>setAccountId(e.target.value)}>{report.data?.accounts.map(a=><option key={a.id} value={a.id}>{a.name} · {a.platform}</option>)}</select>
@@ -622,14 +644,16 @@ export default function OrganicSocial({ getToken, revision, onBack }: { getToken
   return <div className="grid min-h-[900px] bg-[#f8faff] text-slate-950 lg:grid-cols-[185px_minmax(0,1fr)]">
     <aside className="flex flex-col border-b border-slate-200 bg-white/70 p-4 lg:border-b-0 lg:border-r">
       <div className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-5 text-sm font-bold"><span className="rounded-lg bg-blue-600 p-2 text-white"><DashboardIcon symbol="▱"/></span>Social Analytics</div>
-      <nav aria-label="Organic social pages" className="flex gap-2 lg:flex-col">{(["overview","content"] as const).map(t=><button key={t} onClick={()=>setTab(t)} aria-current={tab===t?"page":undefined} className={`flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold capitalize ${tab===t?"bg-blue-50 text-blue-600":"text-slate-700 hover:bg-slate-50"}`}><DashboardIcon symbol={t==="overview"?"▱":"▷"}/>{t}</button>)}</nav>
+      <nav aria-label="Organic social pages" className="flex flex-wrap gap-2 lg:flex-col">
+        <button type="button" className="rounded-lg px-3 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50" onClick={()=>updateNavigation({socialTab:"posts", socialPost:""})}>← All posts</button>
+        {(["overview","content"] as const).map(t=><button key={t} onClick={()=>setTab(t)} aria-current={tab===t?"page":undefined} className={`flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold capitalize ${tab===t?"bg-blue-50 text-blue-600":"text-slate-700 hover:bg-slate-50"}`}><DashboardIcon symbol={t==="overview"?"▱":"▷"}/>{t}</button>)}</nav>
       <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-xs text-slate-500 lg:mt-auto">
         <p>{report.data?.accounts.length??"—"} independently reported accounts</p><p>Read-only analytics</p>
         {onBack&&<button onClick={onBack} className="text-blue-700">← Marketing reports</button>}
       </div>
     </aside>
     <div className="min-w-0">
-      <div className="flex h-12 items-center justify-end gap-3 border-b border-slate-100 bg-white/60 px-5 text-xs text-slate-500"><span>Administrator</span><button className="rounded-lg border border-slate-200 px-3 py-1.5" onClick={()=>{setRefresh(v=>v+1);report.refresh();}}>Refresh analytics</button></div>
+      <div className="flex h-12 items-center justify-end gap-3 border-b border-slate-100 bg-white/60 px-5 text-xs text-slate-500"><span>Administrator</span><button className="rounded-lg border border-slate-200 px-3 py-1.5" onClick={()=>{setRefresh(v=>v+1);}}>Refresh analytics</button></div>
       <div className="space-y-5 p-4 sm:p-6">
         <header><h2 className="text-[28px] font-bold tracking-tight">{tab==="overview"?"Organic Social Analytics":"Content Analytics"}</h2><p className="mt-1 text-sm text-slate-600">{tab==="overview"?"Audience growth and content performance":"See which posts are driving views, reach and engagement"}</p></header>
         {report.loading&&<p role="status" className="text-xs text-slate-500">Refreshing connected account catalogue…</p>}

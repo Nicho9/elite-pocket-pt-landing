@@ -104,3 +104,18 @@ test('retained publication comparisons use dated cohorts and classify Reels with
  const r={from:'2026-12-06',to:'2026-12-12'},rows=[post('a',{format:'reel',published_at:'2026-12-07T00:00:00Z'}),post('b',{published_at:'2026-12-02T00:00:00Z'}),post('c',{published_at:null})];
  assert.equal(h.publicationComparison(rows,r,'video').percent,0);assert.equal(h.publicationComparison(rows,r).current,1);
 });
+test('post catalogue is admin-only, private, parameter-free and fails closed',async()=>{
+ const denied=route({error:Response.json({error:'Denied'},{status:403})});
+ assert.equal((await denied.get('?section=posts')).status,403);
+ assert.equal(denied.calls.length,0);
+ const r=route({}, {data:{schema_version:1,retrieved_at:'2026-12-26T08:00:00Z',publications:[]}});
+ for(const query of ['?section=posts&account=abc','?section=posts&section=history']){
+   assert.equal((await r.get(query)).status,400);
+ }
+ assert.equal(r.calls.length,0);
+ const res=await r.get('?section=posts');
+ assert.equal(res.status,200);
+ assert.equal(res.headers.get('cache-control'),'private, no-store');
+ assert.deepEqual(r.calls,[{name:'marketing_organic_posts_v1',args:undefined}]);
+ assert.equal((await route().get('?section=posts')).status,503);
+});
