@@ -14,7 +14,7 @@ const allowed=[
   /^\.vercelignore$/,
   /^commercial-evergreen\/supabase\/(?:\.gitignore|migrations\/\d+_transformation_guest_checkout\.sql)$/,
   /^commercial-evergreen\/tests\/guest\.sql$/,
-  /^tests\/(?:commercial-offers|manual-fulfilment|transformation-dates|webinar-catalogue|website-only)\.test\.mjs$/,
+  /^tests\/(?:commercial-offers|management-portal|manual-fulfilment|transformation-dates|webinar-catalogue|website-only)\.test\.mjs$/,
   /^tests\/vip-(?:coaching|training|programming)\.browser\.cjs$/,
   /^tests\/website-scope\.mjs$/,
   /^src\/lib\/commercial\/(?:checkout|reconcile|stripe|guestNotification)\.ts$/,
@@ -31,6 +31,7 @@ for (const path of paths) {
 }
 for (const path of ["package-lock.json","package.json","src/app/api/stripe/webhook","src/app/api/internal",
   "src/app/api/customer-communications","src/app/api/admin/transformations/route.ts","src/app/admin/vip-clients","src/app/api/admin/vip-clients",
+  "src/lib/managementNavigation.ts","src/app/admin/portal","src/app/admin/_components/ManagementShell.tsx",
   "src/app/account","src/app/checkout","src/app/api/post-workout-webinar"]) {
   assert.equal(git("diff","--name-only",baseline,"--",path),"",path);
 }
