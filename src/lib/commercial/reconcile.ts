@@ -121,8 +121,19 @@ export async function reconcile(o:Order,event?:string,priorRefund=false,failed=f
   if (o.state==="review" && !["refunded","ended"].includes(result.state)) return o;
   if (o.state===result.state && !event && !!result.cancel_at_end===o.cancel_at_end &&
       (!result.end_at || Date.parse(result.end_at)===Date.parse(o.end_at!))) return o;
-  return rpc<Order>(guest?"challenge_settle":"settle",{...result,id:o.id,customer:o.customer,session:o.session,
-    revision:o.revision,event:event??("read-"+randomUUID())});
+  const settlement={...result,id:o.id,customer:o.customer,session:o.session,
+    revision:o.revision,event:event??("read-"+randomUUID())};
+  if (!guest || result.state!=="expired") return rpc<Order>(guest?"challenge_settle":"settle",settlement);
+  try {
+    return await rpc<Order>("challenge_settle",settlement);
+  } catch (error) {
+    // Stripe sends the expiry event while the browser is cancelling. Either
+    // can commit first. Acknowledge only the identical, persisted expiration.
+    const saved=await rpc<Order>("order",{id:o.id});
+    if (saved.id===o.id && saved.offer==="challenge" && saved.uid===null && saved.session===o.session &&
+        saved.revision>o.revision && saved.state==="expired" && !saved.payment && !saved.paid_at) return saved;
+    throw error;
+  }
 }
 
 export async function consume(s:Stripe,e:Stripe.Event) {

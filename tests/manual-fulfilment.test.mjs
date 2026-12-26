@@ -333,6 +333,30 @@ test("guest completed, asynchronous failure and late successful evidence are ver
     assert.equal(h.calls.length,0);
   }
 });
+test("simultaneous browser and Stripe expiration acknowledge only the same committed guest cancellation",async()=>{
+  const {session,o,store,rec,stripe}=guestFixture();
+  Object.assign(session,{status:"expired",payment_status:"unpaid",payment_intent:null});
+  let saved={...o};
+  const event={id:"evt_expired",type:"checkout.session.expired",livemode:false,data:{object:session}};
+  let writes=0;
+  store.rpc=async(op,p)=>{
+    if(op==="order")return {...saved};
+    assert.equal(op,"challenge_settle");
+    assert.equal(p.state,"expired");
+    if(p.revision!==saved.revision)throw Error("stale revision");
+    writes++;
+    saved={...o,revision:o.revision+1,state:"expired"};
+    return {...saved};
+  };
+  const [browser]=await Promise.all([rec.reconcile(o),rec.consume(stripe,event)]);
+  assert.equal(browser.state,"expired");
+  assert.equal(writes,1);
+  assert.equal((await rec.reconcile(o)).state,"expired");
+  for(const change of [{state:"open"},{state:"paid"},{session:"cs_test_wrong"},{payment:"pi_wrong"},{uid}]){
+    saved={...o,state:"expired",revision:o.revision+1,...change};
+    await assert.rejects(rec.reconcile(o),/stale revision/);
+  }
+});
 test("only verified guest payment sends separate idempotent owner and buyer confirmations",async()=>{
   const {o}=guestFixture();
   const sent=new Set(),calls=[],outbox=[];
