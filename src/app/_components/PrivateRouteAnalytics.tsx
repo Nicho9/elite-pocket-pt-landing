@@ -9,6 +9,7 @@ const PUBLIC_ANALYTICS_PATHS = new Set([
   "/elite-band",
   "/how-to",
   "/newsletter",
+  "/48-hour-analysis",
   "/privacy",
   "/support",
   "/terms",

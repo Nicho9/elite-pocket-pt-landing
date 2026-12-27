@@ -10,6 +10,7 @@ import {
 const PUBLIC_PATHS = new Set([
   "/",
   "/newsletter",
+  "/48-hour-analysis",
   "/consultations",
   "/vip-webinars",
   "/vip-webinars/post-workout-nutrition",

@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
       },
       ...[
         "/admin/:path*",
+        "/48-hour-analysis/:path*",
         "/account/:path*",
         "/api/:path*",
         "/cancellation-feedback/:path*",

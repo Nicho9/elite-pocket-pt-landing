@@ -2,7 +2,7 @@
 const PROJECT = "prj_Y9UdFtSmJKFiN6VuMYdbqQjZdQiA";
 const TEAM = "team_ruPT81i4pm2nDAsn37ocnRvT";
 
-const FILTER = "requestPath in ('/','/newsletter','/consultations','/vip-webinars','/vip-webinars/post-workout-nutrition','/vip-webinars/post-workout-nutrition/register','/elite-band','/how-to','/elite-8-week-transformation')";
+const FILTER = "requestPath in ('/','/48-hour-analysis','/newsletter','/consultations','/vip-webinars','/vip-webinars/post-workout-nutrition','/vip-webinars/post-workout-nutrition/register','/elite-band','/how-to','/elite-8-week-transformation')";
 
 class AnalyticsError extends Error {
   constructor(readonly reason: "unavailable" | "plan_required" | "period_unavailable") {

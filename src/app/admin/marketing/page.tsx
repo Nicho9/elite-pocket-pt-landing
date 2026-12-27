@@ -29,6 +29,7 @@ const channels = [
 const destinations = [
   ["/", "Homepage"],
   ["/newsletter", "Newsletter"],
+  ["/48-hour-analysis", "48-hour analysis"],
   ["/consultations", "Consultations"],
   ["/vip-webinars", "Webinar catalogue"],
   ["/vip-webinars/post-workout-nutrition", "Post-Workout Nutrition Blueprint"],
@@ -249,6 +250,7 @@ function MarketingPage() {
 
 
   const canReport = access.status === "authorized";
+  const analysis = useReportSection<Record<string,number>>("/api/admin/marketing/analysis", getBusinessToken, canReport && activeSection === "leads", revision);
   const campaignReports = canReport && activeSection === "campaigns";
   const acquisition = useReportSection<AcquisitionReport>("/api/admin/marketing/report?section=acquisition", getBusinessToken, canReport && (activeSection === "campaigns" || activeSection === "revenue"), revision);
   const commercial = useReportSection<CommercialReport>("/api/admin/marketing/report?section=commercial", getBusinessToken, canReport && activeSection === "revenue");
@@ -452,6 +454,20 @@ function MarketingPage() {
             </button>
           ))}
         </nav>
+
+        {activeSection === "leads" && <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="text-xl font-bold">48-hour analysis</h2>
+          <p className="mt-1 text-sm text-slate-600">Diaries opened in the last 30 days. Delivery requires a signed provider event.</p>
+          {analysis.data && <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            {[["registrations","Registrations"],["completed","Submitted diaries"],["accepted","Reports accepted"],
+              ["delivered","Reports delivered"],["failed","Reports needing review"],["converted","Matched purchases"]].map(([key,label])=>
+              <div className="rounded-lg bg-slate-50 p-3" key={key}><dt className="text-sm text-slate-600">{label}</dt>
+                <dd className="mt-2 text-2xl font-semibold">{analysis.data?.[key]??"—"}</dd></div>)}
+          </dl>}
+          <p className="mt-3 text-xs text-slate-600">Purchases count consenting diaries with a matching first non-refunded purchase after submission in main-project commercial reporting. Independent guest orders are outside this match. A match does not establish causation.</p>
+          {reportFeedback(analysis,"48-hour analysis")}
+          {analysis.failed&&<button onClick={analysis.refresh}>Retry</button>}
+        </section>}
 
         {activeSection === "traffic" && (
           <TrafficAnalytics getToken={getBusinessToken} />

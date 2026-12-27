@@ -1,0 +1,189 @@
+import { after, NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { json, readObject } from "@/lib/newsletterDelivery/service";
+import { getMarketingRequestIdentity } from "@/lib/marketing/requestIdentity";
+import { verifyMarketingSessionToken } from "@/lib/marketing/session";
+import {
+  MARKETING_CONSENT_COOKIE,
+  MARKETING_SESSION_COOKIE,
+  parseMarketingConsent,
+} from "@/lib/marketing/consent";
+import {
+  type Diary,
+  entrySchema,
+  localDate,
+  nextDay,
+  profileSchema,
+  reviewReady,
+  summary,
+} from "@/lib/analysis/diary";
+import { personalise } from "@/lib/analysis/coaching";
+import { buildReport } from "@/lib/analysis/report";
+import { aiCap, analyze } from "@/lib/analysis/analyze";
+import { deliver } from "@/lib/analysis/mail";
+import { failure, origin, Problem, rpc, sign, token, verify } from "@/lib/analysis/server";
+
+export const maxDuration = 60;
+const cookie = "eppt_analysis48";
+function setSession(id?: string) {
+  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+  const maxAge = id ? 7 * 86400 : 0;
+  response.cookies.set(cookie, id ? token("diary", id, Date.now() + maxAge * 1000) : "", {
+    maxAge,
+    path: "/api/analysis",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: origin().startsWith("https:"),
+  });
+  return response;
+}
+function owner(r: NextRequest) {
+  const values = r.cookies.getAll(cookie);
+  if (values.length !== 1) throw new Problem("Use your email to open your diary.", 401);
+  return verify(values[0].value, "diary");
+}
+function state(id: string, d: Diary) {
+  return json({
+    ...d,
+    scope: sign("scope/" + id),
+    mail: undefined,
+    report_mail: undefined,
+    report_ai: undefined,
+    ai: !!aiCap(),
+  });
+}
+export async function GET(r: NextRequest) {
+  try {
+    const id = owner(r);
+    return state(id, await rpc<Diary>("read", { id }));
+  } catch (e) {
+    return failure(e);
+  }
+}
+async function dispatch(mail: string) {
+  // The database claim survives interruptions. The worker retries the same ID.
+  try {
+    await deliver(mail);
+  } catch {
+    console.warn("analysis48_delivery_pending");
+  }
+}
+export async function POST(r: NextRequest) {
+  try {
+    const site = origin();
+    if (
+      r.headers.get("origin") !== site || r.headers.get("sec-fetch-site") === "cross-site" ||
+      !r.headers.get("content-type")?.startsWith("application/json")
+    ) throw new Problem("Please use the EPPT website.", 403);
+    const op = r.nextUrl.searchParams.get("action");
+    const id = op === "access" || op === "redeem" || op === "logout" ? "" : owner(r);
+    const body = await readObject(r, op === "analyze" ? 3000000 : 32000).catch(() => {
+      throw new Problem("Invalid request or file too large.");
+    });
+    if (op === "logout") return setSession();
+    // A different diary may have been opened in a second tab on the same device.
+    if (id && body.scope !== sign("scope/" + id)) {
+      throw new Problem("Your signed-in diary changed. Please reopen it.", 409);
+    }
+    if (op === "access") {
+      const email = z.email().max(254).parse(String(body.email ?? "").trim().toLowerCase());
+      if (body.consent !== true) throw new Problem("Please confirm you requested this email.");
+      if (process.env.ANALYSIS48_MAIL_ENABLED !== "true" || !process.env.RESEND_API_KEY) throw Error();
+      const ip = getMarketingRequestIdentity(r) ?? (site.startsWith("http://127.0.0.1:") ? "local" : null);
+      if (!ip) throw Error();
+      const result = await rpc<{ mail?: string }>("access", { email, bucket: sign("ip/" + ip) });
+      if (result.mail) await dispatch(result.mail);
+      return json({ ok: true });
+    }
+    if (op === "redeem") {
+      const link = verify(z.string().max(160).parse(body.token), "link");
+      const result = await rpc<{ id: string }>("redeem", { link });
+      return setSession(result.id);
+    }
+    if (op === "analyze") return json(await analyze(id, body));
+    const revision = z.number().int().nonnegative().parse(body.revision);
+    if (op === "register") {
+      const fields = profileSchema.parse(body.profile);
+      const profile = { ...fields, start: localDate(fields.zone) };
+      const allowed = process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true" &&
+        parseMarketingConsent(r.cookies.get(MARKETING_CONSENT_COOKIE)?.value) !== "declined";
+      let session = null;
+      if (allowed) {
+        try {
+          session = verifyMarketingSessionToken(r.cookies.get(MARKETING_SESSION_COOKIE)?.value);
+        } catch { /* Missing campaign configuration must not interrupt registration. */ }
+      }
+      return state(id, await rpc<Diary>("register", { id, revision, profile, session }));
+    }
+    const diary = await rpc<Diary>("read", { id });
+    if (!diary.profile || diary.submitted || diary.revision !== revision) {
+      throw new Problem("Refresh to see your latest diary.", 409);
+    }
+    const { profile, entries, complete } = diary;
+    if (op === "submit") {
+      if (body.confirm !== true || !reviewReady(diary)) {
+        throw new Problem("Finish both days before submitting.");
+      }
+      const report = buildReport(profile, entries);
+      const result = await rpc<Diary & { mail: string; report_mail: string; report_ai: boolean }>("submit", {
+        cap: aiCap(),
+        id,
+        revision,
+        report,
+      });
+      // The successful submit is the only caller allowed to generate the report.
+      // Confirmation starts immediately. An interrupted request leaves the saved
+      // factual review available to the existing retry worker.
+      const confirmation = dispatch(result.mail);
+      if (result.report_ai) {
+        const coached = await personalise(profile, entries, report).catch(() => {
+          console.warn("analysis48_report_fallback");
+          return report;
+        });
+        try {
+          const saved = await rpc<{ report: typeof report }>("finish_report", {
+            id,
+            mail: result.report_mail,
+            report: coached,
+          });
+          result.report = saved.report;
+        } catch {
+          console.warn("analysis48_report_pending");
+        }
+      }
+      await confirmation;
+      after(() => dispatch(result.report_mail));
+      return state(id, result);
+    }
+    const day = z.union([z.literal(0), z.literal(1)]).parse(body.day);
+    if (nextDay(profile.start, day) > localDate(profile.zone)) {
+      throw new Problem("That diary day hasn’t started yet.");
+    }
+    if (op === "save") {
+      const entry = entrySchema.parse(body.entry);
+      const i = entries.findIndex((e) => e.id === entry.id);
+      if (entry.day !== day || i >= 0 && (entries[i].day !== day || entries[i].kind !== entry.kind)) {
+        throw new Problem("Invalid entry.");
+      }
+      if (i < 0) entries.push(entry);
+      else entries[i] = entry;
+      complete[day] = false;
+    } else if (op === "delete") {
+      const i = entries.findIndex((e) => e.id === body.entryId && e.day === day);
+      if (i < 0) throw new Problem("Entry not found.");
+      entries.splice(i, 1);
+      complete[day] = false;
+    } else if (op === "complete") {
+      if (!summary(entries, day).food.length) {
+        throw new Problem("Record your meals before finishing this day.");
+      }
+      complete[day] = z.boolean().parse(body.done);
+    } else throw new Problem("Unknown action.");
+    if (entries.length > 80 || Buffer.byteLength(JSON.stringify(entries)) > 170000) {
+      throw new Problem("Your diary is full. Shorten a workout or combine meal items.");
+    }
+    return state(id, await rpc<Diary>("save", { id, revision, entries, complete }));
+  } catch (e) {
+    return failure(e);
+  }
+}

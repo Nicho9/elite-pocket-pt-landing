@@ -62,6 +62,7 @@ const sourceNames: Record<string, string> = {
 
 const pageNames: Record<string, string> = {
   "/": "Homepage",
+  "/48-hour-analysis": "48-hour analysis",
   "/newsletter": "Newsletter",
   "/consultations": "Consultations",
   "/vip-webinars": "Webinar catalogue",
