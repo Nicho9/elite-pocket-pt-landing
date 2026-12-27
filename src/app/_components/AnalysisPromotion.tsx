@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function AnalysisPromotion() {
   return (
-    <section id="free-analysis" aria-labelledby="analysis-title" className="scroll-mt-20 bg-[#f6f7f9] px-4 pt-10 sm:px-7 lg:pt-16">
+    <section id="free-analysis" aria-labelledby="analysis-title" className="scroll-mt-20 bg-[#f6f7f9] px-4 py-10 sm:px-7 lg:py-16">
       <div className="mx-auto grid max-w-[76rem] items-center overflow-hidden rounded-[2rem] bg-[#0B1220] text-white sm:rounded-[3rem] md:grid-cols-[1.15fr_1fr]">
         <div className="px-6 pt-9 sm:px-10 sm:pt-12 md:py-12 lg:p-16">
           <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-blue-200">
