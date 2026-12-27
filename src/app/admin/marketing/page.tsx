@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import BusinessOverview from "./BusinessOverview";
+import AnalysisParticipant, { ParticipantRow, type Assessment, type Participant } from "./AnalysisParticipant";
 import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
 import TrafficAnalytics from "./TrafficAnalytics";
@@ -211,6 +212,43 @@ function reportFeedback(state: { data: unknown; retrievedAt?: string; loading: b
   </div>;
 }
 
+const analysisUrl = "/api/admin/marketing/analysis";
+function ParticipantDetails({ row, getToken, close }: {
+  row: Participant; getToken: () => Promise<string>; close: () => void;
+}) {
+  const detail = useReportSection<Assessment>(analysisUrl + "?id=" + row.id, getToken, true);
+  return <AnalysisParticipant participant={row} data={detail.data} failed={detail.failed} close={close} />;
+}
+
+function AnalysisParticipants({ getToken, revision }: { getToken: () => Promise<string>; revision: number }) {
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Participant | null>(null);
+  const list = useReportSection<{ rows: Participant[]; more: boolean }>(
+    analysisUrl + "?page=" + page, getToken, true, revision,
+  );
+  const data = list.selectionChanged || list.failed ? null : list.data;
+  return <div className="mt-6 border-t border-slate-200 pt-5">
+    <h3 className="text-lg font-semibold">Participants</h3>
+    {list.failed ? <p role="alert" className="mt-2 text-sm">Unable to load participants. <button onClick={list.refresh} className="font-semibold text-blue-700">Retry</button></p>
+      : !data ? <p role="status" className="mt-2 text-sm">Loading participants…</p>
+      : data.rows.length === 0 ? <p className="mt-2 text-sm text-slate-500">No participants to show.</p>
+      : <table aria-label="48-hour analysis participants" className="mt-3 block w-full text-left md:table">
+        <thead className="sr-only bg-slate-50 text-xs font-semibold text-slate-600 md:not-sr-only">
+          <tr>{["Name and email", "Registered (Dubai)", "Diary progress", "Submission", "Report delivery", "Details"].map(label =>
+            <th key={label} scope="col" className="px-3 py-3">{label}</th>)}</tr>
+        </thead>
+        <tbody className="block md:table-row-group">{data.rows.map(row =>
+          <ParticipantRow key={row.id} row={row} open={() => setSelected(row)} />)}</tbody>
+      </table>}
+    {(page > 1 || data?.more) && <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+      <button disabled={page === 1} onClick={() => setPage(page-1)} className="min-h-10 font-semibold text-blue-700 disabled:text-slate-400">Previous</button>
+      Page {page}
+      <button disabled={!data?.more} onClick={() => setPage(page+1)} className="min-h-10 font-semibold text-blue-700 disabled:text-slate-400">Next</button>
+    </div>}
+    {selected && <ParticipantDetails key={selected.id} row={selected} getToken={getToken} close={() => setSelected(null)} />}
+  </div>;
+}
+
 function MarketingPage() {
   const { navigation, updateNavigation } = useMarketingNavigation();
   const activeSection = navigation.section;
@@ -250,7 +288,7 @@ function MarketingPage() {
 
 
   const canReport = access.status === "authorized";
-  const analysis = useReportSection<Record<string,number>>("/api/admin/marketing/analysis", getBusinessToken, canReport && activeSection === "leads", revision);
+  const analysis = useReportSection<Record<string,number>>(analysisUrl, getBusinessToken, canReport && activeSection === "leads", revision);
   const campaignReports = canReport && activeSection === "campaigns";
   const acquisition = useReportSection<AcquisitionReport>("/api/admin/marketing/report?section=acquisition", getBusinessToken, canReport && (activeSection === "campaigns" || activeSection === "revenue"), revision);
   const commercial = useReportSection<CommercialReport>("/api/admin/marketing/report?section=commercial", getBusinessToken, canReport && activeSection === "revenue");
@@ -467,6 +505,7 @@ function MarketingPage() {
           <p className="mt-3 text-xs text-slate-600">Purchases count consenting diaries with a matching first non-refunded purchase after submission in main-project commercial reporting. Independent guest orders are outside this match. A match does not establish causation.</p>
           {reportFeedback(analysis,"48-hour analysis")}
           {analysis.failed&&<button onClick={analysis.refresh}>Retry</button>}
+          <AnalysisParticipants getToken={getBusinessToken} revision={revision} />
         </section>}
 
         {activeSection === "traffic" && (

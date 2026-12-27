@@ -120,6 +120,29 @@ begin
     from analysis48.diary y where x.id=(p->>'mail')::uuid and x.diary_id=y.id and y.email=lower(p->>'email')
      and x.attempts>0 and (x.provider is null or x.provider=p->>'provider');
    return '{}';
+ elsif op='participants' then
+   -- The admin list only needs a short summary. Fetch one extra row for pagination.
+   return (select jsonb_build_object('rows',coalesce(jsonb_agg(t order by t.registered desc,t.id desc),'[]'::jsonb))
+     from (
+       select x.id,x.profile->>'name' as name,x.email,x.registered,x.complete,
+         jsonb_array_length(x.entries)>0 as started,x.submitted,
+         case when y.failed then 'Failed'
+              when y.delivered is not null then 'Delivered'
+              when y.accepted is not null then 'Accepted'
+              when y.id is not null then 'Pending'
+              else 'Not queued' end as delivery
+       from analysis48.diary x left join analysis48.mail y on y.diary_id=x.id and y.kind='report'
+       where x.registered is not null and x.verified is not null and x.created>now()-interval '30 days'
+       order by x.registered desc,x.id desc limit 26 offset (p->>'offset')::int
+     ) t);
+ elsif op='participant' then
+   -- Read the saved assessment without creating a diary session or re-running analysis.
+   return jsonb_build_object('participant',(
+     select jsonb_build_object('profile',x.profile,'entries',x.entries,'complete',x.complete,
+       'submitted',x.submitted,'report',case when x.submitted is not null then x.report end)
+     from analysis48.diary x where x.id=(p->>'id')::uuid and x.registered is not null
+       and x.verified is not null and x.created>now()-interval '30 days'
+   ));
  elsif op='metrics' then
    -- Same first-purchase and refund filters as the existing acquisition funnel.
    -- A consented email match is an association, never proof of causation.

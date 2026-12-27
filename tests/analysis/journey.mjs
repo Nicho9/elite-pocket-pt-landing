@@ -262,7 +262,21 @@ async function run() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
   };
   try {
-    await page.goto(base + "/48-hour-analysis", { waitUntil: "networkidle" });
+    await page.goto(base + "/");
+    const promo = page.locator("#free-analysis");
+    const start = promo.getByRole("link", { name: "Start my free analysis" });
+    assert.equal(await start.getAttribute("href"), "/48-hour-analysis");
+    for (const width of [1360, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await promo.scrollIntoViewIfNeeded();
+      await promo.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      await promo.screenshot({ path: out + "/homepage-" + width + ".jpg" });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+    }
+    await start.click();
+    await page.waitForURL(base + "/48-hour-analysis");
+    await page.setViewportSize({ width: 1360, height: 900 });
+    console.log("PASS homepage promotion, desktop and mobile, direct assessment link");
     await pic("landing");
     await page.setViewportSize({ width: 390, height: 850 });
     await pic("mobile");
@@ -282,6 +296,13 @@ async function run() {
     assert.equal((await post("redeem", { token: access + "x" })).status, 401);
     const [unverified] = await query("select id from analysis48.diary");
     assert.equal((await rpc("read", { id: unverified.id })).error, "expired");
+    const adminAnalysis = (query, token = "admin") => fetch(base + "/api/admin/marketing/analysis" + query, {
+      headers: { Authorization: "Bearer " + token },
+    });
+    assert.equal((await adminAnalysis("?id=" + unverified.id)).status, 404);
+    assert.deepEqual((await (await adminAnalysis("?page=1")).json()).data.rows, []);
+    assert.equal((await adminAnalysis("?page=0")).status, 400);
+    assert.equal((await adminAnalysis("?id=invalid")).status, 400);
     await page.goto(url);
     await click("Open my diary");
     await text("Let's personalise your assessment");
@@ -531,8 +552,11 @@ async function run() {
         body: payload,
       });
     assert.equal((await event("invalid")).status, 400);
+    const delivery = async () => (await (await adminAnalysis("?page=1")).json()).data.rows[0].delivery;
+    assert.equal(await delivery(), "Accepted");
     assert.equal((await event(sig)).status, 204);
     assert.equal((await event(sig)).status, 204);
+    assert.equal(await delivery(), "Delivered");
     await db.query(
       "insert into public.\"User\" values(gen_random_uuid(),'diary@example.test'); insert into marketing_attribution.commercial_conversions select id,now(),false,'first_observed_purchase','not_refunded' from public.\"User\"",
     );
@@ -547,6 +571,25 @@ async function run() {
       failed: 0,
       converted: 1,
     });
+    for (const suffix of ["?page=1", "?id=" + stored.id]) {
+      assert.equal((await fetch(base + "/api/admin/marketing/analysis" + suffix, { headers: { cookie: auth } })).status, 401);
+      assert.equal((await adminAnalysis(suffix, "member")).status, 403);
+    }
+    const listResponse = await adminAnalysis("?page=1");
+    assert.match(listResponse.headers.get("cache-control"), /\bno-store\b/);
+    const { rows, more } = (await listResponse.json()).data;
+    assert.equal(more, false);
+    assert.equal(rows.length, 1);
+    assert.deepEqual(Object.keys(rows[0]).sort(), ["complete","delivery","email","id","name","registered","started","submitted"]);
+    assert.equal(rows[0].delivery, "Delivered");
+    assert.deepEqual(rows[0].complete, [true, true]);
+    const detail = await adminAnalysis("?id=" + stored.id);
+    assert.match(detail.headers.get("cache-control"), /\bno-store\b/);
+    const recordData = (await detail.json()).data;
+    assert.deepEqual(recordData.profile, stored.profile);
+    assert.deepEqual(recordData.entries, stored.entries);
+    assert.deepEqual(recordData.report, reviewed.report);
+    assert.deepEqual(Object.keys(recordData).sort(), ["complete","entries","profile","report","submitted"]);
     // A confirmation contains no access credential. A different browser must use
     // its own single-use link, then sees the same diary without registering again.
     const phone = await browser.newPage({ viewport: { width: 375, height: 812 } });
@@ -606,8 +649,35 @@ async function run() {
       has: page.getByRole("heading", { name: "48-hour analysis", exact: true }),
     }).last();
     assert.deepEqual(await card.locator("dd").allTextContents(), ["1", "1", "1", "1", "0", "1"]);
-    assert.doesNotMatch(await card.innerText(), /Avery|example.test|Eggs/);
-    console.log("PASS sign-out and aggregate-only Marketing dashboard in browser");
+    const participant = button("View assessment for Avery Test");
+    await participant.waitFor();
+    assert.match(await card.innerText(), /diary@example.test/);
+    assert.match(await card.innerText(), /2 of 2 complete/);
+    assert.match(await card.innerText(), /Delivered/);
+    assert.doesNotMatch(await card.innerText(), /Rolled oats|Eggs|Executive summary/);
+    for (const width of [390, 768, 1360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await card.screenshot({ path: out + "/participants-" + width + ".jpg" });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+      await participant.click();
+      const dialog = page.getByRole("dialog", { name: "Avery Test" });
+      await dialog.getByText("74 kg").waitFor();
+      await dialog.getByText("Muscle Gain").waitFor();
+      await click("Food diary");
+      await dialog.getByText(/Rolled oats/).first().waitFor();
+      assert.match(await dialog.innerText(), /384 kcal/);
+      await click("Exercise diary");
+      await dialog.getByText(/10 min · Effort 3\/10/).waitFor();
+      assert.match(await dialog.innerText(), /Walk/);
+      await click("Report");
+      await dialog.getByRole("heading", { name: "Executive summary" }).waitFor();
+      assert.ok((await dialog.innerText()).includes(reviewed.report.actions[2]));
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 2));
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+    }
+    assert.equal(emails.length, 4);
+    console.log("PASS admin-only list, profile, food, exercise and saved report at desktop and mobile widths");
     await db.query("update marketing_attribution.commercial_conversions set refund_status='refunded'");
     assert.equal((await rpc("metrics")).converted, 0);
     failNext = true;
@@ -662,6 +732,12 @@ async function run() {
     assert.equal((await query("select count(*) n from public.email_list_signup"))[0].n, "1");
     await query("update analysis48.diary set profile=jsonb_set(profile,'{start}',to_jsonb(((profile->>'start')::date-1)::text)) where email='second@example.test'");
     const [otherDiary] = await query("select id from analysis48.diary where email='second@example.test'");
+    const pending = (await (await adminAnalysis("?page=1")).json()).data.rows[0];
+    assert.equal(pending.id, otherDiary.id);
+    assert.equal(pending.started, false);
+    assert.equal(pending.submitted, null);
+    assert.equal(pending.delivery, "Not queued");
+    assert.equal((await (await adminAnalysis("?id=" + otherDiary.id)).json()).data.report, null);
     assert.equal((await rpc("ai", { id: otherDiary.id, cap: 6 })).error, "limit");
     const limits = await Promise.all(
       Array.from({ length: 18 }, () => rpc("ai", { id: otherDiary.id, cap: 120 })),
@@ -686,8 +762,20 @@ async function run() {
     assert.deepEqual(safe, record.report);
     console.log("PASS grounded AI report, fixed totals, shared cap and fallback on invented figures");
     await query("update analysis48.diary set created=now()-interval '31 days' where id=$1", [otherDiary.id]);
+    assert.equal((await adminAnalysis("?id=" + otherDiary.id)).status, 404);
     await rpc("cleanup");
+    await query("update analysis48.mail set delivered=null,accepted=null where kind='report'");
+    assert.equal(await delivery(), "Pending");
+    await query("update analysis48.mail set failed=true where kind='report'");
+    assert.equal(await delivery(), "Failed");
     assert.equal((await rpc("read", { id: otherDiary.id })).error, "expired");
+    await query("insert into analysis48.diary(email,verified,registered,profile) select 'guest'||n||'@example.test',now(),now(),jsonb_build_object('name','Guest '||n) from generate_series(1,25) n");
+    const firstPage = (await (await adminAnalysis("?page=1")).json()).data;
+    assert.equal(firstPage.rows.length, 25);
+    assert.equal(firstPage.more, true);
+    const lastPage = (await (await adminAnalysis("?page=2")).json()).data;
+    assert.deepEqual(lastPage.rows.map(row => row.id), [stored.id]);
+    assert.equal(lastPage.more, false);
     assert.deepEqual(failures, []);
     console.log(
       "PASS signed delivery, aggregate admin metrics, refunds, retry, guest isolation, concurrent AI cap and retention",
