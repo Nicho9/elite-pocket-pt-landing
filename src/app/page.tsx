@@ -365,8 +365,6 @@ export default function Home() {
       </section>
 
 
-      <AnalysisPromotion />
-
       <section id="coach-mike" aria-labelledby="coach-mike-title" className="scroll-mt-18 bg-[#f6f7f9] px-3 py-10 sm:px-7 sm:py-16 lg:py-20">
         <div className="mx-auto grid max-w-2xl items-center gap-7 rounded-[3.5rem] bg-white p-3.5 shadow-[0_2px_5px_rgba(19,34,52,0.025),0_12px_30px_-12px_rgba(19,34,52,0.09),0_36px_70px_-32px_rgba(19,34,52,0.16)] sm:gap-10 sm:rounded-[5rem] sm:p-7 lg:max-w-[76rem] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-[clamp(2.5rem,4vw,4rem)] lg:rounded-[7rem] lg:py-10 lg:pr-16 lg:pl-10">
           <div className="grid aspect-[1.07] w-full grid-cols-[1.48fr_1fr] grid-rows-2 gap-1.5 sm:gap-3 lg:sticky lg:top-24 lg:self-start">
@@ -587,6 +585,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <AnalysisPromotion />
 
       <section className="overflow-hidden bg-[#0B1220] px-5 py-20 text-white">
         <div className="mx-auto max-w-7xl">
