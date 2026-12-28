@@ -23,7 +23,7 @@ function watchInvite(notify:()=>void) {
   window.addEventListener("hashchange",notify);
   return ()=>window.removeEventListener("hashchange",notify);
 }
-export function Checkout({offer,registrationEmail}:{offer:Offer;registrationEmail?:string}) {
+export function Checkout({offer,registrationEmail,mode}:{offer:Offer;mode?:"live"|"sandbox";registrationEmail?:string}) {
   const vip=offer==="vip";
   const token=useSyncExternalStore(watchInvite,()=>window.location.hash.slice(1),()=>"");
   const [accepted,setAccepted]=useState(false);
@@ -43,7 +43,7 @@ export function Checkout({offer,registrationEmail}:{offer:Offer;registrationEmai
     }
   }
   return <div className="mt-6 grid gap-4 rounded-2xl border border-blue-200 bg-white p-5 text-slate-950">
-    <strong className="text-sm text-blue-800">Stripe sandbox · Test payments only</strong>
+    <strong className="text-sm text-blue-800">{mode==="live"?"Stripe · Live payments":mode==="sandbox"?"Stripe sandbox · Test payments only":"Stripe Checkout"}</strong>
     <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly":"INTENT50 · $99.50 USD once"}</h2>
     {!vip && <ChallengeDates />}
     <p>{vip?"Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
@@ -60,18 +60,18 @@ export function Checkout({offer,registrationEmail}:{offer:Offer;registrationEmai
 }
 
 export function Invitation() {
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState<"live"|"sandbox">();
   useEffect(()=>{
     const controller=new AbortController();
     void fetch(path,{cache:"no-store",signal:controller.signal})
       .then(r=>r.ok?r.json():null)
-      .then(flags=>{if (!controller.signal.aborted && flags?.vip===true) setOpen(true);})
+      .then(flags=>{if (!controller.signal.aborted && flags?.vip===true && (flags.vipMode==="live" || flags.vipMode==="sandbox")) setOpen(flags.vipMode);})
       .catch(()=>{ /* Keep payment closed when the service cannot confirm readiness. */ });
     return ()=>controller.abort();
   },[]);
   return <section className="mx-auto max-w-xl px-6 py-24">
     <h1 className="text-3xl font-bold">{open?"Your coaching invitation":"VIP payments are closed"}</h1>
-    {open?<Checkout offer="vip"/>:<p className="mt-4">No payment has been taken on this page. Please contact Coach Mike about your application.</p>}
+    {open?<Checkout offer="vip" mode={open}/>:<p className="mt-4">No payment has been taken on this page. Please contact Coach Mike about your application.</p>}
   </section>;
 }
 

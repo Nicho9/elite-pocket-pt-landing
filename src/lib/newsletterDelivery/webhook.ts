@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 import type { Rpc } from './service';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export async function newsletterWebhook(request: Request, secret: string | undefined, rpc: Rpc) {
+export async function newsletterWebhook(request: Request, secret: string | undefined, rpc: Rpc, webinar?: (op: string, data: Record<string, unknown>) => Promise<unknown>) {
   const reply = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
   if (!secret) return reply(503);
   let event;
@@ -18,6 +18,15 @@ export async function newsletterWebhook(request: Request, secret: string | undef
   if (!event.type.startsWith('email.') || !('email_id' in event.data)) return reply(204);
   const data = event.data, tags = 'tags' in data ? data.tags : undefined;
   // Separate route, secret and namespace. Consultation events are ignored without touching their tables.
+  if (tags?.eppt_webinar_access && webinar) {
+    if (!uuid.test(tags.eppt_webinar_access) || tags.newsletter_delivery_id ||
+        !Array.isArray(data.to) || data.to.length !== 1 || !data.email_id) return reply(400);
+    try {
+      await webinar("event", { mail_id: tags.eppt_webinar_access, provider_id: data.email_id,
+        recipient: data.to[0], kind: event.type.slice(6) });
+      return reply(204);
+    } catch { return reply(503); }
+  }
   if (!tags?.newsletter_delivery_id) return reply(204);
   if (!uuid.test(tags.newsletter_delivery_id) || !uuid.test(tags.newsletter_campaign_id || '') || !['production','test'].includes(tags.newsletter_environment || '') || !Array.isArray(data.to) || data.to.length !== 1) return reply(400);
   try {

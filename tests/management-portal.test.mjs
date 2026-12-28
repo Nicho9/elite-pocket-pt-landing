@@ -355,6 +355,7 @@ for (const kind of ["vip-clients", "webinars"]) {
         "../../../lib/managementData": { ...data, loadManagementWebinars() { reads++; } },
         "../../../lib/webinarDraftStore": { listDrafts() { assert.fail("No drafts before authorization"); } },
         "./_components/WebinarEditor.module.css": css,
+        "./_components/BlueprintRegistrations": () => { reads++; return null; },
         "./VipClientDirectory": () => { reads++; return null; },
         "@/lib/vipCoaching/access": { useVipCoachingAccess: () => ({ status, client: null, error: "", retry() {} }) },
         "../_components/useAdminAccess": { useAdminAccess: () => ({ status, client: { from() { reads++; } }, error: "", retry() {} }) },

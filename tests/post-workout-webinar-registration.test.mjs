@@ -43,6 +43,7 @@ function harness(options = {}) {
   const session = load("src/lib/postWorkoutWebinarSession.ts", { "node:crypto": crypto }, env);
   const legacySession = load("src/lib/freeWebinarRegistrationSession.ts", { "node:crypto": crypto }, env);
   const records = (options.records || []).map((row) => ({ ...row }));
+  const deliveries = [];
   const queries = [], inserts = [], emails = [], authCalls = [];
   let waitingLookups = 0;
   let releaseLookups;
@@ -54,6 +55,25 @@ function harness(options = {}) {
     const server = key === env.SB_SERVICE_ROLE_KEY;
     assert.ok(server || key === env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
     return {
+      async rpc(fn, { p }) {
+        assert.equal(server, true);
+        assert.equal(fn, "post_workout_register_v1");
+        assert.equal(p.consent, true);
+        assert.match(p.key, /^[0-9a-f]{32}$/);
+        queries.push({ table: fn, email: p.email });
+        if (options.lookupError || options.insertError) return { data: null, error: {} };
+        if (options.concurrent && waitingLookups < 2) {
+          if (++waitingLookups === 2) releaseLookups();
+          await barrier;
+        }
+        const found = records.find(record => record.email.toLowerCase() === p.email);
+        if (!found) {
+          const entry = { name: p.name, email: p.email, referral_source: "landing_newsletter_signup" };
+          inserts.push(entry);
+          records.push({ id: "new-fixture", ...entry });
+        }
+        return { data: { id: found?.id || "new-fixture", queued: !found }, error: null };
+      },
       auth: { async getUser(token) {
         authCalls.push(token);
         assert.equal(configuration.auth.autoRefreshToken, false);
@@ -125,11 +145,9 @@ function harness(options = {}) {
     emails = { async send(message) { emails.push(message); return { error: options.mailError ? {} : null }; } };
   }
   const waitlist = load("src/app/api/waitlist/route.ts", {
-    "next/server": {
-      after() {
-        assert.fail("Marketing scheduling must remain disabled");
-      }
-    },
+    "node:crypto": crypto,
+    "../../../lib/postWorkoutWebinarMail": { async deliverWebinarAccess(id) { deliveries.push(id); } },
+    "next/server": { after(task) { void task(); } },
     "../../../lib/marketing/server": {
       createMarketingClient() {
         assert.fail("Unexpected marketing database access");
@@ -144,7 +162,7 @@ function harness(options = {}) {
     "../../../lib/postWorkoutWebinarAccess": access, "../../../lib/postWorkoutWebinarSession": session,
   }, env);
   const content = load("src/app/api/post-workout-webinar/route.ts", { "../../../lib/postWorkoutWebinarAccess": access }, env);
-  return { env, session, legacySession, records, queries, inserts, emails, authCalls, sdk, FakeResend,
+  return { env, session, legacySession, records, queries, inserts, emails, deliveries, authCalls, sdk, FakeResend,
     submit(value = body, headers = {}) {
       return waitlist.POST(new Request("https://website.example.test/api/waitlist", {
         method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(value),
@@ -174,8 +192,7 @@ test("new registration reuses waitlist normalization, allowed source and INSERT;
 
 for (const status of ["active", "unsubscribed"]) {
   test(`existing ${status} contact receives access without updates or consent changes`, async () => {
-    // Suppression state represents an existing external newsletter record. It
-    // is deliberately neither queried nor updated by the waitlist-only flow.
+    // Existing waitlist provenance is independent of the dedicated registration.
     const existing = { id: "existing", email: "VISITOR@example.test", name: "Original name", referral_source: "Friend", existingNewsletterStatus: status };
     const h = harness({ records: [existing] });
     const response = await h.submit();
@@ -196,9 +213,10 @@ test("repeated and racing submissions return identical success without duplicate
     assert.ok(response.headers.get("set-cookie"));
   }
   assert.equal(h.records.length, 1);
-  assert.equal(h.inserts.length, 2, "Race exercises the database uniqueness conflict");
+  assert.equal(h.inserts.length, 1, "Serialized registration creates a single waitlist row");
+  assert.deepEqual(h.deliveries, ["new-fixture"]);
   assert.equal((await h.submit()).status, 200);
-  assert.equal(h.inserts.length, 2);
+  assert.equal(h.inserts.length, 1);
 });
 
 for (const override of [{ name: "" }, { name: "x".repeat(161) }, { email: "bad" }, { email: `${"x".repeat(320)}@example.test` }, { newsletterConsent: false }, { newsletterConsent: "true" }, { newsletterConsent: undefined }, { webinarSlug: introSlug }, { referralSource: "unapproved-source" }]) {
@@ -211,10 +229,10 @@ for (const override of [{ name: "" }, { name: "x".repeat(161) }, { email: "bad" 
   });
 }
 
-test("email lookup escapes SQL pattern wildcards", async () => {
+test("identity matching uses literal equality including SQL pattern characters", async () => {
   const h = harness({ records: [{ id: "other", email: "somebody@example.test" }] });
   assert.equal((await h.submit({ ...body, email: "v_is%itor@example.test" })).status, 200);
-  assert.deepEqual(h.queries.find((q) => q.table === "landing_waitlist").filters, [["email", "v\\_is\\%itor@example.test"]]);
+  assert.equal(h.queries.find(q => q.table === "post_workout_register_v1").email, "v_is%itor@example.test");
   assert.equal(h.records.length, 2);
 });
 
@@ -527,4 +545,91 @@ test("PDF assessment still accepts introductory registration but never the new c
   assert.equal((await route.POST(request(`${introCookie}; ${h.cookie()}`))).status, 200);
   assert.equal(h.emails.length, 1);
   assert.equal(h.emails[0].to, "intro@example.test");
+});
+
+test("Blueprint links expire independently, cannot be forged or used as cookies and only unlock this webinar", async () => {
+  const h = harness();
+  const issued = Math.floor(Date.now()/1000), key = crypto.randomBytes(16).toString("hex");
+  const token = h.session.webinarAccessLink(key, issued);
+  assert.equal(h.session.verifyWebinarLink(token), key);
+  assert.equal(h.session.verifyWebinarLink(token.slice(0,-1)+(token.endsWith("a")?"b":"a")), null);
+  assert.equal(h.session.verifyWebinarLink(h.session.webinarAccessLink(key, issued-2592000)), null);
+  assert.equal(h.session.verifyWebinarLink(h.session.webinarAccessLink(key, issued+7200)), null);
+  assert.equal(h.session.verifyWebinarLink(h.session.createPostWorkoutWebinarSession(key)), null);
+  assert.equal((await h.get({cookie:h.session.POST_WORKOUT_WEBINAR_COOKIE+"="+token})).status,403);
+  const route = load("src/app/api/post-workout-webinar/access/route.ts", {
+    "@/lib/postWorkoutWebinarAccess": load("src/lib/postWorkoutWebinarAccess.ts", {
+      "@supabase/supabase-js": h.sdk, "./postWorkoutWebinarSession": h.session,
+    }, h.env),
+    "@/lib/postWorkoutWebinarSession": h.session,
+    "@/lib/newsletterDelivery/service": { readObject: r => r.json() },
+  }, h.env);
+  const open = (value,origin="https://website.example.test") => route.POST(new Request("https://website.example.test/api/post-workout-webinar/access",{
+    method:"POST",headers:{origin},body:JSON.stringify({token:value}),
+  }));
+  assert.equal((await open(token,"https://other.example.test")).status,403);
+  assert.equal((await open("invalid")).status,403);
+  const response = await open(token);
+  assert.equal(response.status,200);
+  const cookie = response.headers.get("set-cookie");
+  assert.match(cookie,/HttpOnly; SameSite=Lax; Secure/);
+  assert.equal((await h.get({cookie})).status,200);
+});
+
+test("progress rejects unsigned guests, cross-site saves and ignores submitted identities", async () => {
+  const h = harness(), writes = [];
+  const access = load("src/lib/postWorkoutWebinarAccess.ts", {
+    "@supabase/supabase-js": h.sdk, "./postWorkoutWebinarSession": h.session,
+  }, h.env);
+  const route = load("src/app/api/post-workout-webinar/progress/route.ts",{
+    "@/lib/postWorkoutWebinarAccess": {...access, loadPublishedPostWorkoutWebinar:async()=>({
+      client:{rpc:async(fn,{p})=>{writes.push([fn,p]);return {data:{sections:p.sections}}}},
+    })},
+    "@/lib/postWorkoutWebinarSession": h.session,
+    "@/lib/newsletterDelivery/service": { readObject: r => r.json() },
+  },h.env);
+  const req = (headers,sections=[]) => route.POST(new Request("https://website.example.test/progress",{
+    method:"POST",headers,body:JSON.stringify({key:"forged",member:userId,sections}),
+  }));
+  const cookie=h.cookie();
+  assert.equal((await req({})).status,403);
+  assert.equal((await req({cookie,origin:"https://other.example.test"})).status,403);
+  assert.equal((await req({cookie},["fake"])).status,400);
+  assert.equal(writes.length,0);
+  assert.equal((await req({cookie})).status,200);
+  assert.equal(writes[0][0],"post_workout_progress_v1");
+  assert.equal(writes[0][1].member,undefined);
+  assert.match(writes[0][1].key,/^[a-f0-9]{32}$/);
+});
+
+test("private lead directory denies anonymous and non-admin requests before a service-role read", async () => {
+  for(const status of [401,403,200]){
+    let reads=0;
+    const route=load("src/app/api/admin/webinars/registrations/route.ts",{
+      "../../newsletter/auth":{requireNewsletterAdmin:async()=>status===200?{adminUserId:userId}:{error:new Response(null,{status})}},
+      "@/lib/newsletterDelivery/service":{
+        readObject:r=>r.json(),json:(value,code)=>Response.json(value,{status:code||200}),
+        serviceClient:()=>{reads++;return {rpc:(fn,{p})=>{
+          assert.equal(fn,"post_workout_report_v1");
+          assert.deepEqual(plain(p),{directory:true,search:"Synthetic",offset:25});
+          return {abortSignal:async()=>({data:{directory:{rows:[]}}})};
+        }}},
+      },
+    },{}, {AbortSignal});
+    const res=await route.POST(new Request("https://website.example.test/api/admin/webinars/registrations",{
+      method:"POST",body:JSON.stringify({search:" Synthetic ",offset:25}),
+    }));
+    assert.equal(res.status,status);assert.equal(reads,status===200?1:0);
+  }
+});
+
+test("VIP availability advertises the configured checkout mode only when enabled",async()=>{
+  for(const [enabled,live,mode] of [[true,true,"live"],[true,false,"sandbox"],[false,true,null]]){
+    const route=load("src/app/api/commercial/checkout/route.ts",{
+      zod:require("zod"),"@/lib/vipCoaching/intakeServer":{},"@/lib/vipCoaching/server":{},
+      "@/lib/commercial/checkout":{},"@/lib/commercial/reconcile":{},
+      "@/lib/commercial/stripe":{enabled:offer=>enabled&&offer==="vip",liveMode:()=>live},
+    },{});
+    assert.deepEqual(await route.GET().json(),{vip:enabled,vipMode:mode,challenge:false});
+  }
 });

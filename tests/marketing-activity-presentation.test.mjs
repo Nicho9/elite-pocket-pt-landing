@@ -9,7 +9,6 @@ import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 const jsx = require("react/jsx-runtime");
-const css = new Proxy({}, { get: (_, key) => String(key) });
 
 // Exercise the real presentation and event handlers with isolated synthetic data.
 // No credentials, production customers, database calls or browser sessions are used.
@@ -78,7 +77,7 @@ const sample = [
   { id: "10000000-0000-4000-8000-000000000002", subject: "Synthetic current", legacy: false, sent_date: "2026-12-09T20:30:00Z", analytics: { sent: 10, accepted: 8, delivered: 0, failed: 1, opened: 2, clicked: 1, openEvents: 4, clickEvents: 3 } },
 ];
 const getToken = token;
-const imports = hooks => ({ react: hooks, "react/jsx-runtime": jsx, "../../../lib/marketing/newsletterPresentation": presentation });
+const imports = hooks => ({ react: hooks, "next/link": "a", "react/jsx-runtime": jsx, "../../../lib/marketing/newsletterPresentation": presentation });
 const html = tree => renderToStaticMarkup(tree).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
 test("Dubai sending dates, inclusive bounds, undated history and campaign selection", () => {
@@ -240,4 +239,23 @@ test("section switching cancels stale work and a failed refresh retains only tha
   pending[2].resolve({ ok: false }); await d.settle(); tree = d.render(props);
   assert.match(html(tree), /Refresh unavailable. Showing previous results/);
   assert.match(html(tree), /Consultation clients 8/);
+});
+
+test("Blueprint lead totals remain separate from member progress and the introduction", async () => {
+  const webinars = [
+    { slug: "post-workout-nutrition", server_participants: 1, server_completions: 0 },
+    { slug: "an-introduction-to-performance-nutrition", recorded_registrations: 7 },
+  ];
+  const report = { registration_coverage: "post_workout_register", recorded_registrations: 4,
+    registered_participants: 3, registered_completions: 2, directory: null };
+  const r = route("business", {
+    marketing_webinar_activity_v1: { data: { schema_version: 1, as_of: "2026-12-28", webinars } },
+    post_workout_report_v1: { data: report },
+  });
+  const result = await (await r.get("?section=webinars")).json();
+  assert.equal(result.webinars[0].registered_completions, 2);
+  assert.equal(result.webinars[0].server_completions, 0);
+  assert.equal(result.webinars[1].recorded_registrations, 7);
+  assert.equal(result.webinars[1].registered_participants, undefined);
+  assert.equal(r.calls[1].args.p.directory, undefined);
 });

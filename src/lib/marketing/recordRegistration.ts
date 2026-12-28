@@ -19,21 +19,7 @@ export async function recordMarketingRegistration(
   }
 
   try {
-    const incoming = new NextRequest(request.url, {
-      headers: request.headers,
-    });
-
-    const consent = parseMarketingConsent(
-      incoming.cookies.get(MARKETING_CONSENT_COOKIE)?.value
-    );
-
-    const sessionId = consent !== "declined"
-      ? verifyMarketingSessionToken(
-          incoming.cookies.get(MARKETING_SESSION_COOKIE)?.value
-        )
-      : null;
-
-
+    const sessionId = registrationMarketingSession(request);
     const client = createMarketingClient();
 
     const { error } = await client.rpc(
@@ -50,4 +36,20 @@ export async function recordMarketingRegistration(
   } catch {
     console.warn("Marketing registration recording failed");
   }
+}
+
+export function registrationMarketingSession(request: Request) {
+  const incoming = new NextRequest(request.url, {
+    headers: request.headers,
+  });
+
+  const consent = parseMarketingConsent(
+    incoming.cookies.get(MARKETING_CONSENT_COOKIE)?.value
+  );
+
+  return consent !== "declined"
+    ? verifyMarketingSessionToken(
+        incoming.cookies.get(MARKETING_SESSION_COOKIE)?.value
+      )
+    : null;
 }

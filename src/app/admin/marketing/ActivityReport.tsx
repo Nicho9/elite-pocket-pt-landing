@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Webinar = {
   id: string; slug: string; title: string; access_tier: string; is_published: boolean;
   recorded_registrations?: number | null; identifiable_registrants?: number | null;
   server_participants?: number; server_completions?: number; progress_records?: number;
+  registered_participants?: number; registered_completions?: number;
   first_registration_at?: string | null; last_registration_at?: string | null;
   first_progress_at?: string | null; last_progress_at?: string | null;
 };
@@ -92,10 +94,16 @@ export default function ActivityReport({ getToken, section, consultation, consul
           ["Accounts with server-recorded participation", available ? w.server_participants : null],
           ["Server-recorded completions", available ? w.server_completions : null],
         ]} />
+        {available && w.registered_participants != null && <>
+          <Metrics items={[["Registered learners started", w.registered_participants], ["Registered learners completed", w.registered_completions]]} />
+          <Link href="/admin/webinars" prefetch={false} className="font-semibold text-blue-700 underline">View Blueprint registrations and email status</Link>
+        </>}
         <p className="mt-4 text-sm text-slate-500">{w.slug === "an-introduction-to-performance-nutrition"
           ? "Registrations use the dedicated introductory webinar email source. Identifiable registrants are distinct normalised email addresses; registration does not establish participation."
           : w.slug === "post-workout-nutrition"
-            ? "Registration totals are unavailable: this webinar shares a website waitlist without a webinar identifier. Waitlist entries are not confirmed webinar registrations."
+            ? w.registered_participants != null
+              ? "Dedicated registrations since tracking began. Registered learners and signed-in account activity can overlap. Do not add the groups."
+              : "Registration totals are unavailable. Waitlist entries are not confirmed webinar registrations."
             : "A dedicated registration total is unavailable. Access eligibility and server progress are not registration records."}</p>
         {available && <p className="mt-3 text-xs text-slate-500">Recorded registration dates: {date(w.first_registration_at)} — {date(w.last_registration_at)}. Server progress dates: {date(w.first_progress_at)} — {date(w.last_progress_at)}.</p>}
       </article>)}

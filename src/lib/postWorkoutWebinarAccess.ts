@@ -26,7 +26,7 @@ export async function loadPublishedPostWorkoutWebinar() {
   return { client, webinar: data };
 }
 
-export async function requirePostWorkoutRegistration(request: Request): Promise<Response | null> {
+export async function requirePostWorkoutRegistration(request: Request, member?: { id?: string }): Promise<Response | null> {
   if (hasPostWorkoutWebinarSession(request)) return null;
   const authorization = request.headers.get("authorization") || "";
   if (!authorization) return postWorkoutJson({ error: "Please register for free webinar access." }, 403);
@@ -55,6 +55,7 @@ export async function requirePostWorkoutRegistration(request: Request): Promise<
   const { data: entitlement, error: entitlementError } = await client
     .from("v_user_has_active_subscription").select("has_access").eq("user_id", data.user.id).maybeSingle();
   if (entitlementError) return postWorkoutJson({ error: "Account access could not be checked. Please try again." }, 503);
+  if (entitlement?.has_access === true && member) member.id = data.user.id;
   return entitlement?.has_access === true ? null
     : postWorkoutJson({ error: "Please register for free webinar access." }, 403);
 }

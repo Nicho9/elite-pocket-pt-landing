@@ -178,6 +178,17 @@ function readGuestProgress(slug: string, sectionIds: string[]) {
   }
 }
 
+async function syncWebinarProgress(sections: string[], bearer?: string) {
+  const response = await fetch("/api/post-workout-webinar/progress", {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    signal: AbortSignal.timeout(6500),
+    headers: { "Content-Type": "application/json", ...(bearer ? { Authorization: "Bearer " + bearer } : {}) },
+    body: JSON.stringify({ sections }),
+  });
+  if (!response.ok) throw Error("progress_unavailable");
+  return await response.json() as { local?: boolean; sections?: string[]; member?: boolean };
+}
+
 // The website may read prior account history, but must not require new progress columns.
 function accountHistory(record: DatabaseRecord | null, user: string, slug: string, ids: string[]) {
   if (record?.completed === true) return ids;
@@ -601,6 +612,8 @@ export default function VipWebinarDetailPage() {
   const [quizResultMessage, setQuizResultMessage] = useState("");
   const [postWorkoutResult, setPostWorkoutResult] = useState<PostWorkoutQuizResult | null>(null);
   const [postWorkoutSaveStatus, setPostWorkoutSaveStatus] = useState<PostWorkoutSaveStatus>("idle");
+  const registrationTracking = useRef(false);
+  const [resumeUnavailable, setResumeUnavailable] = useState(false);
   const sectionHistoryOwner = useRef("");
   const pendingPostWorkoutProgress = useRef<string[]>([]);
   const postWorkoutSaveInFlight = useRef(false);
@@ -654,7 +667,7 @@ export default function VipWebinarDetailPage() {
             headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
           });
           const payload = await response.json().catch(() => null) as {
-            webinar?: DatabaseRecord; sections?: DatabaseRecord[];
+            tracking?: boolean; webinar?: DatabaseRecord; sections?: DatabaseRecord[];
             contentBlocks?: DatabaseRecord[]; quizQuestions?: DatabaseRecord[]; error?: string;
           } | null;
           if (!isMounted) return;
@@ -678,7 +691,13 @@ export default function VipWebinarDetailPage() {
               description: "You’ve built your post-workout plan. Choose how much support you’d like putting it into practice.",
             } : section);
           const sectionIds = loadedSections.map(sectionRecordId).filter(Boolean);
-          const progress = session ? await supabase.from("vip_webinar_user_progress").select("*")
+          registrationTracking.current = payload.tracking === true;
+          // Only the learner route records participation. Catalogue and editor reads are inert.
+          const synced = registrationTracking.current
+            ? await syncWebinarProgress([], session?.access_token).catch(() => null) : null;
+          if (!isMounted) return;
+          setResumeUnavailable(registrationTracking.current && !synced);
+          const progress = session && (!registrationTracking.current || synced?.local) ? await supabase.from("vip_webinar_user_progress").select("*")
             .eq("user_id", session.user.id).eq("webinar_id", webinarRecordId(payload.webinar)).maybeSingle()
             : { data: null, error: null };
           if (!isMounted) return;
@@ -693,9 +712,13 @@ export default function VipWebinarDetailPage() {
           setQuizQuestions(sortByPosition(payload.quizQuestions));
           sectionHistoryOwner.current = session && Array.isArray(progress.data?.completed_section_ids)
             ? session.user.id : "";
-          setCompletedSectionIds(session
+          const restored = synced?.sections;
+          const local = session
             ? accountHistory(progress.data, session.user.id, slug, sectionIds)
-            : readGuestProgress(slug, sectionIds));
+            : readGuestProgress(slug, sectionIds);
+          setCompletedSectionIds(Array.isArray(restored)
+            ? sectionIds.filter(id => restored.includes(id))
+            : registrationTracking.current && !synced ? [] : local);
           setIsGuestRegistration(!session);
           setIsLoading(false);
         } catch {
@@ -934,6 +957,18 @@ export default function VipWebinarDetailPage() {
   const webinarId = webinar ? webinarRecordId(webinar) : "";
 
   async function persistProgress(nextCompletedIds: string[], reportOutcome = false): Promise<PostWorkoutSaveStatus> {
+    if (reportOutcome && registrationTracking.current && slug === POST_WORKOUT_WEBINAR_SLUG) {
+      try {
+        const bearer = isGuestRegistration ? undefined : (await supabase.auth.getSession()).data.session?.access_token;
+        const synced = await syncWebinarProgress(nextCompletedIds, bearer);
+        if (synced.sections) {
+          setResumeUnavailable(false);
+          setCompletedSectionIds(synced.sections);
+          return synced.member ? "account" : "registration";
+        }
+        if (!synced.local) return "failed";
+      } catch { return "failed"; }
+    }
     if (isGuestRegistration) {
       return saveGuestProgress(slug, nextCompletedIds) ? "browser" : "failed";
     }
@@ -1285,6 +1320,9 @@ export default function VipWebinarDetailPage() {
               </p>
             </div>
 
+            {isPostWorkoutWebinar && resumeUnavailable && (
+              <p role="status">Saved progress is temporarily unavailable. Refresh to resume or start the first lesson.</p>
+            )}
             {isPostWorkoutWebinar && sections.length > 0 && (
               <WebinarProgress completed={sections.filter((section) => completedSectionIds.includes(sectionRecordId(section))).length} total={sections.length}>
               <nav data-pwn-navigation aria-label="Webinar sections" onClick={(event) => {

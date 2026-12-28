@@ -97,6 +97,15 @@ export default function FreeWebinarRegistrationPage() {
     setIsSubmitting(true);
 
     try {
+      // Allow an in-flight attribution touch to set its signed cookie. Never block
+      // registration indefinitely on marketing availability or consent.
+      if (isPostWorkout && typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
+        await new Promise<void>(resolve => {
+          const event = new CustomEvent("eppt-webinar-ready", { detail: resolve, cancelable: true });
+          if (window.dispatchEvent(event)) resolve();
+          else window.setTimeout(resolve, 1500);
+        });
+      }
       const response = await fetch(isPostWorkout ? "/api/waitlist" : "/api/webinar-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

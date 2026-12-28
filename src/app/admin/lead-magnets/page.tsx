@@ -62,6 +62,7 @@ export default function LeadMagnets() {
   const catalogue = webinar.data?.schema_version === 1 && webinar.data.available
     && Array.isArray(webinar.data.webinars) ? webinar.data.webinars : [];
   const intro = catalogue.find((w) => w.slug === "an-introduction-to-performance-nutrition");
+  const blueprint = catalogue.find((w) => w.slug === "post-workout-nutrition");
   const completed = catalogue.map((w) => w.server_completions);
   const analysis = analyses.data?.schema_version === 1 ? analyses.data.data : null;
   const reports = [members, consult, webinar, analyses];
@@ -69,8 +70,8 @@ export default function LeadMagnets() {
     [["Registrations", members.data?.sixWeek?.registrations], ["Paid orders", members.data?.sixWeek?.paidOrders],
       ["Active participants", members.data?.counts?.[5]]],
     [["Appointments", visits?.appointments], ["Assessments", visits?.assessments]],
-    [["Intro registrations", intro?.recorded_registrations],
-      ["Server completions", completed.length && completed.every(valid) ? completed.reduce((a, b) => a + b) : null]],
+    [["Intro registrations", intro?.recorded_registrations], ["Blueprint registrations", blueprint?.recorded_registrations],
+      ["Account completions", completed.length && completed.every(valid) ? completed.reduce((a, b) => a + b) : null]],
     [["Registrations", analysis?.registrations], ["Submitted", analysis?.completed], ["Delivered", analysis?.delivered]],
   ];
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import BlueprintRegistrations from "./_components/BlueprintRegistrations";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { loadManagementWebinars, managementDate, managementText, type ManagementWebinar } from "../../../lib/managementData";
@@ -68,6 +69,7 @@ export default function WebinarsManagementPage() {
     <main className={studio.editor + " " + styles.catalogue}>
       <div className={studio.editorInner}>
         <div className={styles.pageHeading}><div><p className={styles.eyebrow}>Education & expertise</p><h1>Webinars</h1><p className={styles.intro}>Create a learning experience worth coming back to.</p></div><Link className={studio.primary} href="/admin/webinars/new" prefetch={false}>Create Webinar</Link></div>
+        {access.client && <BlueprintRegistrations client={access.client} />}
         <p className={studio.notice}><strong>Local editor available.</strong> Build and preview browser drafts. Server saves, uploads and publication await backend integration. Existing catalogue reads remain unchanged.</p>
         <div className={studio.catalogueFilters}><label>Search webinars<input type="search" placeholder="Search by title" value={search} onChange={(event) => setSearch(event.target.value)} /></label><label>Access filter<select value={accessFilter} onChange={(event) => setAccessFilter(event.target.value)}><option value="all">All access</option><option value="free">Free</option><option value="vip">VIP</option></select></label><label>State filter<select value={stateFilter} onChange={(event) => setStateFilter(event.target.value)}><option value="all">All states</option><option value="draft">Draft</option><option value="coming-soon">Coming soon</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label></div>
         {draftError && <p className={studio.warning} role="alert">{draftError}</p>}

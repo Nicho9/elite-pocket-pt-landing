@@ -1,28 +1,29 @@
 // Local production build. The shared fixture blocks external services and all writes.
-const { fixture, login, base, chromium } = require("../management-portal.browser.cjs");
-const assert = require("node:assert/strict"), fs = require("node:fs");
-const { m, f, expenses, fixtures } = require("./data.cjs");
-const dir = process.env.ADMIN_EVIDENCE;
-const { source, data, orders } = fixtures();
-const registrations = [
-  ...orders,
-  { ...orders[0], id: "future", uid: "member20", start: "2027-01-01T00:00:00Z", end: "2027-02-12T00:00:00Z" },
-  { ...orders[0], id: "guest", uid: null, guest: true, state: "open", paid: null, verified: false },
-];
-const business = {
-  as_of: data.asOf,
-  accounts: { paying: 14, registered: 46, with_access: 22, excluded: 2 },
-  contacts: { unique_contacts: 82, without_app_accounts: 36 },
-  newsletter: { all_newsletter_contacts: 73, lead_only: 30, accepted: 125 },
-  consultation_acquisition: {
-    clients: 10,
-    subsequent_app_registrations: 5,
-    subsequent_registrations_currently_paying: 2,
-  },
-  channel_performance: [],
-  acquisition_sources: [],
-};
 async function run() {
+  const { fixture, login, base, chromium } = (await import("../management-portal.browser.cjs")).default;
+  const { default: assert } = await import("node:assert/strict");
+  const { default: fs } = await import("node:fs");
+  const { m, f, expenses, fixtures } = (await import("./data.cjs")).default;
+  const dir = process.env.ADMIN_EVIDENCE;
+  const { source, data, orders } = fixtures();
+  const registrations = [
+    ...orders,
+    { ...orders[0], id: "future", uid: "member20", start: "2027-01-01T00:00:00Z", end: "2027-02-12T00:00:00Z" },
+    { ...orders[0], id: "guest", uid: null, guest: true, state: "open", paid: null, verified: false },
+  ];
+  const business = {
+    as_of: data.asOf,
+    accounts: { paying: 14, registered: 46, with_access: 22, excluded: 2 },
+    contacts: { unique_contacts: 82, without_app_accounts: 36 },
+    newsletter: { all_newsletter_contacts: 73, lead_only: 30, accepted: 125 },
+    consultation_acquisition: {
+      clients: 10,
+      subsequent_app_registrations: 5,
+      subsequent_registrations_currently_paying: 2,
+    },
+    channel_performance: [],
+    acquisition_sources: [],
+  };
   if (dir) fs.mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE });
   try {
@@ -32,7 +33,7 @@ async function run() {
     let saves = 0, interrupt = false, missing = false;
     const webinarRows = [
       { slug: "an-introduction-to-performance-nutrition", recorded_registrations: 17, server_completions: 4 },
-      { slug: "post-workout-nutrition", recorded_registrations: null, server_completions: 3 },
+      { slug: "post-workout-nutrition", recorded_registrations: 6, server_completions: 3 },
     ];
     await context.route("**/api/admin/**", async (route) => {
       const request = route.request(), u = new URL(request.url()), q = u.searchParams;
@@ -115,7 +116,7 @@ async function run() {
         }
         if (q.get("section") === "webinars") {
           return reply({ schema_version: 1, available: true, webinars: missing
-            ? [webinarRows[0], { ...webinarRows[1], server_completions: null }] : webinarRows });
+            ? [webinarRows[0], { ...webinarRows[1], recorded_registrations: null, server_completions: null }] : webinarRows });
         }
         return reply(business);
       }
@@ -226,7 +227,7 @@ async function run() {
           await page.getByText("Loading…", { exact: true }).first().waitFor({ state: "hidden" });
           const groups = page.locator("main article");
           assert.equal(await groups.count(), 4);
-          const expected = [["3", "2", "1"], ["12", "8"], ["17", "7"], ["19", "13", "11"]];
+          const expected = [["3", "2", "1"], ["12", "8"], ["17", "6", "7"], ["19", "13", "11"]];
           for (const [index, values] of expected.entries()) {
             assert.deepEqual(await groups.nth(index).locator("dd").allTextContents(), values);
             assert.equal(await groups.nth(index).locator("a").count(), 2);
@@ -240,7 +241,7 @@ async function run() {
           await page.getByRole("button", { name: "Retry counts" }).waitFor();
           await page.getByText("Loading…", { exact: true }).first().waitFor({ state: "hidden" });
           assert.deepEqual(await page.locator("main article dd").allTextContents(),
-            [...Array(5).fill("Unavailable"), "17", ...Array(4).fill("Unavailable")]);
+            [...Array(5).fill("Unavailable"), "17", ...Array(5).fill("Unavailable")]);
           missing = false;
           await page.getByRole("button", { name: "Retry counts" }).click();
           await page.locator("main article").last().getByText("11", { exact: true }).waitFor();

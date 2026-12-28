@@ -1,10 +1,12 @@
 import { after } from "next/server";
 import { createMarketingClient } from "../../../lib/marketing/server";
-import { recordMarketingRegistration } from "../../../lib/marketing/recordRegistration";
+import { recordMarketingRegistration, registrationMarketingSession } from "../../../lib/marketing/recordRegistration";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { loadPublishedPostWorkoutWebinar, postWorkoutJson } from "../../../lib/postWorkoutWebinarAccess";
-import { createPostWorkoutWebinarSession, POST_WORKOUT_WEBINAR_SLUG, postWorkoutRegistrationResponse } from "../../../lib/postWorkoutWebinarSession";
+import { randomBytes } from "node:crypto";
+import { deliverWebinarAccess } from "../../../lib/postWorkoutWebinarMail";
+import { createPostWorkoutWebinarSession, webinarBrowserKey, POST_WORKOUT_WEBINAR_SLUG, postWorkoutRegistrationResponse } from "../../../lib/postWorkoutWebinarSession";
 
 export const runtime = "nodejs";
 
@@ -86,10 +88,7 @@ export async function POST(request: Request) {
       }
     }
 
-    async function recordRegistration(
-      client: SupabaseClient,
-      resource: "newsletter" | "webinar"
-    ) {
+    async function recordRegistration(client: SupabaseClient) {
       if (process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true") {
         return;
       }
@@ -101,10 +100,7 @@ export async function POST(request: Request) {
           await recordMarketingRegistration(
             request,
             existing.data.id,
-            resource,
-            resource === "webinar"
-              ? POST_WORKOUT_WEBINAR_SLUG
-              : "newsletter"
+            "newsletter", "newsletter"
           );
         }
       } catch {
@@ -112,7 +108,6 @@ export async function POST(request: Request) {
       }
     }
 
-    let webinarRegistration: { token: string; client: SupabaseClient } | null = null;
     if (body.webinarSlug !== undefined) {
       if (body.webinarSlug !== POST_WORKOUT_WEBINAR_SLUG || referralSource !== "landing_newsletter_signup") {
         return postWorkoutJson({ success: false, error: "This webinar registration is not available." }, 400);
@@ -129,29 +124,35 @@ export async function POST(request: Request) {
       }
       const available = await loadPublishedPostWorkoutWebinar();
       if (available.response) return available.response;
-      const token = createPostWorkoutWebinarSession();
+      const key = randomBytes(16).toString("hex");
+      const token = createPostWorkoutWebinarSession(key);
       if (!token) return postWorkoutJson({ success: false, error: "Webinar registration is temporarily unavailable." }, 503);
-      webinarRegistration = { token, client: available.client };
-      const existing = await findWaitlistSignup(available.client, email);
-      if (existing.error) return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
-      // Keep provenance, names and all existing consent/suppression state intact.
-      if (existing.data) {
-        const registrationId = existing.data.id;
-        scheduleMarketingRegistration(async () => {
-          await recordMarketingRegistration(
-            request, registrationId,
-            "webinar", POST_WORKOUT_WEBINAR_SLUG
-          );
-        });
-        return postWorkoutRegistrationResponse(token);
+      const previous = webinarBrowserKey(request);
+      const marketing = process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true";
+      let session = null;
+      if (marketing) {
+        try { session = registrationMarketingSession(request); }
+        catch { console.warn("Marketing session unavailable"); }
       }
+      const { data, error } = await available.client.rpc("post_workout_register_v1", {
+        p: { name, email, key, previous, consent: true, marketing, session },
+      });
+      if (error || !data?.id) return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
+      if (data.attribution === "unavailable") console.warn("Webinar attribution unavailable");
+      // Registration, opt-in and a durable, single-recipient delivery are committed.
+      // An interrupted after() is recovered by the existing authenticated worker.
+      if (data.queued) {
+        try { after(async () => { await deliverWebinarAccess(data.id); }); }
+        catch { console.warn("Webinar access delivery queued for worker"); }
+      }
+      return postWorkoutRegistrationResponse(previous && data.same_browser ? createPostWorkoutWebinarSession(previous)! : token);
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    if (!supabaseUrl || !supabaseAnonKey || (!webinarRegistration && !resendApiKey)) {
+    if (!supabaseUrl || !supabaseAnonKey || !resendApiKey) {
       return jsonResponse(
         { success: false, error: "Waitlist service is not configured." },
         500,
@@ -165,25 +166,6 @@ export async function POST(request: Request) {
       email,
       referral_source: referralSource,
     });
-
-    if (webinarRegistration) {
-      if (insertError) {
-        // Concurrent requests can both miss the initial lookup. Only issue a
-        // cookie after the unique conflict is confirmed to refer to this email.
-        const existing = isDuplicateEmailError(insertError)
-          ? await findWaitlistSignup(webinarRegistration.client, email) : null;
-        if (!existing?.data || existing.error) {
-          return postWorkoutJson({ success: false, error: "We could not register you. Please try again." }, 503);
-        }
-      }
-      // The waitlist has no suppression fields. Do not send additional welcome
-      // or marketing email from this branch, or modify other newsletter tables.
-      const marketingClient = webinarRegistration.client;
-      scheduleMarketingRegistration(async () => {
-        await recordRegistration(marketingClient, "webinar");
-      });
-      return postWorkoutRegistrationResponse(webinarRegistration.token);
-    }
 
     if (isDuplicateEmailError(insertError)) {
       return jsonResponse(
@@ -207,7 +189,7 @@ export async function POST(request: Request) {
     if (referralSource === "landing_newsletter_signup") {
       scheduleMarketingRegistration(async () => {
         try {
-          await recordRegistration(createMarketingClient(), "newsletter");
+          await recordRegistration(createMarketingClient());
         } catch {
           console.warn("Marketing registration association unavailable");
         }
@@ -312,7 +294,7 @@ export async function POST(request: Request) {
 
     return jsonResponse({ success: true }, 200);
   } catch (error) {
-    console.error("Waitlist API error:", error);
+    console.error("Waitlist API error", error instanceof Error ? error.name : "unexpected");
     return jsonResponse({ success: false, error: "Unexpected waitlist error." }, 500);
   }
 }

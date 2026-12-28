@@ -2,14 +2,14 @@ import { z } from "zod";
 import { body, handle, rpc } from "@/lib/vipCoaching/intakeServer";
 import { HttpError } from "@/lib/vipCoaching/server";
 import { checkout, identity } from "@/lib/commercial/checkout";
-import { enabled, type Order } from "@/lib/commercial/stripe";
+import { enabled, liveMode, type Order } from "@/lib/commercial/stripe";
 import { reconcile } from "@/lib/commercial/reconcile";
 
 const operation=z.union([
   z.object({action:z.literal("checkout"),offer:z.literal("vip"),token:z.string().max(199),accepted:z.literal(true)}).strict(),
   z.object({action:z.literal("status"),id:z.string().uuid()}).strict(),
 ]);
-export const GET=()=>Response.json({vip:enabled("vip"),challenge:enabled("challenge")},{headers:{"Cache-Control":"no-store"}});
+export const GET=()=>Response.json({vip:enabled("vip"),vipMode:enabled("vip")?(liveMode()?"live":"sandbox"):null,challenge:enabled("challenge")},{headers:{"Cache-Control":"no-store"}});
 export const POST=(r:Request)=>handle(async()=>{
   const op=operation.parse(await body(r));
   if (op.action==="checkout") return checkout(r,op.offer,op.token);

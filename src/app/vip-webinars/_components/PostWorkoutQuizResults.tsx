@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export type PostWorkoutSaveStatus = "idle" | "saving" | "account" | "browser" | "failed";
+export type PostWorkoutSaveStatus = "idle" | "saving" | "registration" | "account" | "browser" | "failed";
 export type PostWorkoutQuizResult = {
   sectionId: string;
   sectionTitle: string;
@@ -76,6 +76,7 @@ export function PostWorkoutProgressStatus({ status, onRetry }: { status: PostWor
   return (
     <div data-pwn-save-status={status} role={status === "failed" ? "alert" : "status"} aria-live={status === "failed" ? "assertive" : "polite"}>
       <p>{status === "saving" ? "Saving your progress…"
+        : status === "registration" ? "Progress saved to your webinar registration."
         : status === "account" ? "Progress saved to your account."
         : status === "browser" ? "Progress saved in this browser. Clearing browser data will remove it."
         : "Progress is not saved. Your completion is available for this visit, but may be lost if you leave or reload. Please retry saving."}</p>

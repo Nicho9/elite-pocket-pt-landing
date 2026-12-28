@@ -18,7 +18,10 @@ export async function GET(request: Request) {
       sectionIds.length ? client.from("vip_webinar_quiz_questions").select("*").in("section_id", sectionIds) : { data: [], error: null },
     ]);
     if (content.error || quizzes.error) return postWorkoutJson({ error: "Webinar content could not be loaded. Please try again." }, 503);
-    return postWorkoutJson({ webinar, sections: sections.data || [], contentBlocks: content.data || [], quizQuestions: quizzes.data || [] });
+    return postWorkoutJson({
+      tracking: true, webinar, sections: sections.data || [],
+      contentBlocks: content.data || [], quizQuestions: quizzes.data || [],
+    });
   } catch {
     return postWorkoutJson({ error: "Webinar content could not be loaded. Please try again." }, 503);
   }

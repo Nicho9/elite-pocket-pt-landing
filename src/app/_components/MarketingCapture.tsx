@@ -61,6 +61,16 @@ function MarketingCaptureInner({
       void capture();
     }
 
+    const waiting = new Set<() => void>();
+    function beforeWebinar(event: Event) {
+      if (!acquisitionEnabled || !pending.length) return;
+      const finish = (event as CustomEvent<() => void>).detail;
+      if (typeof finish !== "function") return;
+      event.preventDefault();
+      waiting.add(finish);
+      void capture();
+    }
+
     async function capture() {
       if (!acquisitionEnabled || submitting) return;
       if (!pending.length) return;
@@ -120,6 +130,8 @@ function MarketingCaptureInner({
         // Never interrupt normal website navigation.
       } finally {
         submitting = false;
+        waiting.forEach(resolve => resolve());
+        waiting.clear();
       }
     }
 
@@ -227,6 +239,7 @@ function MarketingCaptureInner({
     void recoverWithdrawal();
 
     window.addEventListener("online", recoverWithdrawal);
+    window.addEventListener("eppt-webinar-ready", beforeWebinar);
     window.addEventListener("focus", recoverWithdrawal);
 
     if (acquisitionEnabled) void capture();
@@ -249,6 +262,7 @@ function MarketingCaptureInner({
 
       document.removeEventListener("click", recordStoreClick);
 
+      window.removeEventListener("eppt-webinar-ready", beforeWebinar);
       window.removeEventListener("online", recoverWithdrawal);
       window.removeEventListener("focus", recoverWithdrawal);
       window.removeEventListener(

@@ -47,6 +47,19 @@ export async function GET(request: Request) {
       if (!error && data?.schema_version === 1 && typeof data.as_of === "string" &&
         (section === "webinars" ? Array.isArray(data.webinars) :
           section === "payments" ? Array.isArray(data.currencies) : Number.isSafeInteger(data.clients))) {
+        if (section === "webinars" && data.webinars.some((w: { slug: string }) => w.slug === "post-workout-nutrition")) {
+          try {
+            const extra = await client.rpc("post_workout_report_v1", { p: {} }).abortSignal(signal);
+            if (!extra.error && extra.data?.registration_coverage === "post_workout_register") {
+              const { recorded_registrations, identifiable_registrants, registered_participants, registered_completions,
+                first_registration_at, last_registration_at, registration_coverage } = extra.data;
+              const summary = { recorded_registrations, identifiable_registrants, registered_participants, registered_completions,
+                first_registration_at, last_registration_at, registration_coverage };
+              data.webinars = data.webinars.map((w: { slug: string }) =>
+                w.slug === "post-workout-nutrition" ? { ...w, ...summary } : w);
+            }
+          } catch { /* Preserve catalogue and account figures independently. */ }
+        }
         return reply({ ...data, available: true });
       }
       // Keep the real catalogue visible while proposed activity metrics are unavailable.

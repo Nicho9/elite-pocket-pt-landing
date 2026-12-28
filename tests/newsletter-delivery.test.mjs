@@ -8,9 +8,9 @@ import { createHmac, randomUUID } from 'node:crypto';
 import ts from 'typescript';
 const require=createRequire(import.meta.url),root=path.resolve(new URL('..',import.meta.url).pathname);
 export function load(file,overrides={},env={}) {
- const filename=path.resolve(root,file),module={exports:{}};
+ const filename=path.resolve(root,file),loaded={exports:{}};
  const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(code,{module,exports:module.exports,Buffer,URL,URLSearchParams,Request,Response,Headers,TextEncoder,TextDecoder,AbortSignal,Date,Math,setTimeout,clearTimeout,console:{error(){}},process:{env},require(id){if(id in overrides)return overrides[id];if(id.startsWith('@/'))return load('src/'+id.slice(2)+'.ts',overrides,env);if(id.startsWith('.'))return load(path.relative(root,path.resolve(path.dirname(filename),id+'.ts')),overrides,env);return require(id);}}, {filename});return module.exports;
+ vm.runInNewContext(code,{module:loaded,exports:loaded.exports,Buffer,URL,URLSearchParams,Request,Response,Headers,TextEncoder,TextDecoder,AbortSignal,Date,Math,setTimeout,clearTimeout,console:{error(){}},process:{env},require(id){if(id in overrides)return overrides[id];if(id.startsWith('@/'))return load('src/'+id.slice(2)+'.ts',overrides,env);if(id.startsWith('.'))return load(path.relative(root,path.resolve(path.dirname(filename),id+'.ts')),overrides,env);return require(id);}}, {filename});return loaded.exports;
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
 const tracking=load('src/lib/newsletterDelivery/tracking.ts'),render=load('src/lib/newsletterDelivery/render.ts'),worker=load('src/lib/newsletterDelivery/worker.ts');
@@ -81,4 +81,64 @@ test('campaign initiation keeps authoritative saved revision/content and fails c
  const {initiateNewsletter}=load('src/lib/newsletterDelivery/initiate.ts',overrides,{NEWSLETTER_CAMPAIGNS_ENABLED:'true'});const admin={supabaseUrl:'fixture',serviceRoleKey:'synthetic',adminUserId:randomUUID()},body={draftId:fixture.id,expectedUpdatedDate:fixture.updated_date,requestKey:randomUUID(),testEmail:'synthetic@example.test',body:'UNSAVED INJECTION',subject:'INJECTION'};
  assert.equal((await initiateNewsletter(new Request('https://fixture.test',{method:'POST',body:JSON.stringify(body)}),admin,'test')).status,202);assert.equal(calls[0].subject,fixture.subject);assert.ok(!calls[0].template_html.includes('INJECTION'));
  assert.equal((await initiateNewsletter(new Request('https://fixture.test',{method:'POST',body:JSON.stringify({...body,requestKey:null})}),admin,'test')).status,428);
+});
+
+test('Blueprint webhook checks signatures and keeps delivery events out of campaign reporting', async () => {
+ const {newsletterWebhook}=load('src/lib/newsletterDelivery/webhook.ts');
+ const mail_id=randomUUID(),calls=[];
+ const event={type:'email.delivered',created_at:new Date().toISOString(),data:{email_id:'fixture-id',to:['learner@example.test'],tags:{eppt_webinar_access:mail_id}}};
+ const run=(valid,send)=>newsletterWebhook(signed(event,valid),secret,async()=>assert.fail('campaign write'),send);
+ const record=async(...params)=>calls.push(params);
+ assert.equal((await run(false,record)).status,400);
+ assert.equal(calls.length,0);
+ assert.equal((await run(true,record)).status,204);
+ assert.deepEqual(plain(calls),[['event',{mail_id,recipient:'learner@example.test',provider_id:'fixture-id',kind:'delivered'}]]);
+ assert.equal((await run(true,async()=>{throw Error('database offline')})).status,503);
+});
+
+test('Blueprint mail reuses the provider, branded HTML and key through an uncertain transport retry', async () => {
+ const row={mail_id:randomUUID(),lease:randomUUID(),key:'a'.repeat(32),email:'learner@example.test',issued:Math.floor(Date.now()/1000),attempt:1};
+ const env={NEWSLETTER_DELIVERY_ENABLED:'true',POST_WORKOUT_WEBINAR_SESSION_SECRET:'synthetic-webinar-secret-value-for-test',RESEND_API_KEY:'fixture-only'};
+ const sends=[],settled=[];
+ const serviceClient=()=>({rpc(name,{op,p}){
+   assert.equal(name,'post_workout_mail_v1');
+   if(op==='settle')settled.push(p);
+   return {abortSignal:async()=>({data:op==='claim'?row:{settled:true}})};
+ }});
+ class Provider{emails={send:async(msg,options)=>{
+   sends.push([msg,options.idempotencyKey]);
+   if(sends.length===1)throw Error('uncertain');
+   return {data:{id:'accepted-id'},error:null};
+ }}}
+ const mail=load('src/lib/postWorkoutWebinarMail.ts',{'server-only':{},'./newsletterDelivery/service':{serviceClient},resend:{Resend:Provider}},env);
+ await mail.deliverWebinarAccess('fixture-id');
+ row.attempt++;row.lease=randomUUID();
+ await mail.deliverWebinarAccess();
+ assert.equal(sends.length,2);assert.deepEqual(plain(sends[0]),plain(sends[1]));
+ const [msg,key]=sends[0];
+ assert.equal(msg.to,row.email);assert.match(msg.from,/Elite Pocket PT/);
+ assert.equal(key,'webinar-access/'+row.mail_id);
+ const link=new URL(msg.text.split('\n').at(-1));
+ assert.equal(link.origin,'https://www.elitepocketpt.com');
+ assert.equal(link.pathname,'/vip-webinars/post-workout-nutrition/access');
+ assert.equal(link.search,'');
+ assert.ok(msg.html.includes(link.href));assert.doesNotMatch(msg.html,/newsletter\/t\/|learner@example/);
+ assert.equal(settled[0].outcome,'retry');assert.equal(settled[1].outcome,'accepted');
+ env.NEWSLETTER_DELIVERY_ENABLED='false';
+ await mail.deliverWebinarAccess();
+ assert.equal(sends.length,2);
+});
+
+test('Blueprint worker retains existing authorisation and runs after campaign work',async()=>{
+ const order=[];
+ const route=load('src/app/api/internal/newsletter/run/route.ts',{
+   '@/lib/postWorkoutWebinarMail':{deliverWebinarAccess:async()=>order.push('webinar')},
+   '@/lib/newsletterDelivery/worker':{runNewsletterWorker:async()=>{order.push('campaign');return {processed:0}}},
+   '@/lib/newsletterDelivery/service':{workerAuthorized:r=>r.headers.has('authorization'),newsletterRpc:()=>({}),json:(b,status)=>Response.json(b,{status:status||200})},
+   resend:{Resend:class{}},
+ },{NEWSLETTER_DELIVERY_ENABLED:'true',RESEND_API_KEY:'local-only'});
+ assert.equal((await route.POST(new Request('https://fixture.test'))).status,401);
+ assert.deepEqual(order,[]);
+ assert.equal((await route.POST(new Request('https://fixture.test',{headers:{authorization:'fixture'}}))).status,200);
+ assert.deepEqual(order,['campaign','webinar']);
 });
