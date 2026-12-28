@@ -89,6 +89,7 @@ async function run() {
       if (url.origin !== origin) return route.abort();
       if (!url.pathname.startsWith("/api/") && req.method() === "GET") return route.continue();
       if (url.pathname === "/api/marketing/status" && req.method() === "GET") return reply({ consent: "declined", withdrawalPending: false });
+      if (url.pathname === "/api/admin/marketing/advertising" && req.method() === "GET") return reply({},503);
       if (url.pathname !== "/api/admin/marketing/recommendations" || req.headers().authorization !== "Bearer fixture-admin") {
         errors.push(req.method() + " " + url.pathname);
         return route.abort();
@@ -151,7 +152,7 @@ async function run() {
     await capture("desktop");
     assert.match(await articles.nth(4).innerText(), /18 Nov.*17 Dec 2026 UTC/);
     assert.match(await articles.nth(3).innerText(), /AED 18,340.50/);
-    assert.equal(await page.getByRole("navigation", { name: "Marketing reports" }).getByRole("button").count(), 13);
+    assert.equal(await page.getByRole("navigation", { name: "Marketing reports" }).getByRole("button").count(), 3);
     await first.locator("summary").click();
     await checkLayout();
     await dashboard.evaluate(el => scrollTo(0, el.getBoundingClientRect().top + scrollY - 22));
@@ -161,7 +162,7 @@ async function run() {
       await page.setViewportSize({ width, height: 844 });
       await checkLayout();
     }
-    assert.equal(await page.getByLabel("Marketing report", { exact: true }).locator("option").count(), 13);
+    assert.equal(await page.getByLabel("Acquisition report", { exact: true }).locator("option").count(), 11);
     await page.evaluate(() => scrollTo(0, 0));
     await capture("mobile-viewport");
     await page.setViewportSize({ width: 390, height: Math.ceil((await first.boundingBox()).y + (await first.boundingBox()).height + 12) });
@@ -213,12 +214,12 @@ async function run() {
     mode = "ready";
     await click("Retry");
     await ready(5);
-    await page.getByLabel("Marketing report", { exact: true }).selectOption("advertising");
-    await page.getByText("Marketing expenditure", { exact: true }).first().waitFor();
+    await click("Paid Advertising", page.getByRole("navigation", { name: "Marketing reports" }));
+    await page.getByRole("heading", {name:"Paid advertising",exact:true}).first().waitFor();
     await page.goBack();
     await first.waitFor();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await click("Paid advertising", page.getByRole("navigation", { name: "Marketing reports" }));
+    await click("Paid Advertising", page.getByRole("navigation", { name: "Marketing reports" }));
     await page.waitForURL(/section=advertising/);
     await page.goBack();
     await first.waitFor();

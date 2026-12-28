@@ -70,7 +70,7 @@ function ManagementFrame({ children, access }: { children: ReactNode; access: {s
       <a href="#management-content" className={styles.skipLink}>Skip to content</a>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link href="/admin/portal" className={styles.brand} aria-label="Elite Pocket PT management portal">
+          <Link href="/admin" className={styles.brand} aria-label="Elite Pocket PT users">
             <Image src={brandIcon} width={42} height={42} alt="" className={styles.brandIcon} />
             <span>Elite Pocket PT<span className={styles.brandCaption}>Management</span></span>
           </Link>
@@ -78,7 +78,6 @@ function ManagementFrame({ children, access }: { children: ReactNode; access: {s
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
           <nav aria-label="Management" className={styles.navigation}>
-            <Link href="/admin/portal" aria-current={active === "portal" ? "page" : undefined}>Portal</Link>
             {managementAreas.map((area) => (
               <Link key={area.id} href={area.href} aria-current={active === area.id ? "page" : undefined}>{area.title}</Link>
             ))}
@@ -87,9 +86,23 @@ function ManagementFrame({ children, access }: { children: ReactNode; access: {s
       </header>
       {signOutError && <p role="alert" className={styles.signOutError}>{signOutError}</p>}
       <div id="management-content" tabIndex={-1} className={styles.content}>
-        {active !== "portal" && <div className={styles.returnBar}><Link href="/admin/portal">Return to portal</Link></div>}
+        <SectionLinks path={pathname} />
         {children}
       </div>
     </div>
   );
+}
+
+const secondary: Record<string, string[][]> = {
+  vip: [["Existing Clients","vip-clients"],["Applications","vip-clients/applications"]],
+  newsletter: [["Audience","newsletter"],["Campaigns","newsletter/drafts"],["Results","newsletter/analytics"],["Automations","newsletter/communications"]],
+  leads: [["Lead Magnets","lead-magnets"],["Six-week","transformations"],["Consultations","consultations"],["Webinars","webinars"],["48-hour","lead-magnets/analysis"]],
+};
+function SectionLinks({path}:{path:string}) {
+  const links=secondary[activeManagementArea(path)];
+  if (!links || path==="/admin/lead-magnets") return null;
+  const selected=path.startsWith("/admin/newsletter/new") ? "newsletter/drafts" :
+    path==="/admin/lead-magnets/participants"?"transformations":[...links].reverse().find(([,url])=>path==="/admin/"+url||path.startsWith("/admin/"+url+"/"))?.[1];
+  return <nav className={styles.sectionTools} aria-label="Section tools">{links.map(([label,url])=>
+    <Link key={url} href={"/admin/"+url} aria-current={selected===url?"page":undefined} prefetch={false}>{label}</Link>)}</nav>;
 }

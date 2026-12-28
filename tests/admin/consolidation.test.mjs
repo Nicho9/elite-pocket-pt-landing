@@ -1,0 +1,217 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fixtures from "./data.cjs";
+const { m, f, dates, fixtures: sample } = fixtures;
+const members = ({ data, orders }, q = {}) => m.membership(data, orders, new URLSearchParams(q));
+const finance = ({ source, orders }, view = "Billings", currency = "AED") =>
+  f.calculate(source, orders, "2026-12-01", "2026-12-28", currency, view);
+for (const [i, count] of [46, 22, 14, 10, 5, 1, 2].entries()) {
+  test(m.cards[i] + " reconciles through every page", () => {
+    const input = sample(), summary = members(input), records = [];
+    assert.equal(summary.rows.length, 0);
+    assert.equal(summary.counts[i], count);
+    for (let page = 1; page <= Math.ceil(count / 20); page++) {
+      const report = members(input, { card: i, page });
+      records.push(...report.rows);
+      assert.equal(report.total, count);
+    }
+    assert.equal(new Set(records.map((x) => x.id)).size, count);
+  });
+}
+test("Explicitly overlap plans, exclude VIP-only", () => {
+  const input = sample();
+  assert.equal(members(input, { card: 2, tag: "Both intervals" }).matched, 1);
+  input.data.terms[0].refund = true;
+  assert.equal(members(input).counts[2], 14);
+  input.data.terms[17].active = false;
+  assert.equal(members(input).counts[2], 13);
+});
+test("Fraud, free periods and missing proof do not count", () => {
+  const input = sample();
+  for (const t of input.data.terms) t.verified = false;
+  assert.equal(members(input).counts[2], 0);
+});
+test("Search, excluded and adoption scopes remain independent", () => {
+  const d = sample();
+  assert.equal(members(d, { card: 0, q: "riley" }).matched, 1);
+  assert.equal(members(d, { card: 0, scope: "excluded" }).total, 2);
+  assert.equal(members(d, { card: 0, adoption: "Workouts" }).matched, 23);
+});
+test("No participant total with missing identity or one unavailable project", () => {
+  const d = sample();
+  d.orders[0].uid = null;
+  assert.equal(members(d).counts[5], null);
+  d.orders = null;
+  assert.equal(members(d).counts[5], null);
+  assert.equal(members(d).counts[2], 14);
+});
+test("Duplicate guest orders, refunds and exclusive window", () => {
+  const d = sample();
+  d.orders.push({ ...d.orders[0], id: "dup" });
+  assert.equal(members(d).counts[5], 1);
+  d.orders[0].state = "refunded";
+  d.data.asOf = d.orders[1].end;
+  assert.equal(members(d).counts[5], 0);
+});
+test("Expired without confirmation, later billing failure, refunds and returns excluded", () => {
+  const d = sample();
+  d.data.history.splice(1, 1);
+  assert.equal(members(d).counts[6], 1);
+  d.data.history.push({ ...d.data.history[1], type: "billing_failure", at: "2026-12-10T12:00:00Z" });
+  assert.equal(members(d).counts[6], 0);
+  const x = sample();
+  x.data.payments[15].refund = true;
+  x.data.history.push({ ...x.data.history[2], type: "purchase", at: "2026-12-22T00:00:00Z" });
+  assert.equal(members(x).counts[6], 0);
+});
+test("Dubai month and week boundaries", () => {
+  assert.equal(dates.day("2026-11-30T20:00:00Z"), "2026-12-01");
+  assert.equal(dates.bounds("Weekly", "2026-12-27").from, "2026-12-21");
+  assert.equal(members(sample(), { card: 6, from: "2026-12-15", to: "2026-12-20" }).total, 0);
+});
+test("Decimal rounding and annual recognition conserve minor units", () => {
+  assert.equal(f.fixed("1.005", 2), 101n);
+  assert.equal(f.fixed("7.50", 0), 8n);
+  assert.equal(f.fixed("2.1245", 3), 2125n);
+  let amount = 0n;
+  for (let i = 0; i < 365; i++) amount += f.portion(100001n, 0, 365, i, i + 1);
+  assert.equal(amount, 100001n);
+});
+test("Production key and single advertising grain deduplicate", () => {
+  const d = sample();
+  d.source.sales.push(d.source.sales[0]);
+  d.source.ads.push(d.source.ads[0]);
+  const x = finance(d);
+  assert.equal(x.totals.ad, 4525);
+  assert.equal(x.lines.filter((l) => l.side === "income").length, 19);
+  assert.equal(x.totals.cost, 8050);
+});
+test("Absent FX suppresses cross currency total, one documented daily rate restores equality", () => {
+  const d = sample();
+  assert.equal(finance(d).totals.income, null);
+  d.source.entries.push({
+    id: "fx",
+    revision: 1,
+    body: { ...d.source.entries[0].body, kind: "FX rate", amount: "3.67", currency: "USD" },
+  });
+  const x = finance(d);
+  const sum = (key) =>
+    Object.values(Object.groupBy(x.lines.filter((l) => l.side === "income"), (l) => l[key])).flat().reduce(
+      (n, l) => n + l.amount,
+      0,
+    );
+  assert.equal(x.totals.income, sum("channel"));
+  assert.equal(x.totals.income, sum("category"));
+  assert.equal(x.lines.find((l) => l.category.startsWith("Six")).amount, 36517);
+});
+test("Recurring estimates and superseded corrections never add to actuals", () => {
+  const d = sample(), r = d.source.entries[0];
+  d.source.entries.push({ ...r, revision: 2, body: { ...r.body, status: "Estimate" } });
+  assert.equal(finance(d).totals.cost, null);
+  d.source.entries.push({ ...r, revision: 3, body: { ...r.body, amount: "85.99" } });
+  assert.equal(finance(d).totals.cost, 8599);
+});
+test("Settlements do not become sales and MRR excludes one-offs", () => {
+  const d = sample();
+  d.orders = [];
+  const before = finance(d);
+  d.source.entries.push({
+    id: "bank",
+    revision: 1,
+    body: { ...d.source.entries[0].body, kind: "Payout", amount: "200" },
+  });
+  assert.equal(finance(d).totals.income, before.totals.income);
+  assert.equal(finance(d, "Cash").totals.settlement, 11950);
+  assert.equal(finance(sample()).totals.mrr, before.totals.mrr);
+  assert.equal(before.lines.find((x) => x.key === "term2" && x.side === "mrr").amount, 5000);
+});
+test("Refund, chargeback and commission directions", () => {
+  const d = sample();
+  d.orders = [];
+  const before = finance(d).totals.income;
+  for (const kind of ["Refund", "Chargeback", "Commission"]) {
+    d.source.entries.push({
+      id: kind,
+      revision: 1,
+      body: { ...d.source.entries[0].body, kind, amount: "10" },
+    });
+  }
+  assert.equal(finance(d).totals.income, before - 2000);
+  assert.equal(finance(d).totals.cost, 9050);
+});
+
+test("Monthly and annual due dates clamp at month end", () => {
+  assert.equal(f.nextRenewal("2028-02-29", "Annual"), "2029-02-28");
+  assert.equal(f.nextRenewal("2026-01-31", "Monthly"), "2026-02-28");
+});
+test("Netted fees affect earnings once without a second cash outflow", () => {
+  const d = sample();
+  d.source.entries[0].body.netted = true;
+  assert.equal(finance(d, "Cash").totals.settlement, null);
+  assert.equal(finance(d, "Earned").totals.cost, 8050);
+});
+
+test("Flagged sales retain the original charge and a dated reversal reduces it exactly once", () => {
+  const d = sample();
+  d.orders = [];
+  d.source.sales = [{ ...d.source.sales[0], refund: true, end: "2026-12-21T00:00:00Z" }];
+  const adjust = { ...d.source.entries[0].body, kind: "Refund", amount: "17.50", netted: true };
+  d.source.entries.push({ id: "refund", revision: 1, body: adjust });
+  for (const view of ["Billings", "Earned"]) {
+    const x = finance(d, view);
+    assert.equal(x.totals.income, 5250);
+    assert.equal(x.totals.mrr, null);
+    assert.equal(x.totals.surplus, null);
+    assert.ok(x.missing.some((s) => s.includes("Refund flagged")));
+  }
+  d.source.entries.push({ id: "refund", revision: 2, body: { ...adjust, amount: "70" } });
+  assert.equal(finance(d, "Earned").totals.income, 0);
+  assert.equal(finance(d, "Cash").totals.settlement, -8050);
+});
+test("Statement taxes, netted fees and campaign evidence reconcile separately from payouts", () => {
+  const d = sample();
+  d.orders = [];
+  d.source.sales = [d.source.sales[0]];
+  for (const [kind, amount] of [["Fee", "3"], ["Tax withheld", "5"], ["Payout", "62"], ["Expense", "45.25"]]) {
+    d.source.entries.push({ id: kind, revision: 1, body: {
+      ...d.source.entries[0].body, category: kind === "Expense" ? "Advertising" : kind,
+      amount, kind, netted: ["Tax withheld", "Fee"].includes(kind),
+    } });
+  }
+  const t = finance(d).totals;
+  assert.deepEqual([t.income, t.cost, t.ad], [6500, 12875, 4525]);
+  assert.equal(finance(d, "Cash").totals.settlement, 6200 - 8050 - 4525);
+});
+test("Known non-renewal is excluded and uncertainty on active VIP is disclosed", () => {
+  const d = sample();
+  const s = d.source.sales[0];
+  d.source.sales = [{ ...s, renew: false }, { ...s, product: "vip", key: "vip", renew: null }];
+  const x = finance(d);
+  assert.equal(x.totals.mrr, 7000);
+  assert.equal(x.lines.find((l) => l.side === "mrr").category, "VIP Coaching");
+  assert.ok(x.missing.some((s) => s.includes("unconfirmed renewal")));
+});
+
+test("Lead Magnets keeps registrations and paid orders distinct from active people", () => {
+  const input = sample(), [paid] = input.orders;
+  input.orders.push(
+    { ...paid, id: "second" },
+    { ...paid, id: "unpaid", state: "open", verified: false, guest: true, uid: null },
+    { ...paid, id: "refunded", state: "refunded" },
+    { ...paid, id: "unverified", verified: false, state: "review" },
+    { ...paid, id: "void", removed: paid.paid },
+  );
+  const dashboard = members(input);
+  const list = members(input, { card: 5, scope: "orders" });
+  assert.equal(list.total, 6);
+  assert.deepEqual(dashboard.sixWeek, { registrations: list.total, paidOrders: 2 });
+  assert.equal(dashboard.counts[5], 1);
+  assert.deepEqual(dashboard.rows, []);
+  input.orders[0].registered = null;
+  assert.equal(members(input).sixWeek.registrations, null);
+  input.orders = [];
+  assert.deepEqual(members(input).sixWeek, { registrations: 0, paidOrders: 0 });
+  input.orders = null;
+  assert.equal(members(input).sixWeek, null);
+  assert.equal(members(input).counts[5], null);
+});

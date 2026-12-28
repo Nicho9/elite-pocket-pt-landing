@@ -164,3 +164,45 @@
   .shell *, .surface * { animation: none !important; transition: none !important; }
   .managementCard:hover { transform: none; }
 }
+
+.shell { background:#f4f7fb; color:#152338; font-family:var(--font-geist-sans),Arial,sans-serif; }
+.shell .headerInner { padding:14px 24px 0;gap:12px }
+.shell .navigation a {min-height:42px;padding:10px 17px}
+.sectionTools {background:white;border-bottom:1px solid #dce4f0;display:flex;gap:4px;flex-wrap:wrap;padding:8px max(16px,calc((100% - 1216px)/2))}
+.sectionTools a {color:#485a73;padding:10px 14px;font-size:14px;font-weight:600;border-radius:8px}
+.sectionTools a[aria-current],.sectionTools a:hover {color:#114fb6;background:#eaf2ff}
+.content :is(a,button,summary,input,textarea,select):focus-visible {outline:3px solid #3285ff;outline-offset:2px}
+.content :is(button,summary):not(:disabled){cursor:pointer}
+.content main:is([class*="bg-slate-50"],[class*="bg-[#F5F7FB]"],[class*="bg-gray-50"]) {padding-block:24px}
+.content main h1:not(:global(.sr-only)) {font-size:clamp(1.45rem,3vw,1.85rem);line-height:1.23;letter-spacing:-.03em}
+@media(max-width:760px) {
+.shell .navigation {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;}
+.shell .navigation a {font-size:clamp(11px,3vw,14px);padding:12px 0;text-align:center}
+.shell .headerInner {padding:12px 12px 0;gap:6px}
+.sectionTools {padding:6px;justify-content:center}
+.sectionTools a {font-size:12px;padding:10px 7px}
+}
+
+.workspace{color:#edf3ff;padding-block:24px}
+.pageHeading{margin-bottom:20px}
+.workspace .intro{font-size:.875rem}
+.workspace .notice{margin:12px 0;padding:12px}
+.shell .panelHeading h2{font-size:1.12rem}
+
+@media (min-width:1100px){.shell .headerInner{padding-block:12px}}
+.directory.workspace {background:#f4f7fb;color:#16253c;color-scheme:light;padding-inline:clamp(12px,3vw,24px)}
+.directory .container {max-width:1232px}
+.directory .panel,.directory .table thead,.directory .toolbar input,.directory .panelHeading .clientCount{background:#fff;color:#16253c;border-color:#dce4ee}
+.directory .table tbody tr:hover {background:#f4f8ff}
+.directory .coachingEmpty{padding:24px;background:#fff}
+.directory :is(.coachingEmpty h3,.clientName,.pageHeading h1,.table tbody td,.search){color:#16253c}
+.directory :is(.coachingEmpty p,.secondary,.notice){color:#455976}
+.directory .notice {background:#eaf2ff;border:0}
+.directory :is(.textLink,.eyebrow){color:#1157c1}
+.directory .button {background:#1257c7;color:#fff;border-color:#1257c7}
+.directory .panelHeading,.directory .table td,.directory .table th{border-color:#dce4ee;padding:14px}
+.directory .toolbar{margin-bottom:10px}
+.directory .toolbar input::placeholder{color:#52647c}
+.directory .panel summary {padding:14px;font-weight:600}
+
+@media(max-width:640px){.directory .table tbody :is(td,th){padding:0}.directory .table td[data-label]::before{color:#52647c}.directory .table tbody tr{padding:14px;border-color:#dce4ee}}

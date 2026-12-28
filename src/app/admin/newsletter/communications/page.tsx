@@ -125,9 +125,13 @@ export default function CommunicationsPage() {
         <h1 className="mt-5 text-4xl font-bold">
           Automated Communications
         </h1>
+        <details className="my-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-800">
+          <summary>Weekly coaching</summary>
+          Weekly coaching uses a separate scheduled service. This screen cannot change its schedule or confirm individual deliveries.
+        </details>
 
         <p className="mt-3 text-gray-600">
-          Manage customer communications and understand cancellation feedback.
+          Service emails and cancellation feedback. Marketing opt-outs are tracked separately.
         </p>
 
         <TemplateManager />

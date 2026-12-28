@@ -46,6 +46,7 @@ async function fixture(browser) {
       if (url.pathname.startsWith("/storage/v1/object/public/vip-webinar-thumbnails/") && /\.(png|jpe?g|webp)$/i.test(url.pathname)) {
         return route.fulfill({ contentType: "image/png", body: fs.readFileSync(path.join(__dirname, "../public/elite-pocket-pt-email-logo.png")) });
       }
+      if(url.pathname.startsWith("/storage/v1/object/public/vip-webinar-thumbnails/") && url.pathname.endsWith(".mp4"))return route.fulfill({status:204});
       if (url.pathname === "/rest/v1/User") {
         if (url.searchParams.get("select") === "role") return state.roleFails ? json({ message: "Isolated role lookup failure" }, 500) : json({ role: state.role });
         return json({ ...appUsers[0], id: userId, role: state.role });
@@ -71,7 +72,18 @@ async function fixture(browser) {
     }
     if (url.origin === new URL(base).origin) {
       if (url.pathname.startsWith("/api/")) {
-        if (url.pathname === "/api/admin/vip-clients/access") return state.role === "admin" ? json({actorId:state.userId}) : json({error:"Administrator access required."},403);
+        if(["/api/vip-coaching/availability","/api/transformation/registration"].includes(url.pathname)&&request.method()==="GET")return json({},503);
+        if(url.pathname==="/api/marketing/status"&&request.method()==="GET")return json({consent:"declined",withdrawalPending:false});
+        if(url.pathname==="/api/admin/newsletter/audience"&&request.method()==="GET")return json({success:false,error:"Fixture directory unavailable"},503);
+        if (request.method() === "GET" && url.pathname === "/api/admin/marketing/business" &&
+          ["consultations", "webinars"].includes(url.searchParams.get("section"))) {
+          return json({ schema_version: 1, available: false, webinars: [] });
+        }
+        if (request.method() === "GET" && url.pathname === "/api/admin/marketing/analysis" && !url.search) {
+          return json({ error: "Fixture analysis unavailable" }, 503);
+        }
+        if (url.pathname === "/api/admin/members") return json({asOf:"2026-12-28T00:00:00Z",counts:[23,0,0,0,0,0,0]});
+        if (url.pathname === "/api/admin/vip-clients/access") return state.roleFails ? json({error:"Fixture outage"},503) : state.role === "admin" ? json({actorId:state.userId}) : json({error:"Administrator access required."},403);
         if (url.pathname === "/api/admin/vip-clients" && request.method() === "GET") return json({ items: [], page: 1, hasMore: false });
         if (url.pathname === "/api/post-workout-webinar" && request.method() === "GET") return state.protectedDenied ? json({ error: "Protected" }, 403) : json(state.protectedPayload);
         if (url.pathname === "/api/admin/newsletter/summary" && request.method() === "GET") return json({ success: true, summary: { totalLeads: 12, draftCount: 2, pendingEmailCount: 0, sentEmailCount: 30, latestLeads: [] } });
@@ -110,10 +122,10 @@ if (require.main === module) (async () => {
     }
     assert.equal(state.calls.length, 0, "Signed-out navigation must not query management data");
     await login(page, "/admin/newsletter");
-    await page.getByRole("heading", { name: "Management portal" }).waitFor();
+    await page.getByRole("heading", { name: "Users" }).waitFor();
     assert.equal(new URL(page.url()).pathname, "/admin/portal");
     assert.equal(await page.getByRole("link", { name: "Continue to requested page" }).getAttribute("href"), "/admin/newsletter");
-    assert.deepEqual(await page.locator("[data-area] h2").allTextContents(), ["Admin", "VIP Clients", "Newsletter", "Webinars", "Consultations"]);
+    assert.deepEqual(await page.locator('nav[aria-label="Management"] a').allTextContents(), ["Users","VIP","Newsletter","Marketing","Lead Magnets","Revenue & Costs"]);
     assert.equal(state.calls.filter((call) => call.path !== "/auth/v1/token" && call.path !== "/rest/v1/User").length, 0, "Portal loads no dashboard data");
     for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -121,23 +133,23 @@ if (require.main === module) (async () => {
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const layout = await page.evaluate(() => ({
         width: innerWidth, documentWidth: document.documentElement.scrollWidth,
-        columns: getComputedStyle(document.querySelector("[data-area]").parentElement).gridTemplateColumns.split(" ").length,
+        columns: getComputedStyle(document.querySelector("main button[aria-expanded]").parentElement).gridTemplateColumns.split(" ").length,
         font: getComputedStyle(document.querySelector("main")).fontFamily,
         imagesLoaded: [...document.images].every((image) => image.complete && image.naturalWidth > 0),
       }));
       assert.ok(layout.documentWidth <= width, `Page overflow at ${width}`);
-      assert.equal(layout.columns, width > 640 ? 2 : 1); assert.equal(layout.imagesLoaded, true);
+      assert.ok(layout.columns >= 2); assert.equal(layout.imagesLoaded, true);
       reports.push(layout);
       if (output) { fs.mkdirSync(output, { recursive: true }); await page.screenshot({ path: path.join(output, `portal-${width}.png`), fullPage: true, animations: "disabled" }); }
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.getByRole("link", { name: "Continue to requested page" }).focus();
     await page.keyboard.press("Tab");
-    assert.equal(await page.locator('[data-area="admin"]').evaluate((element) => document.activeElement === element), true);
-    assert.equal(await page.locator('[data-area="admin"]').evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
+    assert.equal(await page.locator('main header button').evaluate((element) => document.activeElement === element), true);
+    assert.equal(await page.locator('main header button').evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
     await page.setViewportSize({ width: 1440, height: 1000 });
     const callsBeforeCoaching = state.calls.length;
-    await page.locator('[data-area="vip"]').click();
+    await page.locator('nav[aria-label="Management"] a[href="/admin/vip-clients"]').click();
     await page.getByRole("heading", { name: "No personal coaching clients yet" }).waitFor();
     assert.equal(await page.getByText("0 on this page", { exact: true }).count(), 1);
     assert.equal(await page.locator("tbody tr").count(), 0);
@@ -160,9 +172,11 @@ if (require.main === module) (async () => {
     await page.goto(`${base}/admin/user/client-0`);
     await page.getByRole("heading", { name: "Avery Taylor" }).waitFor();
     assert.equal(new URL(page.url()).pathname, "/admin/user/client-0");
-    await page.getByRole("link", { name: "Return to portal", exact: true }).click();
-    await page.getByRole("heading", { name: "Management portal" }).waitFor();
-    await page.locator('[data-area="webinars"]').click();
+    await page.getByRole("link", { name: "Lead Magnets", exact: true }).click();
+    await page.getByRole("heading", { name: "Lead Magnets" }).waitFor();
+    await page.getByRole("button", { name: "Retry counts" }).waitFor();
+    assert.equal(await page.locator("main article").count(), 4);
+    await page.locator('main a[href="/admin/webinars"]').click();
     await page.getByRole("heading", { name: "Performance nutrition", exact: true }).waitFor();
     assert.equal(await page.getByText("Local editor available.", { exact: true }).count(), 1);
     assert.equal(await page.getByRole("link", { name: /Open learner view/ }).count(), 1);
@@ -197,11 +211,11 @@ if (require.main === module) (async () => {
     assert.equal(await page.getByRole("navigation", { name: "Management", exact: true }).locator('[aria-current="page"]').textContent(), "Newsletter");
     for (const continuation of ["//outside.test", "/%252f%252foutside.test", "/api/newsletter/open/token.png", "/login"]) {
       await page.goto(`${base}/admin/portal?continue=${encodeURIComponent(continuation)}`);
-      await page.getByRole("heading", { name: "Management portal" }).waitFor();
+      await page.getByRole("heading", { name: "Users" }).waitFor();
       assert.equal(await page.getByRole("link", { name: "Continue to requested page" }).count(), 0);
     }
-    await page.goto(`${base}/admin/portal?continue=%2Fadmin`); await page.getByRole("link", { name: "Continue to requested page" }).click();
-    await page.getByRole("heading", { name: "Admin Dashboard" }).waitFor();
+    await page.goto(`${base}/admin/portal?continue=%2Fadmin`); await page.getByRole("link", { name: "Users", exact:true }).click();
+    await page.getByRole("heading", { name: "Users" }).waitFor();
     state.logoutFails = true; await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await page.getByText("Couldn’t sign out. Please try again.").waitFor();
     state.logoutFails = false; await page.getByRole("button", { name: "Sign out", exact: true }).click(); await page.waitForURL(`${base}/login`);
@@ -212,7 +226,7 @@ if (require.main === module) (async () => {
     });
     await page.waitForURL(`${base}/login`);
     await page.getByRole("heading", { name: "Log in", exact: true }).waitFor();
-    assert.equal(await page.getByRole("heading", { name: "Admin Dashboard" }).count(), 0);
+    assert.equal(await page.getByRole("heading", { name: "Users" }).count(), 0);
     await login(page, "", "member@example.test"); await page.waitForURL(`${base}/account`);
     const readsBefore = state.calls.filter((call) => /admin_user|vip_webinars/.test(call.path)).length;
     await page.goto(`${base}/admin/vip-clients`); await page.getByText("Administrator access required.",{exact:true}).waitFor();

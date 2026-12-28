@@ -29,7 +29,7 @@ const selection='segment:11111111-1111-4111-8111-111111111111';
    if(url.pathname.endsWith('/analytics'))return reply({success:true,campaign:{id:saveRow.id,status:'draft'},legacy:true,analytics:{total:0},recipientAnalytics:[],limitations:'Synthetic fixture'});
    throw new Error('Unexpected newsletter operation: '+req.method()+' '+url.pathname);
   });
-  console.log('Fixture ready');await login(page);await page.waitForURL(url=>url.pathname==='/admin/portal');await page.getByRole('heading',{name:'Management portal',exact:true}).waitFor();await page.goto(base+'/admin/newsletter');
+  console.log('Fixture ready');await login(page);await page.waitForURL(url=>url.pathname==='/admin');await page.getByRole('heading',{name:'Users',exact:true}).waitFor();await page.goto(base+'/admin/newsletter');
   await page.getByText('60 matching contacts',{exact:false}).waitFor();console.log('Directory loaded');assert.equal(await page.getByRole('heading',{name:'Latest leads'}).count(),0);
   await page.getByRole('button',{name:'Next',exact:true}).click();await page.getByText('51–60 of 60',{exact:true}).waitFor();
   await page.getByLabel('Search name or email',{exact:true}).fill('Person 1');

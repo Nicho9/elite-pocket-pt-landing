@@ -59,7 +59,7 @@ async function fill(page,subject){
  await page.locator('.newsletter-editor').evaluate((el,html)=>{el.innerHTML=html;el.dispatchEvent(new InputEvent('input',{bubbles:true}));},exampleHtml);
 }
 async function saved(page){try{await until(async()=>await page.getByLabel('Newsletter draft recovery').getByRole('status').innerText()==='All changes saved','No confirmed save');}catch(e){console.error('Save diagnostics:',await page.getByLabel('Newsletter draft recovery').innerText(),await page.getByLabel('Campaign subject',{exact:true}).inputValue(),await page.locator('.newsletter-editor').innerHTML(),await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.startsWith('elite:newsletter:'))));throw e;}}
-async function go(f,kind='existing'){await login(f.page);await f.page.waitForURL(url=>url.pathname==='/admin/portal',{waitUntil:'load'});await f.page.getByRole('heading',{name:'Management portal',exact:true}).waitFor();await f.page.goto(base+(kind==='new'?'/admin/newsletter/new':'/admin/newsletter/drafts/synthetic-newsletter'));await f.page.getByLabel('Campaign subject',{exact:true}).waitFor();}
+async function go(f,kind='existing'){await login(f.page);await f.page.waitForURL(url=>url.pathname==='/admin',{waitUntil:'load'});await f.page.getByRole('heading',{name:'Users',exact:true}).waitFor();await f.page.goto(base+(kind==='new'?'/admin/newsletter/new':'/admin/newsletter/drafts/synthetic-newsletter'));await f.page.getByLabel('Campaign subject',{exact:true}).waitFor();}
 function clean(f){assert.deepEqual(f.state.unexpected,[]);assert.deepEqual(f.state.pageErrors,[]);assert.deepEqual(f.state.reactErrors,[]);assert.deepEqual(f.service.forbidden,[]);}
 async function newCampaign(page){
  const previous=new URL(page.url()).searchParams.get('composition');
@@ -153,7 +153,7 @@ if(require.main===module)(async()=>{
    await page.getByRole('button',{name:'Save draft',exact:true}).click();await saved(page);assert.equal(service.rows.size,6);
    assert.equal(JSON.stringify([service.rows.get('sent'),service.rows.get('queued')]),historyBefore);
    assert.deepEqual(await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.includes('stale-browser-copy'))),preserved);
-   await page.goto(base+'/admin/newsletter/analytics');await page.getByText('Historical sent',{exact:true}).waitFor();await page.getByText('Historical queued',{exact:true}).waitFor();
+   await page.goto(base+'/admin/newsletter/analytics');await page.locator('option[value="sent"]').waitFor({state:"attached"});assert.match(await page.locator('option[value="sent"]').innerText(),/Historical sent/);assert.match(await page.locator('option[value="queued"]').innerText(),/Historical queued/);
    await page.goto(base+'/admin/newsletter/drafts/sent');await page.getByLabel('Campaign subject',{exact:true}).waitFor();assert.equal(await page.locator('.newsletter-editor').getAttribute('contenteditable'),'false');
    await page.goto(base+'/admin/newsletter');await newCampaign(page);await page.getByLabel('Campaign subject',{exact:true}).waitFor();assert.equal(await page.getByLabel('Campaign subject',{exact:true}).inputValue(),'');assert.equal(await page.locator('.newsletter-editor').innerHTML(),'');
    clean(f);results.push({scenario:'complete New -> Write -> Save -> Drafts -> Open exact DB -> Edit -> Image -> Save -> Test',independentCampaigns:true,filteredDrafts:true,historyPreserved:true,saveFailure:true,recoveryPreserved:true});await context.close();
@@ -182,7 +182,7 @@ if(require.main===module)(async()=>{
   }
   for(const loss of ['signout','revocation']){
    console.log('Scenario:',loss);const f=await setup(browser);await go(f,'new');await fill(f.page,'Administrator scoped recovery');await saved(f.page);
-   if(loss==='signout'){await f.page.getByRole('button',{name:'Sign out',exact:true}).click();await f.page.waitForURL(base+'/login');await login(f.page,'','second@example.test');await f.page.waitForURL(url=>url.pathname==='/admin/portal',{waitUntil:'load'});await f.page.getByRole('heading',{name:'Management portal',exact:true}).waitFor();await f.page.goto(base+'/admin/newsletter/new');await f.page.getByLabel('Campaign subject',{exact:true}).waitFor();assert.equal(await f.page.getByLabel('Campaign subject',{exact:true}).inputValue(),'');}
+   if(loss==='signout'){await f.page.getByRole('button',{name:'Sign out',exact:true}).click();await f.page.waitForURL(base+'/login');await login(f.page,'','second@example.test');await f.page.waitForURL(url=>url.pathname==='/admin',{waitUntil:'load'});await f.page.getByRole('heading',{name:'Users',exact:true}).waitFor();await f.page.goto(base+'/admin/newsletter/new');await f.page.getByLabel('Campaign subject',{exact:true}).waitFor();assert.equal(await f.page.getByLabel('Campaign subject',{exact:true}).inputValue(),'');}
    else {f.state.role='member';await refresh(f.page,'SIGNED_IN');await f.page.waitForURL(base+'/account');assert.equal(await f.page.locator('.newsletter-editor').count(),0);}
    assert.equal(f.service.queues.length,0);assert.equal(f.service.sends.length,0);results.push({scenario:loss,passed:true});await f.context.close();
   }

@@ -64,7 +64,7 @@ const users = [
     await page.getByLabel("Email", { exact: true }).fill("admin@example.test");
     await page.getByLabel("Password", { exact: true }).fill("fixture-password");
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await page.waitForURL("**/admin/portal");
+    await page.waitForURL("**/admin");
     await page.goto(`${base}/admin/vip-clients`);
     await page.getByRole("heading", { name: "No personal coaching clients yet" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Search users" }).isDisabled(), true);

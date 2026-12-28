@@ -62,7 +62,8 @@ function checkoutHarness({ env = {}, signupFails = false, stripeFails = false } 
       stripeKeys.push(key);
       this.checkout = {
         sessions: {
-          async create(params,opts) {
+          async create(params, opts) {
+            if (opts) assert.match(opts.idempotencyKey, /^commercial-member-/);
             checkoutCalls.push(JSON.parse(JSON.stringify(params)));
             if (stripeFails) throw new Error("Isolated Stripe failure");
             return { url: "https://checkout.example.test/session" };
@@ -201,6 +202,7 @@ function homepageHarness() {
     "react/jsx-runtime": require("react/jsx-runtime"),
     "next/image": ({ src, alt, width, height, className }) => React.createElement("img", { src, alt, width, height, className }),
     "next/link": "a",
+    "./_components/AnalysisPromotion": () => null,
     "./_components/PublicHeader": () => null,
     "./_components/OfferComparison": "offer-comparison",
     "./_components/CoachingVideo": { CoachingVideo: "coaching-video" },

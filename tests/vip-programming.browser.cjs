@@ -71,7 +71,7 @@ const change = { action: 'update', kind: 'exercise', row_ref: 'r0', exercise_nam
     await page.goto(`${base}/login`);
     await page.waitForFunction(() => { const el = document.querySelector('input[type="email"]'); return el && Object.keys(el).some(k => k.startsWith('__reactProps')); });
     await page.getByLabel('Email', { exact: true }).fill('admin@example.test'); await page.getByLabel('Password', { exact: true }).fill('fixture-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click(); await page.waitForURL('**/admin/portal');
+    await page.getByRole('button', { name: 'Log in', exact: true }).click(); await page.waitForURL('**/admin');
     await page.goto(`${base}/admin/vip-clients/${id}/training`);
     await page.getByLabel('Working sets', { exact: true }).waitFor();
     const assistant = page.locator('details').filter({ has: page.locator('summary').filter({ hasText: 'AI Programming Assistant' }) });

@@ -43,7 +43,11 @@ def jwt(uid):
  return encode({'alg':'HS256','typ':'JWT'})+'.'+encode({'sub':uid,'aud':'authenticated','role':'authenticated','exp':int(time.time())+21600})+'.synthetic-signature'
 
 def main():
- registration_mode='--registration' in sys.argv or '--registration-sql-only' in sys.argv
+ if '--registration' in sys.argv:
+  # Use the current account-free migrations and the same guarded mock as delivery.
+  subprocess.run([sys.executable,str(ROOT/'scripts/test-consultation-account-free.py'),'--registration'],cwd=ROOT,env=ENV,check=True)
+  return
+ registration_mode='--registration-sql-only' in sys.argv
  with tempfile.TemporaryDirectory(prefix='ept-consult-',dir='/private/tmp') as folder:
   temp=Path(folder);data=temp/'pg';sock=temp/'socket';sock.mkdir();app=temp/'app';app.mkdir()
   pg_started=False;next_process=None;httpd=None;unexpected=[];objects={};mail_calls=[];emails={};mail_mode={'next':'ok'}
@@ -91,6 +95,15 @@ INSERT INTO storage.objects(bucket_id,name) VALUES (NULL,'unrelated-orphan-fixtu
    sql(f"SET ROLE postgres;SELECT consultation.provision_admin({literal(USERS['owner@example.test'])},true);")
    tokens={jwt(uid):email for email,uid in USERS.items()}
    registration=None
+   if not registration_mode:
+    sys.path.insert(0,str(ROOT.parent/'elite-pocket-pt-backend/supabase/tests/consultation_account_free'))
+    from bootstrap import install
+    # Historical accounts already exist before cutover. The independent owner has no app profile.
+    def setup(source,check=True):
+     if source.endswith('INSERT INTO public."User"(id,email) SELECT id,email FROM auth.users;'):
+      source=source[:-1]+" WHERE email <> 'owner@example.test';"
+     return sql(source,check)
+    install(setup,literal,ROOT)
    if registration_mode:
     from consultation_registration_fixture import install_and_test, RegistrationAuth
     install_and_test(sql,literal,USERS['owner@example.test'],ROOT)
@@ -136,9 +149,16 @@ INSERT INTO storage.objects(bucket_id,name) VALUES (NULL,'unrelated-orphan-fixtu
      if registration:
       result=registration.handle('POST',self.path,payload,token)
       if result is not None:self.reply(*result);return
+     if self.path=='/test/cutover':
+      migrations=ROOT.parent/'elite-pocket-pt-backend/supabase/migrations'
+      sql('SET ROLE postgres;'+(migrations/'20261202120000_consultation_account_free.sql').read_text())
+      sql('SET ROLE postgres;UPDATE consultation.account_free_cutover SET public_enabled=true,app_trigger_restored_at=now();')
+      sql('SET ROLE postgres;'+(migrations/'20261204120000_consultation_pdf_attachment_delivery.sql').read_text())
+      assert sql("SELECT has_function_privilege('authenticated','public.consultation_redeem_invitation_v1(uuid,text)','execute');").stdout.strip()=='f'
+      self.reply({});return
      if self.path=='/test/mail-control':mail_mode['next']=payload['mode'];self.reply({});return
      if self.path=='/emails' and token=='synthetic-resend':
-      key=self.headers.get('Idempotency-Key');assert key and key.startswith('consultation/');mail_calls.append({'key':key,'payload':payload});mode=mail_mode['next'];mail_mode['next']='ok'
+      key=self.headers.get('Idempotency-Key');assert key and key.startswith(('consultation/','consultation-invitation/'));mail_calls.append({'key':key,'payload':payload});mode=mail_mode['next'];mail_mode['next']='ok'
       if mode=='reject':self.reply({'name':'validation_error','statusCode':422,'message':'Synthetic rejection'},422);return
       existing=next((x for x in emails.values() if x['key']==key),None)
       if existing:self.reply({'id':existing['id']});return
@@ -184,27 +204,19 @@ INSERT INTO storage.objects(bucket_id,name) VALUES (NULL,'unrelated-orphan-fixtu
    else:raise RuntimeError('Isolated Next failed to become ready')
    env['PLAYWRIGHT_MODULE']=str(Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
    env['CHROME_EXECUTABLE']='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-   if registration_mode:
-    subprocess.run(['node','tests/consultation-registration.browser.cjs'],cwd=ROOT,env=env,check=True,timeout=180)
-    assert not unexpected,unexpected
-    assert len(registration.created)==1 and len(registration.confirmations)==2
-    assert sql("SELECT count(*) FROM public.\"User\" WHERE email='new-client@example.test';").stdout.strip()=='0'
-    assert sql("SELECT count(*) FROM public.synthetic_newsletter WHERE email='new-client@example.test';").stdout.strip()=='0'
-    assert sql("SELECT count(*) FROM consultation.clients WHERE verified_email='new-client@example.test';").stdout.strip()=='1'
-    assert len(mail_calls)==0 and len(emails)==0
-    print('PASS: new website identity verified/redeemed, no app User or newsletter row, no real emails or production endpoints.',flush=True)
-    return
    subprocess.run(['node','tests/consultation-connected.browser.cjs'],cwd=ROOT,env=env,check=True,timeout=240)
    subprocess.run(['python3','scripts/verify-consultation-delivery-pdf.py',str(temp/'screenshots/synthetic-approved-assessment.pdf')],cwd=ROOT,env=env,check=True,timeout=30)
    assert not unexpected,unexpected
    assert sql('SET ROLE postgres;SELECT count(*) FROM auth.users;').stdout.strip()=='3'
    assert sql("SET ROLE postgres;SELECT count(*) FROM consultation.deliveries WHERE intent='initial';").stdout.strip()=='1'
    assert sql("SET ROLE postgres;SELECT count(*) FROM consultation.artifacts;").stdout.strip()=='1'
-   assert sql("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='User';").stdout.strip()=='0'
-   assert len(emails)==2 and len(mail_calls)==3
-   print('PASS: browser + HTTP gateway + installed migration + private storage + mocked Resend; 3 fictional Auth identities; no app User table; one initial outbox intent; two mocked accepted emails (initial and explicit resend); zero unexpected endpoints.',flush=True)
+   assert sql('SELECT count(*) FROM public."User";').stdout.strip()=='2'
+   assert sql("""SELECT count(*) FROM public."User" WHERE email='owner@example.test';""").stdout.strip()=='0'
+   assert len(emails)==4 and len(mail_calls)==5
+   assert sum(c['key'].startswith('consultation-invitation/') for c in mail_calls)==2
+   print('PASS: browser + HTTP gateway + installed migration + private storage + mocked Resend; 3 fictional Auth identities; only two pre-existing app profiles; one initial outbox intent; two mock invitations and two accepted report emails (initial and explicit resend); zero unexpected endpoints.',flush=True)
    # Keep synthetic screenshots outside the repositories for review, remove all databases/processes.
-   target=Path('/private/tmp/consultation-delivery-validation');target.mkdir(exist_ok=True)
+   target=Path(tempfile.mkdtemp(prefix='eppt-consult-connected-'))
    if (temp/'screenshots').exists():shutil.copytree(temp/'screenshots',target,dirs_exist_ok=True)
   except Exception:
    if pg_started:

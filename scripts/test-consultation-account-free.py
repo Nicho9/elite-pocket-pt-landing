@@ -209,16 +209,25 @@ INSERT INTO storage.objects(bucket_id,name) VALUES (NULL,'unrelated-orphan-fixtu
    else:raise RuntimeError('Isolated Next failed to become ready')
    env['PLAYWRIGHT_MODULE']=str(Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
    env['CHROME_EXECUTABLE']='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-   subprocess.run(['node',str(TEST_ROOT/'consultation-account-free.browser.cjs')],cwd=ROOT,env=env,check=True,timeout=240)
+   registering='--registration' in sys.argv
+   suite='consultation-registration.browser.cjs' if registering else 'consultation-account-free.browser.cjs'
+   subprocess.run(['node',str(TEST_ROOT/suite)],cwd=ROOT,env=env,check=True,timeout=240)
    assert not unexpected,unexpected
    assert sql("SET ROLE postgres;SELECT count(*) FROM auth.users;").stdout.strip()==fixture_state['auth_count']
    assert sql('SET ROLE postgres;SELECT count(*) FROM public."User";').stdout.strip()==fixture_state['profile_count']
    assert sql("SELECT count(*) FROM consultation.clients WHERE verified_email='new-client@example.test' AND auth_user_id IS NULL;").stdout.strip()=='1'
    assert sql("SELECT count(*) FROM consultation.consents c JOIN consultation.clients x ON c.client_id=x.id WHERE x.verified_email='new-client@example.test';").stdout.strip()=='7'
    assert sql("SELECT count(*) FROM public.email_list_signup WHERE email='new-client@example.test';").stdout.strip()=='0'
+   if registering:
+    assert len(emails)==2 and len(mail_calls)==2
+    assert all(c['key'].startswith('consultation-invitation/') for c in mail_calls)
+    assert sql("SELECT count(*) FROM consultation.clients WHERE verified_email='alex@example.test' AND auth_user_id IS NULL;").stdout.strip()=='1'
+    assert sql("SELECT count(*) FROM consultation.deliveries;").stdout.strip()=='0'
+    print('PASS: two recipient-specific mocked invitations, no new Auth identity or app profile, no marketing enrolment or report delivery.')
+    return
    assert sql("SELECT count(*) FROM consultation.deliveries WHERE intent='initial';").stdout.strip()=='1'
    assert sql("SELECT count(*) FROM consultation.deliveries WHERE recipient_user_id IS NOT NULL OR content_mode<>'pdf_attachment';").stdout.strip()=='0'
-   evidence=Path('/private/tmp/consultation-fix-20261204/validation');evidence.mkdir(parents=True,exist_ok=True)
+   evidence=Path(tempfile.mkdtemp(prefix='eppt-consult-account-free-'))
    shutil.copytree(temp/'screenshots',evidence/'browser',dirs_exist_ok=True)
    shutil.copy2(temp/'next.log',evidence/'production-build.log')
    from consultation_account_free_fixture import verify_delivery_migration

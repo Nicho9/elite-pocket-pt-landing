@@ -59,7 +59,7 @@ const expected = (filters={},sort='date_newest') => {
    return all;
   }
   console.log('Logging in to synthetic session');
-  await login(page);await page.waitForURL(url=>url.pathname==='/admin/portal');
+  await login(page);await page.waitForURL(url=>url.pathname==='/admin');
   let directory=await change(()=>page.goto(base+'/admin/newsletter'));
   assert.equal(await page.getByLabel('Sort by',{exact:true}).inputValue(),'date_newest');
   assert.equal(await page.getByLabel('Registration date',{exact:true}).inputValue(),'all_time');

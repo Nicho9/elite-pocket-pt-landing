@@ -247,7 +247,7 @@ async function run() {
   await click("Refresh");
   await panel.getByText(/administrator session is required/).waitFor();
   assert.equal(await panel.locator("article").count(), 0);
-  assert.equal(await page.getByLabel("Marketing report", { exact: true }).locator("option").count(), 13);
+  assert.equal(await page.getByRole("navigation", { name: "Marketing reports" }).getByRole("button").count(), 3);
   assert.deepEqual(errors, []);
   console.log(
     "PASS platform comparison, category and trend switching, navigation, pagination, drill-down, seven date choices, no data, loading, retry, revoked session, desktop + mobile layout",

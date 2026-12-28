@@ -55,7 +55,7 @@ const library={id:"00000000-0000-4000-8000-000000000004",name:"Fixture Split Squ
   await page.goto(`${base}/login`);
   await page.waitForFunction(()=>{const el=document.querySelector('input[type="email"]');return el&&Object.keys(el).some(k=>k.startsWith("__reactProps"));});
   await page.getByLabel("Email",{exact:true}).fill("admin@example.test");await page.getByLabel("Password",{exact:true}).fill("fixture-password");
-  await page.getByRole("button",{name:"Log in",exact:true}).click();await page.waitForURL("**/admin/portal");
+  await page.getByRole("button",{name:"Log in",exact:true}).click();await page.waitForURL("**/admin");
   await page.goto(`${base}/admin/vip-clients`);
   const search=page.getByLabel("Search existing users by name or email");await search.fill("Avery");await page.getByRole("button",{name:"Search users"}).click();
   await page.getByText("Already designated",{exact:true}).waitFor();

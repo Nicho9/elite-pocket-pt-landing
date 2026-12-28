@@ -37,7 +37,7 @@ async function screenshot(page, name, width) {
     page.on("dialog", async (dialog) => { dialogCount++; await (acceptExit ? dialog.accept() : dialog.dismiss()); });
     for (const route of ["new", "webinar-1"]) { await page.goto(`${base}/admin/webinars/${route}`); await page.waitForURL(`${base}/login`); }
     assert.equal(state.calls.length, 0);
-    await login(page); await page.getByRole("heading", { name: "Management portal" }).waitFor();
+    await login(page); await page.getByRole("heading", { name: "Users" }).waitFor();
     await page.goto(`${base}/admin/webinars`); await page.getByRole("heading", { name: "Performance nutrition", exact: true }).waitFor();
     await page.getByLabel("Access filter").selectOption("vip"); assert.equal(await page.locator("article").count(), 1);
     await page.getByLabel("State filter").selectOption("draft"); await page.getByRole("heading", { name: "No matching webinars" }).waitFor();
@@ -187,7 +187,7 @@ async function screenshot(page, name, width) {
     assert.equal(await page.locator("[data-webinar-editor]").count(), 0);
     await page.getByRole("button", { name: "Sign out", exact: true }).click(); await page.waitForURL(`${base}/login`);
     await page.waitForLoadState("networkidle");
-    await login(page, "", "second-admin@example.test"); await page.getByRole("heading", { name: "Management portal" }).waitFor();
+    await login(page, "", "second-admin@example.test"); await page.getByRole("heading", { name: "Users" }).waitFor();
     await page.goto(draftURL); await title(page, "");
     assert.equal(await page.getByText("Final saved browser draft", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Sign out", exact: true }).click(); await page.waitForURL(`${base}/login`); await page.waitForLoadState("networkidle");

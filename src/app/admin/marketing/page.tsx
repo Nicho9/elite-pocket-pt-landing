@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import BusinessOverview from "./BusinessOverview";
-import AnalysisParticipant, { ParticipantRow, type Assessment, type Participant } from "./AnalysisParticipant";
+import AnalysisPanel,{analysisUrl} from "./AnalysisPanel";
+import {useReportSection,reportFeedback} from "./useReportSection";
 import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
 import TrafficAnalytics from "./TrafficAnalytics";
@@ -174,80 +175,6 @@ const marketingSections = [
 ] as const;
 
 type MarketingSection = typeof marketingSections[number][0];
-
-// State for optional sections of the existing report interface. Keep the last
-// successful response and its exact query/timestamp together across failures.
-function useReportSection<T>(url: string, getToken: () => Promise<string>, enabled: boolean, revision = 0) {
-  const [result, setResult] = useState<{ data: T; url: string; retrievedAt: string } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const token = await getToken();
-        if (controller.signal.aborted) return;
-        setLoading(true); setFailed(false);
-        const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const body = await response.json();
-        if (body.schema_version !== 1 || body.data == null || !Number.isFinite(Date.parse(body.retrieved_at))) throw new Error();
-        if (!controller.signal.aborted) setResult({ data: body.data, url, retrievedAt: body.retrieved_at });
-      } catch { if (!controller.signal.aborted) setFailed(true); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
-    }
-    void load(); return () => controller.abort();
-  }, [url, getToken, enabled, revision, retry]);
-  return { data: result?.data ?? null, loadedUrl: result?.url, retrievedAt: result?.retrievedAt, loading, failed, selectionChanged: !!result && result.url !== url, refresh: () => setRetry(v => v + 1) };
-}
-function reportFeedback(state: { data: unknown; retrievedAt?: string; loading: boolean; failed: boolean }, name: string) {
-  const generatedAt = state.data && typeof state.data === "object" && "generated_at" in state.data && typeof state.data.generated_at === "string" ? state.data.generated_at : null;
-  return <div className="mt-3 text-sm text-slate-500">
-    {(state.loading || (!state.data && !state.failed)) && <p role="status">{state.data ? `Refreshing ${name}. Showing previous results.` : `Loading ${name}…`}</p>}
-    {state.failed && <p role="alert">{state.data ? `Refresh unavailable. Showing previous ${name}; it has not been newly verified.` : `${name} is temporarily unavailable.`}</p>}
-    {state.retrievedAt && <p className="mt-2 text-xs">Report retrieved {new Date(state.retrievedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time. Retrieval time does not replace source event or synchronisation dates.</p>}
-    {generatedAt && Number.isFinite(Date.parse(generatedAt)) && <p className="mt-1 text-xs">Source report generated {new Date(generatedAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} Dubai time.</p>}
-  </div>;
-}
-
-const analysisUrl = "/api/admin/marketing/analysis";
-function ParticipantDetails({ row, getToken, close }: {
-  row: Participant; getToken: () => Promise<string>; close: () => void;
-}) {
-  const detail = useReportSection<Assessment>(analysisUrl + "?id=" + row.id, getToken, true);
-  return <AnalysisParticipant participant={row} data={detail.data} failed={detail.failed} close={close} />;
-}
-
-function AnalysisParticipants({ getToken, revision }: { getToken: () => Promise<string>; revision: number }) {
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Participant | null>(null);
-  const list = useReportSection<{ rows: Participant[]; more: boolean }>(
-    analysisUrl + "?page=" + page, getToken, true, revision,
-  );
-  const data = list.selectionChanged || list.failed ? null : list.data;
-  return <div className="mt-6 border-t border-slate-200 pt-5">
-    <h3 className="text-lg font-semibold">Participants</h3>
-    {list.failed ? <p role="alert" className="mt-2 text-sm">Unable to load participants. <button onClick={list.refresh} className="font-semibold text-blue-700">Retry</button></p>
-      : !data ? <p role="status" className="mt-2 text-sm">Loading participants…</p>
-      : data.rows.length === 0 ? <p className="mt-2 text-sm text-slate-500">No participants to show.</p>
-      : <table aria-label="48-hour analysis participants" className="mt-3 block w-full text-left md:table">
-        <thead className="sr-only bg-slate-50 text-xs font-semibold text-slate-600 md:not-sr-only">
-          <tr>{["Name and email", "Registered (Dubai)", "Diary progress", "Submission", "Report delivery", "Details"].map(label =>
-            <th key={label} scope="col" className="px-3 py-3">{label}</th>)}</tr>
-        </thead>
-        <tbody className="block md:table-row-group">{data.rows.map(row =>
-          <ParticipantRow key={row.id} row={row} open={() => setSelected(row)} />)}</tbody>
-      </table>}
-    {(page > 1 || data?.more) && <div className="mt-3 flex items-center justify-end gap-3 text-sm">
-      <button disabled={page === 1} onClick={() => setPage(page-1)} className="min-h-10 font-semibold text-blue-700 disabled:text-slate-400">Previous</button>
-      Page {page}
-      <button disabled={!data?.more} onClick={() => setPage(page+1)} className="min-h-10 font-semibold text-blue-700 disabled:text-slate-400">Next</button>
-    </div>}
-    {selected && <ParticipantDetails key={selected.id} row={selected} getToken={getToken} close={() => setSelected(null)} />}
-  </div>;
-}
 
 function MarketingPage() {
   const { navigation, updateNavigation } = useMarketingNavigation();
@@ -457,57 +384,27 @@ function MarketingPage() {
   return (
     <main className={compactHeader ? "min-h-screen bg-slate-50 px-3 py-4 text-slate-900 sm:px-6 lg:px-10" : "min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-10"}>
       <div className={activeSection === "social" ? "mx-auto max-w-[1600px]" : styles.container}>
-        <div className={compactHeader ? "sr-only" : "mb-8 flex flex-wrap items-center justify-between gap-5"}>
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700">Customer acquisition</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Marketing</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Understand your leads, customer acquisition and commercial performance.
-            </p>
-          </div>
-        </div>
-
-        {compactHeader && <nav aria-label="Marketing reports" className="mb-4 lg:hidden">
-          <select aria-label="Marketing report" value={activeSection}
-            onChange={event => setActiveSection(event.target.value as MarketingSection)}
-            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800">
-            {marketingSections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </nav>}
-        <nav aria-label="Marketing reports"
-          className={compactHeader ? "mb-5 hidden flex-wrap gap-1 border-b border-slate-200 pb-3 lg:flex" : "mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4"}>
-          {marketingSections.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={activeSection === key ? "page" : undefined}
-              onClick={() => setActiveSection(key)}
-              className={`rounded-lg ${compactHeader ? "px-3 py-2" : "px-4 py-2.5"} text-sm font-medium transition-colors ${
-                activeSection === key
-                  ? "bg-blue-600 text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <h1 className="mb-3 font-semibold">Marketing</h1>
+        <nav aria-label="Marketing reports" className="mb-4 flex flex-wrap items-center gap-2">
+          {([["overview","Acquisition"],["social","Organic Social"],["advertising","Paid Advertising"]] as const).map(([key,title])=>{
+            const selected=key==="overview"?!["social","advertising"].includes(activeSection):activeSection===key;
+            return <button key={key} type="button" aria-current={selected?"page":undefined} onClick={()=>setActiveSection(key)}
+              className={"rounded-lg px-4 py-3 text-sm font-semibold "+(selected?"bg-blue-700 text-white":"bg-white text-slate-700")}>{title}</button>
+          })}
+          {!["social","advertising"].includes(activeSection)&&<select aria-label="Acquisition report" value={activeSection}
+            className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+            onChange={e=>setActiveSection(e.target.value as MarketingSection)}>
+            {marketingSections.filter(([key])=>key!=="social"&&key!=="advertising").map(([key,label])=>
+              <option key={key} value={key}>{key==="revenue"?"Payment attribution":label}</option>)}
+          </select>}
+          <a className="ml-auto px-2 text-sm font-semibold text-blue-700" href="/admin/finance">Revenue & Costs →</a>
         </nav>
-
-        {activeSection === "leads" && <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-xl font-bold">48-hour analysis</h2>
-          <p className="mt-1 text-sm text-slate-600">Diaries opened in the last 30 days. Delivery requires a signed provider event.</p>
-          {analysis.data && <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            {[["registrations","Registrations"],["completed","Submitted diaries"],["accepted","Reports accepted"],
-              ["delivered","Reports delivered"],["failed","Reports needing review"],["converted","Matched purchases"]].map(([key,label])=>
-              <div className="rounded-lg bg-slate-50 p-3" key={key}><dt className="text-sm text-slate-600">{label}</dt>
-                <dd className="mt-2 text-2xl font-semibold">{analysis.data?.[key]??"—"}</dd></div>)}
-          </dl>}
-          <p className="mt-3 text-xs text-slate-600">Purchases count consenting diaries with a matching first non-refunded purchase after submission in main-project commercial reporting. Independent guest orders are outside this match. A match does not establish causation.</p>
-          {reportFeedback(analysis,"48-hour analysis")}
-          {analysis.failed&&<button onClick={analysis.refresh}>Retry</button>}
-          <AnalysisParticipants getToken={getBusinessToken} revision={revision} />
-        </section>}
-
+        {activeSection==="advertising"&&<details className="mb-3 rounded-lg bg-white p-3 text-sm">
+          <summary>Verified acquisition costs & return</summary>
+          First-party CPL, CAC and return are unavailable without matched spend, leads, first purchases and a common attribution window. Provider results remain separate.
+          <button className="ml-2 text-blue-700" onClick={()=>setActiveSection("revenue")}>Inspect attribution</button>
+        </details>}
+        {activeSection==="leads"&&<AnalysisPanel analysis={analysis} getBusinessToken={getBusinessToken} revision={revision}/>}
         {activeSection === "traffic" && (
           <TrafficAnalytics getToken={getBusinessToken} />
         )}

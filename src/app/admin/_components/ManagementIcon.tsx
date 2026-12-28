@@ -1,6 +1,6 @@
 import type { ManagementArea } from "../../../lib/managementNavigation";
 
-export default function ManagementIcon({ area }: { area: ManagementArea }) {
+export default function ManagementIcon({ area }: { area: ManagementArea | "webinars" | "consultations" }) {
   return (
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {area === "admin" && <><rect x="4" y="4" width="10" height="10" rx="2.5" /><rect x="18" y="4" width="10" height="6" rx="2" /><rect x="4" y="18" width="10" height="10" rx="2.5" /><rect x="18" y="14" width="10" height="14" rx="2.5" /></>}

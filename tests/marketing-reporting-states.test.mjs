@@ -14,6 +14,19 @@ const css = new Proxy({}, { get: (_, key) => String(key) });
 // Exercise the real presentation and event handlers with isolated synthetic data.
 // No credentials, production customers, database calls or browser sessions are used.
 function load(file, imports, fetch, globals = {}) {
+  const dashboard=file.endsWith("page.tsx");
+  if(dashboard){
+    const react=imports.react;
+    imports["../../../lib/marketing/navigation"]={useMarketingNavigation(){
+      const [navigation,updateNavigation]=react.useState({section:"overview"});
+      return {navigation,updateNavigation};
+    }};
+    imports["./MarketingDirectorRecommendations"]=()=>null;
+    imports["./AnalysisPanel"]={default:()=>null,analysisUrl:"/api/admin/marketing/analysis"};
+    imports["./useReportSection"]=load(file.replace("page.tsx","useReportSection.tsx"),imports,fetch);
+  }
+  imports["./OrganicSocial"]=()=>null;
+  imports["./PaidAdvertising"]=function PaidAdvertisingFixture(){return null;};
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
@@ -25,6 +38,8 @@ function load(file, imports, fetch, globals = {}) {
       return imports[name];
     },
   });
+  if(dashboard){const inner=()=>loaded.exports.default().props.children.type();return {default:inner};}
+  if(file.endsWith("useReportSection.tsx"))return loaded.exports;
   return loaded.exports;
 }
 
@@ -69,7 +84,13 @@ function text(tree) {
   if (React.isValidElement(tree)) return tree.props.hidden ? "" : text(tree.props.children);
   return tree == null || typeof tree === "boolean" ? "" : String(tree);
 }
-const button = (tree, label) => nodes(tree, n => n.type === "button" && text(n).trim() === label)[0];
+const button = (tree, label) => {
+  const button=nodes(tree,n=>n.type==="button"&&text(n).trim()===label)[0];
+  if(button)return button;
+  const select=nodes(tree,n=>n.type==="select"&&n.props["aria-label"]==="Acquisition report")[0];
+  const option=nodes(select,n=>n.type==="option"&&text(n).trim()===(label==="Revenue"?"Payment attribution":label))[0];
+  return option&&{props:{onClick:()=>select.props.onChange({target:{value:option.props.value}})}};
+};
 const token = async () => "synthetic-admin";
 
 const time = "2026-12-10T08:00:00.000Z";
@@ -138,7 +159,8 @@ test("business refresh failures stay visible across summaries, preserve snapshot
   for(const section of ["overview","customers","leads","acquisition"]){tree=d.render({...props,section});assert.match(text(tree),/previous business snapshot/);assert.match(text(tree),/10\/12\/2026, 12:00:00/);}
   assert.match(text(d.render({...props,section:"customers"})),/Accounts with app access 0/);
   tree=d.render({...props,section:"acquisition"});assert.match(text(tree),/Unknown 1 0/);
-  tree=d.render({...props,section:"advertising"});assert.match(text(tree),/Advertising spend\s*: Unavailable Customer acquisition cost\s*: Unavailable Return on advertising spend\s*: Unavailable Attributed revenue\s*: Unavailable/);
+  tree=d.render({...props,section:"advertising"});assert.equal(tree.type.name,"PaidAdvertisingFixture");
+  assert.equal(tree.props.getToken,token);
   assert.doesNotMatch(text(tree),/Loading business|reporting is currently unavailable/);
 });
 
@@ -168,7 +190,7 @@ test("tracking filter changes fetch only the funnel, preserve loaded scope on fa
   });
   let tree=await p.open("Campaign management");const baseline=p.requests.length;
   assert.match(text(tree),/Observed sessions 0/);assert.match(text(tree),/Individual website session capture is not enabled/);
-  tree=dates(p.d,"2026-12-10","2026-12-10");nodes(tree,n=>n.type==="select")[0].props.onChange({target:{value:campaignId}});tree=p.d.render();trackingForm(tree).props.onSubmit({preventDefault(){}});p.d.render();await p.d.settle();tree=p.d.render();
+  tree=dates(p.d,"2026-12-10","2026-12-10");nodes(trackingForm(tree),n=>n.type==="select")[0].props.onChange({target:{value:campaignId}});tree=p.d.render();trackingForm(tree).props.onSubmit({preventDefault(){}});p.d.render();await p.d.settle();tree=p.d.render();
   assert.match(text(tree),/Requested filters have not loaded/);assert.match(text(tree),/Displayed tracking dates: Earliest retained date to Latest retained date/);
   assert.equal(p.requests.length,baseline+1);assert.match(p.requests.at(-1),/section=funnel&from=2026-12-10&to=2026-12-10&campaign=/);
   tree=dates(p.d,"2026-12-11","2026-12-11");trackingForm(tree).props.onSubmit({preventDefault(){}});p.d.render();await p.d.settle();tree=p.d.render();assert.match(text(tree),/Refresh unavailable. Showing previous tracking activity/);

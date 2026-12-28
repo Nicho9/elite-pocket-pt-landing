@@ -5,9 +5,9 @@ import { createBrowserSupabaseClient } from '@/lib/supabaseClient';
 import { audienceSortOptions, commercialFilters, formatRegistrationDate, membershipFilters, registrationDateError, registrationDateOptions, registrationDatePreset, statusFilters, type AudienceDirectory, type AudienceFilters, type AudienceSort, type RegistrationDateFilter } from '@/lib/newsletterAudience';
 const inputStyle='mt-1 w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0B1220]';
 const label = (id: string, options: ReadonlyArray<readonly [string,string]>) => options.find(([key])=>key===id)?.[1] || id.replaceAll('_',' ');
-export default function AudienceManagement() {
+export default function AudienceManagement({initialStatus=""}:{initialStatus?:string}={}) {
   const client=useMemo(()=>createBrowserSupabaseClient(),[]), router=useRouter();
-  const [filters,setFilters]=useState<AudienceFilters>({}),[offset,setOffset]=useState(0);
+  const [filters,setFilters]=useState<AudienceFilters>(initialStatus?{status:initialStatus}:{}),[offset,setOffset]=useState(0);
   const [sort,setSort]=useState<AudienceSort>('date_newest'),[dateFilter,setDateFilter]=useState<RegistrationDateFilter>('all_time');
   const [snapshot,setSnapshot]=useState<{key:string;data:AudienceDirectory}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [sources,setSources]=useState<string[]>([]);
@@ -47,10 +47,10 @@ export default function AudienceManagement() {
       router.push(`/admin/newsletter/new?composition=${crypto.randomUUID()}&audience=${encodeURIComponent(body.audience)}`);
     }catch(e){setError(e instanceof Error ? e.message : 'Could not create the campaign.');}finally{setBusy(false);}
   }
-  return <section aria-label="Audience Management" className="mt-8 rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-bold text-[#0B1220]">Audience Management</h2><p className="mt-2 max-w-3xl text-sm text-[#6B7280]">Your complete newsletter contact directory. App membership and verified payments are separate classifications.</p></div>
+  return <section aria-label="Audience Management" className="mt-4 rounded-xl border border-[#DCE4EE] bg-white p-4">
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-bold text-[#0B1220]">Audience Management</h2><p className="mt-2 max-w-3xl text-sm text-[#6B7280]">Registration source does not confirm marketing consent.</p></div>
     <button disabled={!directory?.eligibleCount || busy} onClick={createCampaign} className="rounded-xl bg-[#1157D8] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">{busy?'Preparing…':'Create campaign for this audience'}</button></div>
-    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="text-sm font-semibold">Search name or email<input type="search" value={filters.search || ''} maxLength={150} onChange={e=>change('search',e.target.value)} className={inputStyle}/></label>
       <label className="text-sm font-semibold">Acquisition source<select aria-label="Acquisition source" className={inputStyle} value={filters.source || ''} onChange={e=>change('source',e.target.value)}><option value="">All sources</option>{sources.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
       <label className="text-sm font-semibold">App membership<select aria-label="App membership" className={inputStyle} value={filters.membership || ''} onChange={e=>change('membership',e.target.value)}><option value="">All memberships</option>{membershipFilters.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>

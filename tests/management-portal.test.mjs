@@ -17,15 +17,15 @@ function load(path, imports = {}, globals = {}) {
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
-  const module = { exports: {} };
+  const fixtureModule = { exports: {} };
   vm.runInNewContext(outputText, {
-    module, exports: module.exports, URL, AbortController, setTimeout, clearTimeout,
+    module: fixtureModule, exports: fixtureModule.exports, URL, AbortController, setTimeout, clearTimeout,
     setInterval, clearInterval, Response, Request,
     require(name) { assert.ok(Object.hasOwn(imports, name), `Unexpected dependency ${name}`); return imports[name]; },
     fetch() { assert.fail("Network is not allowed in these tests"); },
     ...globals,
   }, { filename: path });
-  return module.exports;
+  return fixtureModule.exports;
 }
 
 function driver(create) {
@@ -61,14 +61,17 @@ function nodes(tree, predicate) {
   if (!React.isValidElement(tree)) return [];
   return [...(predicate(tree) ? [tree] : []), ...nodes(tree.props.children, predicate)];
 }
-function Link({ href, children, prefetch: _prefetch, ...props }) { return React.createElement("a", { href, ...props }, children); }
+function Link({ href, children, ...props }) {
+  delete props.prefetch;
+  return React.createElement("a", { href, ...props }, children);
+}
 function State({ error }) { return React.createElement("p", {}, error || "Checking access"); }
 const navigation = load("src/lib/managementNavigation.ts");
 
 for (const destination of [null, "", "/admin", "/admin/user/client-1", "/admin/newsletter/drafts/campaign-1", "/vip-webinars/lesson?mode=review#section-2"]) {
-  test(`administrator always lands on the portal: ${destination}`, () => {
+  test(`administrator lands on Users with safe continuation: ${destination}`, () => {
     const result = navigation.getPostLoginDestination("admin", destination);
-    assert.equal(new URL(result, "https://example.test").pathname, "/admin/portal");
+    assert.equal(new URL(result, "https://example.test").pathname, destination?"/admin/portal":"/admin");
     assert.equal(new URL(result, "https://example.test").searchParams.get("continue"), destination || null);
   });
 }
@@ -92,7 +95,7 @@ for (const destination of [
 ]) {
   test(`unsafe or looping administrator continuation is rejected: ${destination.slice(0, 90)}`, () => {
     assert.equal(navigation.getAdminContinuation(destination), null);
-    assert.equal(navigation.getPostLoginDestination("admin", destination), "/admin/portal");
+    assert.equal(navigation.getPostLoginDestination("admin", destination), "/admin");
   });
 }
 test("safe continuation preserves encoded queries and fragments without an automatic redirect", () => {
@@ -185,6 +188,7 @@ test("actual login form uses portal routing only after successful password and r
 
 function portal(status = "authorized", continuation = "/admin/newsletter") {
   const Portal = load("src/app/admin/portal/PortalContent.tsx", {
+    "../Members":()=>null,
     "react/jsx-runtime": jsx, "next/link": Link,
     "next/navigation": { useSearchParams: () => new URLSearchParams({ continue: continuation }) },
     "../../../lib/managementNavigation": navigation,
@@ -194,19 +198,18 @@ function portal(status = "authorized", continuation = "/admin/newsletter") {
   }).default;
   return Portal();
 }
-test("portal cards retain exact order and functioning destinations", () => {
-  const cards = nodes(portal(), (node) => node.props["data-area"]);
-  assert.deepEqual(cards.map((node) => node.props.href), ["/admin", "/admin/vip-clients/applications", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing?section=overview"]);
-  assert.deepEqual(cards.map((node) => nodes(node, (child) => child.type === "h2")[0].props.children), ["Admin", "VIP Applications", "VIP Clients", "Newsletter", "Webinars", "Consultations", "Marketing"]);
-  const continueLink = nodes(portal(), (node) => node.props.children === "Continue to requested page")[0];
+test("legacy portal opens Users with no duplicate grid", () => {
+  assert.equal(nodes(portal(), (node) => node.props["data-area"]).length,0);
+  assert.deepEqual(Array.from(navigation.managementAreas,x=>x.title),["Users","VIP","Newsletter","Marketing","Lead Magnets","Revenue & Costs"]);
+  const continueLink = nodes(portal(), (node) => node.props.children === "Continue to requested page →")[0];
   assert.equal(continueLink.props.href, "/admin/newsletter"); assert.equal(continueLink.props.prefetch, false);
-  assert.equal(nodes(portal("authorized", "//outside.test"), (node) => node.props.children === "Continue to requested page").length, 0);
+  assert.equal(nodes(portal("authorized", "//outside.test"), (node) => node.props.children === "Continue to requested page →").length, 0);
 });
 test("portal never exposes management cards before access is verified", () => {
   for (const status of ["checking", "redirecting", "error"]) assert.equal(nodes(portal(status), (node) => node.props["data-area"]).length, 0);
 });
 test("management navigation matches nested routes without prefix collisions", () => {
-  for (const [path, expected] of [["/admin", "admin"], ["/admin/user/id", "admin"], ["/admin/transformations", "admin"], ["/admin/vip-clients/applications", "vip-applications"], ["/admin/newsletter/drafts/id", "newsletter"], ["/admin/vip-clients", "vip"], ["/admin/webinars", "webinars"], ["/admin/portal", "portal"], ["/admin/newsletter-other", "admin"],
+  for (const [path, expected] of [["/admin", "admin"], ["/admin/user/id", "admin"], ["/admin/transformations", "leads"], ["/admin/vip-clients/applications", "vip"], ["/admin/newsletter/drafts/id", "newsletter"], ["/admin/vip-clients", "vip"], ["/admin/webinars", "leads"], ["/admin/portal", "admin"], ["/admin/newsletter-other", "admin"],
     ["/admin/marketing", "marketing"],
     ["/admin/marketing/campaigns", "marketing"],
     ["/admin/marketing-other", "admin"]]) assert.equal(navigation.activeManagementArea(path), expected);
@@ -218,7 +221,7 @@ function shellFixture({ failure = false, accessStatus = "authorized", consultati
   const d = driver((hooks) => {
     const Shell = load("src/app/admin/_components/ManagementShell.tsx", {
     react: hooks, "react/jsx-runtime": jsx, "next/link": Link,
-    "next/image": ({ src: _src, ...props }) => React.createElement("img", { ...props, alt: "" }),
+    "next/image": ({ src, ...props }) => React.createElement("img", { ...props, src: src.src, alt: "" }),
     "../../icon.png": { src: "/icon.png" }, "next/navigation": { usePathname: () => path },
     "../../../lib/managementNavigation": navigation,
     "./useAdminAccess": { useAdminAccess: () => { authorities.push("shared"); return { status: accessStatus, client, error: "", retry() {} }; } },
@@ -237,12 +240,12 @@ function shellFixture({ failure = false, accessStatus = "authorized", consultati
   });
   return { d, locations, calls, authorities };
 }
-test("shared navigation includes portal return, all areas and current nested section", () => {
+test("shared navigation includes exactly six areas and current nested section", () => {
   const f = shellFixture(), tree = f.d.render({ children: React.createElement("main", {}, "Existing page") });
   const nav = nodes(tree, (node) => node.type === "nav")[0];
-  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin/portal", "/admin", "/admin/vip-clients/applications", "/admin/vip-clients", "/admin/newsletter", "/admin/webinars", "/admin/consultations", "/admin/marketing?section=overview"]);
+  assert.deepEqual(nodes(nav, (node) => node.type === Link).map((node) => node.props.href), ["/admin","/admin/vip-clients","/admin/newsletter","/admin/marketing?section=overview","/admin/lead-magnets","/admin/finance"]);
   assert.equal(nodes(nav, (node) => node.props["aria-current"] === "page")[0].props.href, "/admin/newsletter");
-  assert.equal(nodes(tree, (node) => node.props.children === "Return to portal")[0].props.href, "/admin/portal");
+  assert.equal(nodes(tree, (node) => node.props.children === "Return to portal").length, 0);
 });
 test("shell hides children when signed out or access verification fails", () => {
   for (const accessStatus of ["checking", "redirecting", "error"]) {
@@ -337,10 +340,10 @@ test("personal coaching mounts its server-backed directory only after administra
   d.unmount();
 });
 
-test("the VIP portal card describes coaching independently of subscription access", () => {
+test("VIP opens the protected coaching directory", () => {
   const area = navigation.managementAreas.find((area) => area.id === "vip");
-  assert.match(area.description, /Personal coaching/);
-  assert.doesNotMatch(area.description, /subscription|entitlement/i);
+  assert.equal(area.href,"/admin/vip-clients");
+  assert.equal(area.title,"VIP");
 });
 
 for (const kind of ["vip-clients", "webinars"]) {

@@ -1,5 +1,6 @@
 "use client";
 
+import s from "../_components/Dashboard.module.css";
 import Link from "next/link";
 import AudienceManagement from "./_components/AudienceManagement";
 import NewCampaignLink from "./_components/NewCampaignLink";
@@ -9,6 +10,7 @@ import { createBrowserSupabaseClient } from "../../../lib/supabaseClient";
 
 type NewsletterSummary = {
   totalAudience: number;
+  eligibleAudience: number;
   draftCount: number;
   pendingEmailCount: number;
   sentEmailCount: number;
@@ -26,6 +28,7 @@ type NewsletterSummaryResponse =
 
 const kpiCards: Array<[string, keyof NewsletterSummary]> = [
   ["Active newsletter audience", "totalAudience"],
+  ["Eligible recipients","eligibleAudience"],
   ["Draft campaigns", "draftCount"],
   ["Newsletter work remaining", "pendingEmailCount"],
   ["Provider accepted (including legacy)", "sentEmailCount"],
@@ -66,25 +69,6 @@ export default function AdminNewsletterPage() {
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("User")
-        .select("role")
-        .eq("id", session.user.id)
-        .single();
-
-      if (profileError) {
-        if (isMounted) {
-          setErrorMessage(profileError.message);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      if (profile?.role !== "admin") {
-        router.replace("/account");
-        return;
-      }
-
       try {
         const response = await fetch("/api/admin/newsletter/summary", {
           headers: {
@@ -122,81 +106,19 @@ export default function AdminNewsletterPage() {
     };
   }, [router, supabase]);
 
-  return (
-    <main className="min-h-screen bg-[#F5F7FB] px-5 py-12 text-[#111827]">
-      <section className="mx-auto w-full max-w-7xl">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-3">
-            <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#1157D8]">
-              Elite Pocket PT
-            </p>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-              Newsletter
-            </h1>
-            <p className="max-w-2xl text-base font-medium text-[#4B5563]">
-              Manage your newsletter audience, campaigns and delivery results.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/admin"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
-            >
-              Back to admin
-            </Link>
-            <Link
-              href="/admin/newsletter/drafts"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
-            >
-              Drafts
-            </Link>
-            <Link
-              href="/admin/newsletter/analytics"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
-            >
-              Analytics
-            </Link>
-            <Link
-                href="/admin/newsletter/communications"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151]"
-              >
-                Automated Communications
-              </Link>
-
-              <NewCampaignLink
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8]"
-            >
-              New campaign
-            </NewCampaignLink>
-          </div>
-        </div>
-
-        {errorMessage && (
-          <p className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
-            {errorMessage}
-          </p>
-        )}
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {kpiCards.map(([label, key]) => (
-            <div
-              key={label}
-              className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                {label}
-              </p>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220]">
-                {isLoading ? "..." : formatCount(summary?.[key])}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <AudienceManagement />
-
-      </section>
-    </main>
-  );
+  const [audience,setAudience]=useState({status:"",revision:0});
+  const destinations=["#audience","#audience","/admin/newsletter/drafts","/admin/newsletter/analytics","/admin/newsletter/analytics"];
+  return <main className={s.page}>
+    <div className={s.head}><h1>Newsletter</h1><NewCampaignLink className={s.primary}>New campaign</NewCampaignLink></div>
+    {errorMessage&&<p role="alert" className={s.error}>{errorMessage}</p>}
+    <div className={s.cards}>{kpiCards.map(([label,key],i)=>
+      <Link key={key} href={destinations[i]} className={s.card} onClick={i<2?()=>setAudience({status:i===0?"subscribed":"eligible",revision:audience.revision+1}):undefined}><span>{label}</span>
+        {isLoading||summary?.[key]==null?<small>{isLoading?"Loading…":"Unavailable"}</small>:<strong>{formatCount(summary[key])}</strong>}
+      </Link>)}</div>
+    <details className={s.box}><summary>Permission and delivery safeguards</summary>
+      <p>Registration source alone cannot establish consent. Review subscription and suppression status in the directory. The delivery service rechecks eligibility. Service communications have separate preferences.</p>
+      <Link href="/admin/marketing?section=newsletter">Acquisition & historical comparisons →</Link>
+    </details>
+    <div id="audience"><AudienceManagement key={audience.revision} initialStatus={audience.status}/></div>
+  </main>;
 }

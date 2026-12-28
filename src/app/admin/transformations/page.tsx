@@ -201,18 +201,18 @@ export default function AdminTransformationsPage() {
               Elite Pocket PT
             </p>
             <h1 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-              Transformation purchases and signups
+              Six-Week Transformation
             </h1>
             <p className="max-w-2xl text-base font-medium text-[#4B5563]">
-              Review programme signup records and payment status.
+              Evergreen enrolment · individual 42-day access periods
             </p>
           </div>
 
           <Link
-            href="/admin"
+            href="/admin/lead-magnets"
             className="inline-flex h-11 w-fit items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
           >
-            Back to admin
+            Lead Magnets
           </Link>
         </div>
 
@@ -237,7 +237,8 @@ export default function AdminTransformationsPage() {
           ))}
         </section>
 
-        <h2 className="mt-8 text-xl font-bold">Elite 8-week Transformation signups</h2>
+        <a href="/admin/lead-magnets/participants" className="my-4 inline-block font-semibold text-blue-700">Participants, guest registrations & conversion evidence →</a>
+        <details className="mt-4 rounded-xl border bg-white p-4"><summary className="font-semibold">Archive · Elite 8-week Transformation signups</summary>
         {errorMessage && (
           <p className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
             {errorMessage}
@@ -318,6 +319,7 @@ export default function AdminTransformationsPage() {
             </div>
           )}
         </div>
+        </details>
       </section>
     </main>
   );

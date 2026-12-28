@@ -209,10 +209,10 @@ export default function NewsletterDraftsPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/admin/newsletter"
+              href="/admin/newsletter/analytics"
               className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#374151] shadow-sm transition hover:border-[#1157D8]/40 hover:text-[#1157D8]"
             >
-              Back to newsletter
+              Queue & campaign history
             </Link>
             <NewCampaignLink
               className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(17,87,216,0.22)] transition hover:bg-[#0A39A8]"
@@ -232,7 +232,7 @@ export default function NewsletterDraftsPage() {
           <div className="border-b border-[#E5E7EB] px-5 py-4">
             <h2 className="text-lg font-bold text-[#0B1220]">Saved drafts</h2>
             <p className="mt-1 text-sm font-medium text-[#6B7280]">
-              Review campaign drafts before adding delivery controls.
+              Open a draft to preview, test, approve or schedule.
             </p>
           </div>
 

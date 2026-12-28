@@ -1,62 +1,17 @@
 export const managementAreas = [
-  {
-    id: "admin",
-    title: "Admin",
-    href: "/admin",
-    description: "Administration, app users and the complete picture of your business.",
-    action: "Open dashboard",
-  },
-  {
-    id: "vip-applications",
-    title: "VIP Applications",
-    href: "/admin/vip-clients/applications",
-    description: "Review applicants, questionnaire answers and available coaching places.",
-    action: "View applications",
-  },
-  {
-    id: "vip",
-    title: "VIP Clients",
-    href: "/admin/vip-clients",
-    description: "Personal coaching, individual programmes and client progress.",
-    action: "View clients",
-  },
-  {
-    id: "newsletter",
-    title: "Newsletter",
-    href: "/admin/newsletter",
-    description: "Create campaigns, connect with your audience and track engagement.",
-    action: "Manage newsletter",
-  },
-  {
-    id: "webinars",
-    title: "Webinars",
-    href: "/admin/webinars",
-    description: "Review your published catalogue. Creation and editing are coming later.",
-    action: "View webinars",
-  },
-  {
-    id: "consultations",
-    title: "Consultations",
-    href: "/admin/consultations",
-    description: "Body composition, metabolic assessments and personalised reports.",
-    action: "Manage consultations",
-  },
-  {
-    id: "marketing",
-    title: "Marketing",
-    href: "/admin/marketing?section=overview",
-    description: "Campaigns, customer acquisition and marketing performance.",
-    action: "Manage marketing",
-  },
+  {id: "admin", title: "Users", href: "/admin"},
+  {id: "vip", title: "VIP", href: "/admin/vip-clients"},
+  {id: "newsletter", title: "Newsletter", href: "/admin/newsletter"},
+  {id: "marketing", title: "Marketing", href: "/admin/marketing?section=overview"},
+  {id: "leads", title: "Lead Magnets", href: "/admin/lead-magnets"},
+  {id: "finance", title: "Revenue & Costs", href: "/admin/finance"},
 ] as const;
-
 export type ManagementArea = (typeof managementAreas)[number]["id"];
-
-export function activeManagementArea(pathname: string): ManagementArea | "portal" {
-  if (pathname === "/admin/portal" || pathname.startsWith("/admin/portal/")) return "portal";
+export function activeManagementArea(pathname: string): ManagementArea {
+  if (/^\/admin\/(webinars|consultations|transformations)(\/|$)/.test(pathname)) return "leads";
   for (const area of managementAreas.slice(1)) {
     const [path] = area.href.split("?");
-    if (pathname === path || pathname.startsWith(`${path}/`)) return area.id;
+    if (pathname === path || pathname.startsWith(path + "/")) return area.id;
   }
   return "admin";
 }
@@ -91,7 +46,7 @@ export function getAdminContinuation(value: string | null | undefined): string |
 export function getPostLoginDestination(role: string | null | undefined, redirect: string | null): string {
   if (role === "admin") {
     const continuation = getAdminContinuation(redirect);
-    return continuation ? `/admin/portal?continue=${encodeURIComponent(continuation)}` : "/admin/portal";
+    return continuation ? `/admin/portal?continue=${encodeURIComponent(continuation)}` : "/admin";
   }
   // Preserve the existing non-administrator navigation contract.
   return redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/account";

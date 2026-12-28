@@ -44,6 +44,21 @@ const fixture = http.createServer((req,res)=>{
   if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
   const json=(body,status=200)=>{res.writeHead(status,{"Content-Type":"application/json"});res.end(JSON.stringify(body));};
   calls.push({method:req.method,path:url.pathname,after:url.searchParams.get("p_after")});
+  if(req.method==="POST" && ["/rest/v1/rpc/admin_directory_snapshot_v1","/rest/v1/rpc/admin_membership_snapshot_v1","/rest/v1/rpc/admin_finance_snapshot_v1","/rest/v1/rpc/is_admin"].includes(url.pathname)){
+   assert.equal(auth,"Bearer fixture-service");
+   if(url.pathname.endsWith("/is_admin"))return json(true);
+   const asOf=new Date().toISOString();
+   if(url.pathname.endsWith("/admin_finance_snapshot_v1"))return json({asOf,entries:[],sales:[],ads:[]});
+   const people=users.map(profile=>({id:profile.id,profile,eligible:true,registered:"2026-01-01T00:00:00Z",access:true}));
+   if(url.pathname.endsWith("/admin_directory_snapshot_v1"))return json({people,asOf});
+   if(mode==="failure")return json({},403);
+   const rows=mode==="empty"?[]:mode==="apple_google"?appleGoogle:dataset;
+   const terms=rows.filter(r=>people.some(p=>p.id===r.user_id)).map(r=>({
+    id:r.user_id,product:"app",plan:"monthly",verified:!["incompatible","sandbox"].includes(mode),key:r.lineage_key,provider:r.provider,kind:r.kind,status:r.payment_status,
+    paying:r.paying,active:r.provider_access_active,refund:r.transaction_refunded,end:r.period_end
+   }));
+   return json({people,asOf,terms,history:[],payments:[]});
+  }
   assert.equal(req.method,"GET","Fixture forbids all database/provider writes");
   if(url.pathname==="/auth/v1/user") return auth===`Bearer ${adminToken}`?json(user(adminId)):auth===`Bearer ${memberToken}`?json(user(uid(998))):json({message:"Invalid session"},401);
   if(url.pathname==="/rest/v1/User") return json({role:auth===`Bearer ${adminToken}`?"admin":"user"});
@@ -63,7 +78,7 @@ async function main(){
  const backendPort=await listen(fixture),backend=`http://127.0.0.1:${backendPort}`;
  const reserve=http.createServer(),port=await listen(reserve);await new Promise(resolve=>reserve.close(resolve));
  const base=`http://127.0.0.1:${port}`;
- const env={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-anon",SB_URL:backend,SB_ANON_KEY:"fixture-anon",SB_SERVICE_ROLE_KEY:"fixture-service"};
+ const env={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,NEXT_TELEMETRY_DISABLED:"1",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:path.resolve(__dirname,"analysis/fonts.cjs"),VIP_COACHING_ADMIN_IDS:adminId,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-anon",SB_URL:backend,SB_ANON_KEY:"fixture-anon",SB_SERVICE_ROLE_KEY:"fixture-service"};
  const next=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"dev","--webpack","--hostname","127.0.0.1","--port",String(port)],{cwd:site,env,stdio:["ignore","pipe","pipe"]});
  let logs="";next.stdout.on("data",data=>logs+=data);next.stderr.on("data",data=>logs+=data);
  let browser;
@@ -87,47 +102,69 @@ async function main(){
   },{adminToken,user:user(adminId)});
   const page=await context.newPage();page.setDefaultTimeout(60_000);
   page.on("pageerror",error=>errors.push(error.message));
-  const card=label=>page.getByRole("button",{name:`Filter users by ${label}`,exact:true});
-  const count=async(label,expected)=>{await card(label).filter({hasText:expected}).waitFor();assert.equal(await card(label).locator("p").last().textContent(),expected);};
+  const card=label=>page.locator("main button[aria-expanded]").filter({hasText:label});
+  const count=async(label,expected)=>{await card(label).filter({hasText:String(expected)}).waitFor();};
+  const report=async(status=200)=>{
+    const r=await context.request.get(base+"/api/admin/subscriptions/summary",{headers:{Authorization:"Bearer "+adminToken}});
+    assert.equal(r.status(),status);return (await r.json()).counts;
+  };
   const scenarios=[];
-  await page.goto(base+"/admin");await count("Apple paying subscribers","9");await count("Google paying subscribers","1");await count("Verified paying (Apple/Google/Stripe)","10");
-  await count("Stripe paying subscribers","0");assert.equal(await card("Stripe paying subscribers").isEnabled(),true);
-  scenarios.push("existing Apple/Google-only ledger retains 9 Apple / 1 Google / 10 total; verified Stripe zero is available");
-  mode="normal";await page.reload();await count("Apple paying subscribers","9");await count("Google paying subscribers","1");await count("Verified paying (Apple/Google/Stripe)","11");
-  assert.ok(calls.some(c=>c.after===(500).toString(16).padStart(64,"0")),"Browser route must retrieve page two");
-  await count("Stripe paying subscribers","2");await count("Active access","12");await count("Total users","12");
-  await card("Apple paying subscribers").click();assert.equal(await page.locator("tbody tr").count(),9);
-  await card("Google paying subscribers").click();assert.equal(await page.locator("tbody tr").count(),1);
-  await card("Stripe paying subscribers").click();assert.equal(await page.locator("tbody tr").count(),2);
-  assert.equal(await page.locator("tbody").getByText("Reporting customer 12",{exact:true}).count(),0);
-  await page.getByRole("button",{name:"Clear filters",exact:true}).click();
-  assert.equal(await page.locator("tbody tr").count(),12);
+  const check=async(n,stripe)=>{
+    const old=await report();
+    assert.deepEqual([old.apple_paying_subscribers,old.google_paying_subscribers,old.stripe_paying_subscribers,old.paying_subscribers],[9,1,stripe,n]);
+    await count("Paid Users",n);await count("App Access",12);await count("Total Users",12);
+    await card("Paid Users").click();
+    const detail=page.locator("#member-detail");
+    for(const [name,total] of [["Apple / iOS production",9],["Google",1],["Stripe",stripe]]){
+      const facet=detail.getByRole("button").filter({hasText:name});await facet.waitFor();
+      assert.equal(await facet.locator("b").textContent(),String(total));
+      await facet.click();await detail.getByText(total+" of "+n+" records",{exact:true}).waitFor();
+      assert.equal(await detail.locator('details:has(> summary > span > b)').count(),total);
+      assert.equal(await detail.getByText("Reporting customer 12",{exact:true}).count(),0);
+    }
+    await detail.getByRole("button",{name:"Clear filters",exact:true}).click();
+    await detail.getByText(n+" of "+n+" records",{exact:true}).waitFor();
+  };
+  await page.goto(base+"/admin");await check(10,0);
+  scenarios.push("Apple and Google with verified Stripe zero");
+  mode="normal";await page.reload();await check(11,2);
+  assert.ok(calls.some(c=>c.after===(500).toString(16).padStart(64,"0")),"Original adapter must retrieve page two");
   if(out)await page.screenshot({path:path.join(out,"dashboard-verified.png"),fullPage:true});
-  scenarios.push("real page -> authenticated adapter -> two RPC pages -> distinct 9 Apple / 1 Google / 2 Stripe / 11 total; duplicates and cross-provider overlap deduplicated; unpaid VIP/history/trial/voucher/refund excluded; access preserved; all provider filters correct");
+  scenarios.push("Provider filters, verified overlap, expiry, trial, voucher, refund and independent access");
   for(const failure of ["failure","incompatible","sandbox"]){
-   mode=failure;await page.reload();await count("Apple paying subscribers","Unavailable");await count("Google paying subscribers","Unavailable");
-   await page.getByRole("status").filter({hasText:"Verified payment reporting is unavailable"}).waitFor();
-   for(const label of ["Verified paying (Apple/Google/Stripe)","iOS production","Apple paying subscribers","Google paying subscribers","Stripe paying subscribers","Introductory trials","Free vouchers","Discounted paying","Full-price paying","Unclassified store access"])assert.equal(await card(label).isDisabled(),true);
-   assert.equal(await page.locator('option[value="trial_active"]').evaluate(option=>option.disabled),true);
-   await count("Stripe paying subscribers","Unavailable");await count("Active access","12");
-   await page.getByPlaceholder("Name or email").fill("Reporting customer 01");assert.equal(await page.locator("tbody tr").count(),1);await page.getByPlaceholder("Name or email").fill("");
-   assert.equal(await page.locator("tbody tr").count(),12);
-   if(out&&failure==="failure")await page.screenshot({path:path.join(out,"dashboard-unavailable.png"),fullPage:true});
-   scenarios.push(`${failure}: Unavailable instead of zero; all commercial filters disabled; other metrics/search/directory usable`);
+    mode=failure;await page.reload();await report(503);
+    for(const name of ["Paid Users","Monthly Paid","Yearly Paid","Cancelled"])await count(name,"Unavailable");
+    await count("App Access",12);await card("Total Users").click();
+    await page.getByText("12 of 12 records",{exact:true}).waitFor();
+    assert.equal(await page.locator('option[value="trial_active"]').evaluate(option=>option.disabled),true);
+    await page.getByPlaceholder("Name or email").fill("Reporting customer 01");
+    await page.getByText("1 of 12 records",{exact:true}).waitFor();
+    if(out&&failure==="failure")await page.screenshot({path:path.join(out,"dashboard-unavailable.png"),fullPage:true});
+    scenarios.push(failure+": payment totals unavailable with working profile directory");
   }
-  mode="empty";await page.reload();await count("Apple paying subscribers","0");await count("Google paying subscribers","0");await count("Stripe paying subscribers","0");await count("Verified paying (Apple/Google/Stripe)","0");assert.equal(await card("Apple paying subscribers").isEnabled(),true);assert.equal(await card("Stripe paying subscribers").isEnabled(),true);
-  assert.equal(await page.getByText("Verified payment reporting is unavailable.",{exact:false}).count(),0);await card("Apple paying subscribers").click();await page.getByText("No users found.",{exact:true}).waitFor();assert.equal(await page.locator("tbody tr").count(),0);
-  scenarios.push("empty verified report: genuine zero, commercial filters enabled, empty filtered result");
-  mode="normal";await page.reload();await count("Apple paying subscribers","9");assert.equal(await card("Apple paying subscribers").isEnabled(),true);
+  mode="empty";await page.reload();assert.equal((await report()).paying_subscribers,0);
+  await count("Paid Users",0);await card("Paid Users").click();await page.getByText("No matching confirmed records.",{exact:true}).waitFor();
+  scenarios.push("Empty verified report gives genuine zero");
+  mode="normal";await page.reload();await check(11,2);
   await page.setViewportSize({width:390,height:844});if(out)await page.screenshot({path:path.join(out,"dashboard-mobile.png"),fullPage:true});
-  scenarios.push("recovered report: counts and filters restored; mobile render captured");
+  scenarios.push("Recovered report, counts and filters");
+  const routes=["/subscriptions/summary","/members","/vip-clients/reconciliation","/finance?target=AED&view=Earned&from=2026-01-01&to=2026-01-02"];
+  for(const route of routes){
+    const ok=await context.request.get(base+"/api/admin"+route,{headers:{Authorization:"Bearer "+adminToken}});
+    assert.equal(ok.status(),200,route);
+    assert.ok(!(await ok.text()).includes("fixture-service"));
+  }
   const before=calls.filter(c=>c.path.includes("/rpc/")).length;
   for(const [authorization,status] of [[null,401],["Bearer invalid",401],[`Bearer ${memberToken}`,403]]){
-   const response=await context.request.get(base+"/api/admin/subscriptions/summary",{headers:authorization?{Authorization:authorization}:{}});assert.equal(response.status(),status);assert.match(response.headers()["cache-control"],/private, no-store/);
+   for(const route of routes){
+   const response=await context.request.get(base+"/api/admin"+route,{headers:authorization?{Authorization:authorization}:{}});assert.equal(response.status(),status);assert.match(response.headers()["cache-control"],/private, no-store/);
+   }
+   const deniedWrite=await context.request.post(base+"/api/admin/finance",{headers:authorization?{Authorization:authorization}:{},data:{}});
+   assert.equal(deniedWrite.status(),status);
   }
   assert.equal(calls.filter(c=>c.path.includes("/rpc/")).length,before);
   const denied=await context.request.post(base+"/api/admin/subscriptions/summary");assert.equal(denied.status(),405);
-  scenarios.push("real route denies missing/invalid/non-admin sessions before ledger reads; POST rejected");
+  scenarios.push("All four routes deny missing, invalid and ordinary sessions. Unauthorized finance writes rejected");
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   console.log(JSON.stringify({passed:scenarios.length,scenarios,externalRequestsAllowed:0,blockedAnalytics,productionConnections:0,fixtureWrites:0,pageErrors:errors},null,2));
  } finally {

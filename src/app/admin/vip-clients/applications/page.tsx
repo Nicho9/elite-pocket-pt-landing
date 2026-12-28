@@ -29,7 +29,7 @@ export default function Applications() {
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const [occupied, setOccupied] = useState("");
-  const [tab, setTab] = useState("applications");
+  const [tab, setTab] = useState(()=>typeof window!=="undefined"&&window.location.hash==="#payments"?"payments":"applications");
   const [filter, setFilter] = useState("all");
 
   const client = access.client;
@@ -220,7 +220,7 @@ export default function Applications() {
           )}
           {tab === "payments" && (
             <section className={dashboard.section}>
-          <h2>Payments and coaching onboarding</h2>
+          <h2 id="payments-title">Payments and coaching onboarding</h2>
           <p>Check Stripe, the account ID and access dates. Grant or remove access in the authorised controls first. These records do not change app access.</p>
           {!queue.orders?.some(o => o.offer === "vip") && <p>No website orders yet.</p>}
           {queue.orders?.filter(o => o.offer === "vip").map(o=>{

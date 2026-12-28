@@ -14,6 +14,19 @@ const css = new Proxy({}, { get: (_, key) => String(key) });
 // Exercise the real presentation and event handlers with isolated synthetic data.
 // No credentials, production customers, database calls or browser sessions are used.
 function load(file, imports, fetch) {
+  const dashboard=file.endsWith("page.tsx");
+  if(dashboard){
+    const react=imports.react;
+    imports["../../../lib/marketing/navigation"]={useMarketingNavigation(){
+      const [navigation,updateNavigation]=react.useState({section:"overview"});
+      return {navigation,updateNavigation};
+    }};
+    imports["./MarketingDirectorRecommendations"]=()=>null;
+    imports["./AnalysisPanel"]={default:()=>null,analysisUrl:"/api/admin/marketing/analysis"};
+    imports["./useReportSection"]=load(file.replace("page.tsx","useReportSection.tsx"),imports,fetch);
+  }
+  imports["./OrganicSocial"]=()=>null;
+  imports["./PaidAdvertising"]=()=>null;
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../src/app/admin/marketing/${file}`, import.meta.url), "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
@@ -25,6 +38,8 @@ function load(file, imports, fetch) {
       return imports[name];
     },
   });
+  if(dashboard){const inner=()=>loaded.exports.default().props.children.type();return inner;}
+  if(file.endsWith("useReportSection.tsx"))return loaded.exports;
   return loaded.exports.default;
 }
 
@@ -69,7 +84,13 @@ function text(tree) {
   if (React.isValidElement(tree)) return tree.props.hidden ? "" : text(tree.props.children);
   return tree == null || typeof tree === "boolean" ? "" : String(tree);
 }
-const button = (tree, label) => nodes(tree, n => n.type === "button" && text(n).trim() === label)[0];
+const button = (tree, label) => {
+  const button=nodes(tree,n=>n.type==="button"&&text(n).trim()===label)[0];
+  if(button)return button;
+  const select=nodes(tree,n=>n.type==="select"&&n.props["aria-label"]==="Acquisition report")[0];
+  const option=nodes(select,n=>n.type==="option"&&text(n).trim()===(label==="Revenue"?"Payment attribution":label))[0];
+  return option&&{props:{onClick:()=>select.props.onChange({target:{value:option.props.value}})}};
+};
 const token = async () => "synthetic-admin";
 const business = {
   as_of: "2026-12-10T08:00:00Z",

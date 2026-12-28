@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {fixture, base, chromium} = require('./management-portal.browser.cjs');
 const output = path.resolve(process.env.CONSULTATION_DESIGN_OUTPUT || 'output/consultation-design');
-const labels = ['How It Works','System','Pricing','VIP Webinars','Consultations','Newsletter','Login','Get Started'];
+const labels = ['Ways to Work With Us','Webinars','How It Works','About Mike','App Tutorials','System','Client Results','Consultations','Corporate Packages','Newsletter','Elite Band','Support','Login'];
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
   const browser=await chromium.launch({headless:true,...(process.env.CHROME_EXECUTABLE?{executablePath:process.env.CHROME_EXECUTABLE}:{})});
@@ -31,7 +31,13 @@ fs.mkdirSync(output,{recursive:true});
     assert.match(await page.locator('main').innerText(),/separate paid services/);
     assert.doesNotMatch((await page.locator('[data-sales-section=hero], [data-sales-section=pricing], [data-sales-section=deliverables]').allTextContents()).join(' '), /Personalised calorie and macronutrient guidance/);
     assert.equal(await page.locator('[data-sales-section]').count(),11);
-    assert.equal(await page.getByRole('button',{name:'Redeem invitation · coming soon'}).isDisabled(),true);
+    const access=page.locator('#invitation');
+    assert.equal(await access.getByRole('link',{name:'Consultation registration'}).getAttribute('href'),'/consultations/register');
+    assert.equal(await access.getByRole('link',{name:'Ask about your report'}).getAttribute('href'),'mailto:mike@elitepocketpt.com?subject=Consultation%20report');
+    assert.match(await access.innerText(),/PDF attachment/);
+    assert.doesNotMatch(await page.locator('main').textContent(),/private online results dashboard|secure links|Existing client login/i);
+    assert.match(await access.innerText(),/No account or password is needed/);
+    assert.doesNotMatch(await access.innerText(),/coming soon|create your consultation website account/);
     assert.equal(await page.locator('form,input,textarea').count(),0,'Sales page collects no health or account data');
     assert.ok((await page.locator('main img').first().getAttribute('src')).includes('consultation-metabolic-assessment-hero'));
     assert.equal(await page.locator('img[src*="coach-mike-profile"]').count(),0);
@@ -88,13 +94,15 @@ fs.mkdirSync(output,{recursive:true});
       for(const width of [1440,320]) {
         await page.setViewportSize({width,height:1000});await page.goto(base+route);
         const nav=page.getByRole('navigation',{name:'Main navigation'});
-        if(width<1180)await page.getByRole('button',{name:'Menu',exact:false}).click();
+        if(!await nav.isVisible())await page.getByRole('button',{name:'Menu',exact:false}).click();
+        await nav.getByRole('button',{name:'More',exact:true}).click();
         assert.deepEqual(await nav.locator('a').allTextContents(),labels,route);
         assert.equal(await nav.getByRole('link',{name:'Consultations',exact:true}).getAttribute('href'),'/consultations');
-        const expected=[`${route==='/'?'':'/'}#how-it-works`,`${route==='/'?'':'/'}#${route==='/newsletter'?'system':'integrated-system'}`,`${route==='/'?'':'/'}#pricing`,'/vip-webinars','/consultations','/newsletter','/login',`${route==='/'?'':'/'}#get-started`];
+        const anchor=id=>(route==='/'?'':'/')+'#'+id;
+        const expected=[anchor('pricing'),'/vip-webinars',anchor('how-it-works'),anchor('coach-mike'),'/how-to',anchor(route==='/newsletter'?'system':'integrated-system'),anchor('testimonials'),'/consultations',anchor('corporate'),'/newsletter','/elite-band','/support','/login'];
         assert.deepEqual(await nav.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected);
         assert.ok(await nav.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}),`${route} navigation overflow`);
-        if(width===320){await page.keyboard.press('Escape');assert.equal(await nav.isVisible(),false);await page.getByRole('button',{name:'Menu',exact:false}).click();}
+        if(width===320){await page.keyboard.press('Escape');await page.keyboard.press('Escape');assert.equal(await nav.isVisible(),false);await page.getByRole('button',{name:'Menu',exact:false}).click();await nav.getByRole('button',{name:'More',exact:true}).click();}
         await nav.getByRole('link',{name:'Consultations',exact:true}).click();
         await page.waitForURL(base+'/consultations');
         await page.getByRole('heading',{level:1}).waitFor();
@@ -102,6 +110,7 @@ fs.mkdirSync(output,{recursive:true});
       }
     }
     await page.setViewportSize({width:1440,height:1080});await page.goto(base+'/');
+    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'System',exact:true}).click();
     await page.waitForURL(base+'/#integrated-system');
     assert.equal(new URL(page.url()).hash,'#integrated-system');

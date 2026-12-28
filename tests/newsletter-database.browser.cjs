@@ -20,7 +20,7 @@ async function saved(page){await page.getByLabel('Newsletter draft recovery').ge
    if(u.pathname.endsWith('/recipient-preview'))return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true,targetAudience:'active_members',recipients:[],segmentBreakdown:{},total:0})});
    return route.fallback();
   });
-  await login(page);await page.waitForURL(url=>url.pathname==='/admin/portal');await page.getByRole('heading',{name:'Management portal',exact:true}).waitFor();
+  await login(page);await page.waitForURL(url=>url.pathname==='/admin');await page.getByRole('heading',{name:'Users',exact:true}).waitFor();
   await page.goto(base+'/admin/newsletter');await newCampaign(page);await page.getByLabel('Campaign subject',{exact:true}).waitFor();
   assert.equal(await page.locator('.newsletter-editor').innerHTML(),'');
   await fill(page,'Database workflow');await page.getByRole('button',{name:'Save draft',exact:true}).click();await saved(page);

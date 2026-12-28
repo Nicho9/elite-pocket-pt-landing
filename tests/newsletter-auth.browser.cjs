@@ -5,7 +5,7 @@ const { fixture, login, base, chromium } = require('./management-portal.browser.
 
 async function enterPortal(page, destination = '') {
   await login(page, destination);
-  await page.waitForURL(url => url.pathname === '/admin/portal', { waitUntil: 'load' });
+  await page.waitForURL(url => url.pathname === (destination?'/admin/portal':'/admin'), { waitUntil: 'load' });
 }
 
 async function event(page, type) {
@@ -37,7 +37,7 @@ function clean(state) {
         assert.equal(state.calls.length, 0);
       }
       await enterPortal(page, destination);
-      try { await page.getByRole('heading', { name: 'Management portal', exact: true }).waitFor(); }
+      try { await page.getByRole('heading', { name: 'Users', exact: true }).waitFor(); }
       catch (error) {
         console.error(JSON.stringify({cycle,url:page.url(),calls:state.calls,errors:state.pageErrors,body:await page.locator('body').innerText(),locks:await page.evaluate(()=>navigator.locks.query())},null,2));throw error;
       }
@@ -49,7 +49,7 @@ function clean(state) {
     }
     {
       const { page, context, state } = await fixture(browser);
-      await enterPortal(page); await page.getByRole('heading', { name: 'Management portal', exact: true }).waitFor();
+      await enterPortal(page); await page.getByRole('heading', { name: 'Users', exact: true }).waitFor();
       await page.goto(base + '/admin/webinars/webinar-1');
       await page.getByLabel('Webinar title', { exact: true }).waitFor();
       const roleReads = () => state.calls.filter(call => call.path === '/rest/v1/User').length;
@@ -66,7 +66,7 @@ function clean(state) {
     }
     {
       const { page, context, state } = await fixture(browser);
-      await enterPortal(page); await page.getByRole('heading', { name: 'Management portal', exact: true }).waitFor();
+      await enterPortal(page); await page.getByRole('heading', { name: 'Users', exact: true }).waitFor();
       state.roleFails = true;
       await page.goto(base + '/admin/webinars');
       await page.getByRole('button', { name: 'Try again', exact: true }).waitFor();
@@ -80,7 +80,7 @@ function clean(state) {
     }
     {
       const { page, context, state } = await fixture(browser);
-      await enterPortal(page); await page.getByRole('heading', { name: 'Management portal', exact: true }).waitFor();
+      await enterPortal(page); await page.getByRole('heading', { name: 'Users', exact: true }).waitFor();
       await context.route('**/auth/v1/token?grant_type=refresh_token', route => route.fulfill({
         status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'refresh_token_not_found', message: 'Invalid refresh token' }),
       }));

@@ -169,26 +169,26 @@ export default function BusinessOverview({
       <section className="mb-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold">Performance overview</h2>
-            <p className="mt-1 text-sm text-slate-500">Current business figures. Select a report to explore the evidence.</p>
+            <h2 className="text-2xl font-semibold">Acquisition overview</h2>
+            <p className="mt-1 text-sm text-slate-500">Choose a measure to view its report.</p>
           </div>
         </div>
         {snapshotStatus}
         <p className="mb-5 text-sm text-slate-500">
           Audiences overlap and must not be added together. App access and verified paying status are separate measures.
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {cards.map(card => (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.filter(card=>card.key!=="social"&&card.key!=="advertising"&&card.key!=="revenue").map(card => (
             <button
               key={card.title}
               type="button"
               onClick={() => onNavigate(card.key)}
-              className="flex min-h-44 flex-col rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-500 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+              className="flex min-h-28 flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-500 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
             >
               <span className="text-sm font-medium text-blue-700">{card.title}</span>
-              <span className="mt-3 text-2xl font-semibold tabular-nums">{card.value}</span>
+              <span className="mt-2 text-xl font-semibold tabular-nums">{card.value}</span>
               <span className="mt-2 text-sm text-slate-500">{card.detail}</span>
-              <span className="mt-auto flex w-full justify-between border-t border-slate-200 pt-4 text-xs font-medium">
+              <span className="mt-auto flex w-full justify-between pt-2 text-xs font-medium">
                 View full report <span aria-hidden="true">→</span>
               </span>
             </button>

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { coachingRequest } from "@/lib/vipCoaching/client";
 import { useCoachingState, useCoachingScroll } from "@/lib/vipCoaching/useCoachingState";
 import type { CoachingClient, CoachingPage, CoachingUser } from "@/lib/vipCoaching/types";
+import Reconciliation from "./Reconciliation";
 import ManagementIcon from "../_components/ManagementIcon";
 import styles from "../_components/Management.module.css";
 import local from "./VipClients.module.css";
@@ -93,38 +94,14 @@ export default function VipClientDirectory({ client, owner }: { client: Supabase
     finally { setBusy(false); }
   }
 
-  return <main className={styles.workspace}><div className={styles.container}>
+  return <main className={styles.workspace+" "+styles.directory}><div className={styles.container}>
     <div className={styles.pageHeading}><div>
       <p className={styles.eyebrow}>Individual coaching</p><h1>VIP Clients</h1>
-      <Link className={styles.button} href="/admin/vip-clients/applications">Applications and places</Link>
-      <p className={styles.intro}>Manage personal coaching clients and open their programming pages.</p>
+
     </div></div>
     <p className={styles.notice}>Personal coaching is separate from VIP app access and subscriptions.</p>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    {error && !removing && <p className={local.error} role="alert">{error}</p>}
-
-    <section className={`${styles.panel} ${local.section}`} aria-labelledby="add-client-title">
-      <div className={styles.panelHeading}><h2 id="add-client-title">Add VIP Client</h2></div>
-      <div className={local.inset}>
-        <form className={styles.toolbar} onSubmit={submitSearch}>
-          <label className={styles.search}>Search existing users by name or email
-            <input type="search" value={draft} maxLength={100} disabled={busy} onChange={(event) => setDraft(event.target.value)} placeholder="Name or email" />
-          </label>
-          <button className={styles.button} type="submit" disabled={busy || draft.trim().length < 2}>Search users</button>
-        </form>
-        {!search.query && <p className={styles.secondary}>Find an existing Elite Pocket PT user to designate for personal coaching.</p>}
-        {search.query && !currentResults && <p role="status">Searching users…</p>}
-        {currentResults?.error && <p className={local.error} role="alert">{currentResults.error} <button className={styles.button} onClick={() => setRevision((value) => value + 1)}>Retry search</button></p>}
-        {currentResults?.data && <>
-          {!currentResults.data.items.length && <p>No users found for “{search.query}”.</p>}
-          <ul className={local.results} aria-label="User search results">{currentResults.data.items.map((user) => <li key={user.user_id}>
-            <div><strong className={styles.clientName}>{user.full_name || "Unnamed user"}</strong><span className={styles.secondary}>{user.email}</span></div>
-            {user.is_designated ? <span className={styles.status}>Already designated</span> : <button className={styles.button} disabled={busy} onClick={() => designate(user)} aria-label={`Add ${user.full_name || user.email} as VIP client`}>Add VIP Client</button>}
-          </li>)}</ul>
-          <Pagination page={search.page} hasMore={currentResults.data.hasMore} disabled={busy} onPage={(page) => setSearch((value) => ({ ...value, page }))} />
-        </>}
-      </div>
-    </section>
+    {error && !removing && <p className="p-3 text-red-700" role="alert">{error}</p>}
 
     <section className={styles.panel} aria-labelledby="coaching-directory-title">
       <div className={styles.panelHeading}><h2 id="coaching-directory-title" ref={directoryHeading} tabIndex={-1}>Coaching client directory</h2>
@@ -136,7 +113,7 @@ export default function VipClientDirectory({ client, owner }: { client: Supabase
         {!currentDirectory.data.items.length ? <div className={styles.coachingEmpty}>
           <span className={styles.coachingEmptyIcon}><ManagementIcon area="vip" /></span>
           <h3>{page === 1 ? "No personal coaching clients yet" : "No clients on this page"}</h3>
-          <p>Use the search above to add an existing user.</p>
+          <p>Use the search below to add an existing user.</p>
         </div> : <div className={styles.tableScroll}><table className={styles.table}>
           <thead><tr><th scope="col">Client</th><th scope="col">Programming</th><th scope="col">Designation</th></tr></thead>
           <tbody>{currentDirectory.data.items.map((user) => <tr key={user.user_id}>
@@ -151,8 +128,31 @@ export default function VipClientDirectory({ client, owner }: { client: Supabase
     {removing && <section className={local.confirm} role="region" ref={confirmation} tabIndex={-1} aria-labelledby="remove-title">
       <h2 id="remove-title">Remove personal coaching for {removing.full_name || removing.email}?</h2>
       <p>Their account, programmes and historical records will remain available.</p>
-      {error && <p className={local.error} role="alert">{error}</p>}
+      {error && <p className="p-3 text-red-700" role="alert">{error}</p>}
       <div className={local.actions}><button className={styles.button} disabled={busy} onClick={remove}>Confirm removal</button><button className={styles.button} disabled={busy} onClick={() => setRemoving(null)}>Cancel</button></div>
     </section>}
+    <Reconciliation />
+    <section className={`${styles.panel} ${local.section}`} aria-labelledby="add-client-title">
+      <div className={styles.panelHeading}><h2 id="add-client-title">Add VIP Client</h2></div>
+      <div className={local.inset}>
+        <form className={styles.toolbar} onSubmit={submitSearch}>
+          <label className={styles.search}>Search existing users by name or email
+            <input type="search" value={draft} maxLength={100} disabled={busy} onChange={(event) => setDraft(event.target.value)} placeholder="Name or email" />
+          </label>
+          <button className={styles.button} type="submit" disabled={busy || draft.trim().length < 2}>Search users</button>
+        </form>
+        {!search.query && <p className={styles.secondary}>Find an existing Elite Pocket PT user to designate for personal coaching.</p>}
+        {search.query && !currentResults && <p role="status">Searching users…</p>}
+        {currentResults?.error && <p className="p-3 text-red-700" role="alert">{currentResults.error} <button className={styles.button} onClick={() => setRevision((value) => value + 1)}>Retry search</button></p>}
+        {currentResults?.data && <>
+          {!currentResults.data.items.length && <p>No users found for “{search.query}”.</p>}
+          <ul className={local.results} aria-label="User search results">{currentResults.data.items.map((user) => <li key={user.user_id}>
+            <div><strong className={styles.clientName}>{user.full_name || "Unnamed user"}</strong><span className={styles.secondary}>{user.email}</span></div>
+            {user.is_designated ? <span className={styles.status}>Already designated</span> : <button className={styles.button} disabled={busy} onClick={() => designate(user)} aria-label={`Add ${user.full_name || user.email} as VIP client`}>Add VIP Client</button>}
+          </li>)}</ul>
+          <Pagination page={search.page} hasMore={currentResults.data.hasMore} disabled={busy} onPage={(page) => setSearch((value) => ({ ...value, page }))} />
+        </>}
+      </div>
+    </section>
   </div></main>;
 }
