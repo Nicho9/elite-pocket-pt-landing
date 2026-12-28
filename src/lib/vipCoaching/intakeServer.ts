@@ -149,7 +149,11 @@ export async function availability() {
   return result;
 }
 export async function submit(r: Request, wait = false) {
-  const raw = await body(r);
+  // The production application always loads on www, including after the apex redirect.
+  const site = !wait && process.env.VERCEL_ENV === "production"
+    ? "https://www.elitepocketpt.com"
+    : origin();
+  const raw = await body(r, site);
   const { name, email, answers } = wait
     ? { ...contact.parse(raw), answers: { consent: true } }
     : application(questionnaire.parse(raw));
@@ -163,7 +167,7 @@ export async function submit(r: Request, wait = false) {
   if (!wait && result.created === true && raw.newsletterConsent === true &&
       process.env.COMMERCIAL_MODE === "production") {
     try {
-      const response = await fetch(origin() + "/api/waitlist", {
+      const response = await fetch(site + "/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

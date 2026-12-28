@@ -27,23 +27,25 @@ for (const path of ["stripe/create-transformation-checkout-session","transformat
   });
 }
 const site="https://website.example.test";
+const www="https://www.elitepocketpt.com";
 const ref="w".repeat(20);
 const settings={NEXT_PUBLIC_SITE_URL:site,WEBSITE_INTAKE_REF:ref,WEBSITE_INTAKE_SECRET:"sb_secret_"+"x".repeat(30),WEBSITE_INTAKE_HASH_SECRET:"x".repeat(38)};
 function harness(env=settings,reply={received:true}) {
   const calls=[];
+  const emails=[];
   const terms=compile("lib/commercialOffers.ts");
   const intake=compile("lib/vipCoaching/intake.ts",{"../commercialOffers":terms});
   class HttpError extends Error { constructor(status,text){super(text);this.status=status;} }
   const server=compile("lib/vipCoaching/intakeServer.ts",{
-    resend:{Resend:class{constructor(){assert.fail("unexpected email")}}},"server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
+    resend:{Resend:class{emails={send:async message=>{emails.push(message);return {error:null}}}}},"server-only":{},"node:crypto":{createHmac},zod:{z},"./intake":intake,"./server":{HttpError},
     "@/lib/newsletterDelivery/service":{readObject:r=>r.json()}
   },{Buffer,process:{env},fetch:async (url,options)=>{
     calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
-    return Response.json(reply);
+    return Response.json(url.endsWith("/api/waitlist")?{success:true}:reply);
   }});
   const route=name=>compile("app/api/vip-coaching/"+name+"/route.ts",{"@/lib/vipCoaching/intakeServer":server});
-  return {calls,intake:{...intake,questionnaire:server.questionnaire},get:route("availability").GET,post(payload,name="applications",origin=site){
-    return route(name).POST(new Request(site,{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify(payload)}));
+  return {calls,emails,intake:{...intake,questionnaire:server.questionnaire},get:route("availability").GET,post(payload,name="applications",origin=site,type="application/json"){
+    return route(name).POST(new Request(site,{method:"POST",headers:{...(origin?{origin}:{}),"Content-Type":type},body:JSON.stringify(payload)}));
   }};
 }
 const contact={name:"Fixture Adult",email:"fixture@example.test",consent:true};
@@ -89,6 +91,29 @@ test("free application submits only the reviewed answers to the independent comm
   assert.equal(body.p.answers.newsletterConsent,false);
   assert.doesNotMatch(JSON.stringify(body).replace('"newsletterConsent":false',""),/newsletter|password|stripe|subscribe/i);
 });
+test("production VIP applications require the canonical origin even with a stale site URL",async()=>{
+  const env={...settings,VERCEL_ENV:"production",COMMERCIAL_MODE:"production",RESEND_API_KEY:"fixture"};
+  const h=harness(env,{received:true,created:true});
+  for(const bad of ["","null",site,"https://elitepocketpt.com",www+".invalid","http://www.elitepocketpt.com"]) {
+    assert.equal((await h.post(form,"applications",bad)).status,403);
+  }
+  assert.equal((await h.post(form,"applications",www,"text/plain")).status,403);
+  assert.equal((await h.post({...form,website:"spam"},"applications",www)).status,400);
+  assert.equal((await h.post({...form,consent:false},"applications",www)).status,400);
+  assert.equal(h.calls.length,0);
+  assert.equal((await h.post(form,"applications",www)).status,200);
+  assert.deepEqual(h.calls.map(c=>c.body.op),["application"]);
+  assert.equal(h.emails.length,1);
+  assert.equal(h.emails[0].subject,"New VIP Coaching application");
+  const optedIn={...form,newsletterConsent:true};
+  const opt=harness(env,{received:true,created:true});
+  assert.equal((await opt.post(optedIn,"applications",www)).status,200);
+  assert.equal(opt.calls[1].url,www+"/api/waitlist");
+  const duplicate=harness(env,{received:true,created:false});
+  assert.equal((await duplicate.post(optedIn,"applications",www)).status,200);
+  assert.equal(duplicate.calls.length,1);
+  assert.equal(duplicate.emails.length,0);
+});
 test("waitlist is independent of newsletter and applications",async()=>{
   const h=harness();
   assert.equal((await h.post(contact,"waitlist")).status,200);
@@ -126,7 +151,8 @@ test("staging service credential is restricted to its own project, role, lifetim
     {SB_SERVICE_ROLE_KEY:config.WEBSITE_INTAKE_SECRET},
     ...[{ref},{role:"anon"},{exp:100},{iss:"unknown"}].map(claims=>({WEBSITE_INTAKE_SECRET:credential(claims)}))]){
     const h=harness({...config,...overrides});
-    assert.equal((await h.post(form)).status,503);
+    const origin=overrides.VERCEL_ENV==="production"?www:site;
+    assert.equal((await h.post(form,"applications",origin)).status,503);
     assert.equal(h.calls.length,0);
   }
 });
