@@ -2,8 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bounds, day, displayTime } from "@/lib/admin/dates";
-import { type Finance, type Line, money, products } from "@/lib/admin/finance";
+import { type Entry, type Coverage, type Finance, type Line, coverage, money, nativeMoney, products, subtotal } from "@/lib/admin/finance";
 import { useReport } from "../_components/useReport";
+import { Partnership } from "./Partnership";
+import { BusinessExpenses } from "./BusinessExpenses";
 import { Register } from "./Register";
 import s from "../_components/Dashboard.module.css";
 
@@ -17,34 +19,47 @@ const cards = [
 ];
 const copy = [
   "Recorded sales and adjustments. Product and channel are two views of the same lines.",
-  "Recorded costs include actual paid and pending invoices. Estimates and campaign spend are evidence only.",
+  "Recorded costs include actual paid and pending invoices. Meta campaign days count once. Forecasts and Meta statements stay separate.",
   "Complete expense, tax and settlement evidence is missing. Recorded income less recorded costs is a provisional operating surplus.",
   "Margin requires reconciled profit and positive earned revenue. Both must cover the same period.",
-  "Current recurring app and coaching terms only. Annual amounts are divided by twelve. Known non-renewals are excluded. Historical snapshots are unavailable.",
+  "Current app, coaching and SWP terms. Annual amounts are divided by twelve. Known non-renewals are excluded. Historical snapshots are unavailable.",
   "Only campaign-level Meta spend is shown. A verified conversion window and matched net revenue are missing.",
 ];
+function originals(summary: Coverage) {
+  return Object.entries(summary.originals).sort(([a], [b]) => a.localeCompare(b))
+    .map(([unit, value]) => nativeMoney(value, unit)).join(" · ");
+}
+
+function basis(summary: Coverage) {
+  return [
+    summary.omitted ? "Partial · " + summary.omitted + " excluded" : "",
+    summary.indicative ? "Indicative FX" : "",
+  ].filter(Boolean).join(" · ");
+}
+
 function Evidence({ data, index }: { data: Finance; index: number }) {
   const [q, search] = useState("");
   const sides =
-    ["income", "cost", "income cost", "income cost", "mrr", "ad", "settlement pending exception"][index];
+    ["income", "cost ad", "income cost ad", "income cost ad", "mrr ending", "ad", "settlement pending exception"][index];
   const lines = data.lines.filter((x) => sides.split(" ").includes(x.side));
   const visible = lines.filter((x) =>
     [x.category, x.key, x.note, x.channel, x.currency].join(" ").toLowerCase().includes(q.toLowerCase())
   );
   const fmt = (n: number | null) => money(n, data.target);
-  function group(key: keyof Line, seed: string[] = []) {
-    const names = [...new Set([...seed, ...lines.map((x) => String(x[key]))])];
+  function group(key: keyof Line, seed: string[] = [], rows = lines) {
+    const names = [...new Set([...seed, ...rows.map((x) => String(x[key]))])];
     return (
       <dl className={s.facts}>
         {names.map((name) => {
-          const subset = lines.filter((x) => x[key] === name);
+          const subset = rows.filter((x) => x[key] === name);
+          const summary = coverage(subset);
           return (
             <div key={name}>
-              <dt>{name} · {subset.length} lines</dt>
+              <dt>{name} · {subset.length} {subset.length === 1 ? "line" : "lines"}</dt>
               <dd>
-                {!subset.length || subset.some((l) => l.amount == null)
-                  ? "Unavailable"
-                  : fmt(subset.reduce((n, l) => n + l.amount!, 0))}
+                {subset.length ? fmt(subtotal(subset)) : "No records"}
+                {basis(summary) && <small>{basis(summary)}</small>}
+                {originals(summary) && <small className={s.origins}>{originals(summary)}</small>}
               </dd>
             </div>
           );
@@ -59,6 +74,11 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
         {copy[index] ||
           "Payouts affect cash only. Check pending amounts and unclassified evidence against statements."}
       </p>
+      {(index === 0 || index === 1 || index === 4 || index === 5) && (
+        <p className={s.origins}>
+          Original currencies · {originals(coverage(lines.filter((l) => l.side !== "ending"))) || "No amounts in range"}
+        </p>
+      )}
       {index === 5 && (
         <>
           <p>Reported spend · {fmt(data.totals.ad)}</p>
@@ -73,16 +93,30 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
           {group("channel", ["apple", "google", "stripe", "Manual"])}
         </>
       )}
-      {[1, 4].includes(index) && group("category")}
+      {index === 1 && (
+        <>
+          {group("category")}
+          <p>Meta campaign spend · {fmt(data.totals.ad)} · included once, before settlement.</p>
+        </>
+      )}
+      {index === 4 && (
+        <>
+          <h3>Active subscriptions · monthly equivalent</h3>
+          <p>All active terms {fmt(data.currentValue)} · renewal enabled {fmt(data.confirmed)} · {data.uncertain} unknown</p>
+          {group("renewal")}
+          <h3>MRR by product · excludes non-renewing terms</h3>
+          {group("category", [...products.slice(0, 3), products[6]], lines.filter((l) => l.side === "mrr"))}
+        </>
+      )}
       {[2, 3].includes(index) && (
         <p>
-          Recorded income {fmt(data.totals.income)} less costs {fmt(data.totals.cost)} · difference{" "}
+          Recorded income {fmt(data.totals.income)} less costs {fmt(data.totals.cost)} · provisional difference{" "}
           {fmt(data.totals.surplus)}
         </p>
       )}
       {index < 2 && (
         <small>
-          Previous equal-length period · {data.previous} to {data.until} ·{" "}
+          Previous recorded subtotal · equal-length period · {data.previous} to {data.until} ·{" "}
           {fmt(index === 0 ? data.prior.income : data.prior.cost)}
         </small>
       )}
@@ -108,6 +142,8 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
             <b>{fmt(l.amount)}</b>
           </summary>
           <p>{l.note}</p>
+          {l.nativeMinor != null && <p>Original currency in this subtotal · {nativeMoney(l.nativeMinor, l.currency)}</p>}
+          {l.amount == null && l.nativeMinor != null && <p>Conversion unavailable · excluded from the converted subtotal.</p>}
           <small>{l.key}</small>
           {l.start && <p>Service · {displayTime(l.start)} to {displayTime(l.end)} exclusive</p>}
           {l.fx && <p>FX · {l.fx}</p>}
@@ -131,6 +167,7 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
   );
 }
 export default function FinancePage() {
+  const [receipts, setReceipts] = useState<Entry[]>([]);
   const [period, choose] = useState("Monthly"), [range, setRange] = useState(() => bounds("Monthly"));
   const [target, currency] = useState("AED"),
     [view, setView] = useState("Earned"),
@@ -139,14 +176,26 @@ export default function FinancePage() {
     ...range,
     target,
     view,
-    ...(selected >= 0 ? { detail: "1" } : {}),
-    ...(selected === 7 ? { register: "1" } : {}),
+    ...(selected >= 0 && selected < 7 ? { detail: "1" } : {}),
+    ...(selected >= 7 ? { register: "1" } : {}),
+    ...(selected === 9 ? {swp:"1"}:{}),
+    ...(selected === 8 ? { business: "1" } : {}),
   });
   const { data, error, retry } = useReport<Finance>(
     range.from && range.to && range.from <= range.to ? "/api/admin/finance?" + query : null,
   );
   const t = data?.totals;
   const values = [t?.income, t?.cost, null, null, t?.mrr, null];
+  const summaries = [data?.coverage.income, data?.coverage.cost, null, null, data?.coverage.mrr, null];
+  const notes = [
+    view === "Earned" ? "Recorded · service periods" : "Recorded · dated charges",
+    data?.coverage.ad.count ? "Includes Meta spend · partial" : data?.expenseRecords ? "Recorded invoices & fees" : "Actual costs unknown",
+    "Invoices & adjustments incomplete",
+    "Requires reconciled profit",
+    data && data.to !== day(data.asOf) ? "Current terms only" :
+      data?.uncertain ? data.uncertain + (data.uncertain === 1 ? " renewal unknown" : " renewals unknown") : "Current recurring terms",
+    "Verified attribution missing",
+  ];
   const toggle = (i: number) => select(selected === i ? -1 : i);
   return (
     <main className={s.page}>
@@ -157,7 +206,11 @@ export default function FinancePage() {
             Dubai calendar · management figures · {data ? displayTime(data.asOf) : "Awaiting evidence"}
           </small>
         </div>
-        <button className={s.primary} aria-expanded={selected === 7} onClick={() => toggle(7)}>
+        <button className={s.primary} aria-expanded={selected === 8} onClick={() => toggle(8)}>
+          Business Subscriptions & Expenses
+        </button>
+        <button className={s.action} aria-expanded={selected === 9} onClick={()=>toggle(9)}>Sunny Webster Performance</button>
+        <button className={s.action} aria-expanded={selected === 7} onClick={() => toggle(7)}>
           Expenses & entries
         </button>
       </div>
@@ -223,6 +276,9 @@ export default function FinancePage() {
         : error
         ? <p className={s.error} role="alert">{error}</p>
         : !data && <p role="status">Loading financial evidence…</p>}
+      {data && selected === 9 && <Partnership data={data} refresh={retry}/>}
+      {data && selected === 8 && <BusinessExpenses data={data} refresh={retry} rows={receipts} set={setReceipts}
+        history={(from, to) => { choose("Custom"); setRange({ from, to }); }} />}
       {view === "Cash"
         ? (
           <button className={s.card + " w-full"} aria-expanded={selected === 6} onClick={() => toggle(6)}>
@@ -231,7 +287,7 @@ export default function FinancePage() {
           </button>
         )
         : (
-          <div className={s.cards}>
+          <div className={s.cards + " " + s.financeGrid}>
             {cards.map((name, i) => (
               <button
                 className={s.card}
@@ -240,52 +296,78 @@ export default function FinancePage() {
                 onClick={() => toggle(i)}
               >
                 <span>{name}</span>
-                {values[i] == null
-                  ? <small>{data || error ? "Unavailable" : "Loading…"}</small>
-                  : <strong>{money(values[i]!, target)}</strong>}
-                <small>
-                  {[
-                    "Recorded · " + view,
-                    "Recorded expenses",
-                    "Incomplete sources",
-                    "Requires net profit",
-                    "Current · partial",
-                    "Attribution missing",
-                  ][i]}
-                </small>
+                {values[i] != null ? <strong>{money(values[i], target)}</strong> : (
+                  <span className={s.status}>
+                    {!data && !error ? "Loading…" :
+                      i === 1 && data && !data.coverage.cost.count ?
+                        (data.expenseRecords ? "None in period" : "None recorded") :
+                      (summaries[i] && originals(summaries[i])) || "Unavailable"}
+                  </span>
+                )}
+                <small>{[notes[i], summaries[i] && basis(summaries[i])].filter(Boolean).join(" · ")}</small>
+                {values[i] != null && !!summaries[i]?.omitted &&
+                  <small>Originals · {originals(summaries[i]!)}</small>}
               </button>
             ))}
           </div>
         )}
-      <div className={s.warn}>
-        Profit and margin unavailable. Missing invoices, adjustments, taxes, commissions and payout evidence.
-        {view === "Earned" && t?.surplus != null && (
-          <p>
-            <b>Provisional operating surplus · {money(t.surplus, target)}</b>
-          </p>
-        )}
-        {data?.missing.map((x) => <p key={x}>{x}</p>)}
-      </div>
+      {data && (
+        <div className={s.financeNote}>
+          {data.recurring && <div className={s.row}>
+            <span>SWP · {data.recurring.count} active · {money(data.recurring.monthly,target)} / mo</span>
+            <span>Committed · {money(data.commitments??null,target)} / mo</span>
+            {t?.mrr!=null && data.commitments!=null && <b>Projected recurring surplus · {money(t.mrr-data.commitments,target)} / mo · partial</b>}
+          </div>}
+          {view === "Earned" && t?.surplus != null && (
+            <strong>Provisional operating surplus · {money(t.surplus, target)}</strong>
+          )}
+          {view === "Cash" ?
+            <>Only recorded cash movements. {basis(data.coverage.settlement)} {originals(data.coverage.settlement)}</> :
+            <>Partial records · {data.expenseRecords ? "Check invoices against statements." : "Add actual costs in Expenses & entries."}</>}
+          {data.missing.includes("Commercial intake unavailable") && " Commercial intake unavailable."}
+          {!!data.missing.length && (
+            <details>
+              <summary>Coverage & exceptions ({data.missing.length})</summary>
+              {data.missing.map((x) => <p key={x}>{x}</p>)}
+            </details>
+          )}
+        </div>
+      )}
       <div className={s.row}>
         <button className={s.action} aria-expanded={selected === 6} onClick={() => toggle(6)}>
           Reconciliation & exceptions
         </button>
+        <button className={s.action} onClick={() => { select(8); window.scrollTo(0, 0); }}>
+          Meta spend · {data ? (data.coverage.ad.count ? money(data.totals.ad, target) : "No spend rows in range") : "Awaiting report"}
+        </button>
         <Link href="/admin/marketing?section=revenue">Payment attribution →</Link>
       </div>
-      {data && selected >= 0 && (selected === 7
+      {data && selected >= 0 && selected < 8 && (selected === 7
         ? <Register entries={data.entries} refresh={retry} />
         : <Evidence key={selected} data={data} index={selected} />)}
       <details className={s.box}>
-        <summary>Reporting conventions · pending owner approval</summary>
+        <summary>Expense setup checklist</summary>
+        <p>1. Open Business Subscriptions & Expenses to review prepared receipts. Save each confirmed entry once.</p>
+        <p>2. Enter one expense per invoice with supplier, category, original currency, reference and service dates.</p>
+        <p>3. Choose Once, Monthly or Annual. Match later invoices against expected renewals and confirm payment dates.</p>
+        <p>4. Match Meta spend to the advertising invoice once. Mark fees included in a net payout.</p>
+      </details>
+      <details className={s.box}>
+        <summary>Reporting conventions & exchange rates</summary>
         <p>
           Billings use purchase dates. Earned amounts use actual service windows with cumulative minor-unit
           rounding. Manual dates are inclusive. Undated service periods on one-off expenses use the invoice
           date.
         </p>
         <p>
-          Only original-currency amounts or documented daily rates are used. Missing rates withhold the
-          affected totals. Enter each invoice and adjustment once. Meta spend is independent evidence for
-          matching advertising bills.
+          Documented daily register rates take priority. Indicative conversions use the CBUAE USD/AED
+          reference of 3.6725 and ECB EUR/USD and EUR/GBP observations from 2025, up to seven days earlier.
+          Use statements to reconcile actual settlements. Amounts without a rate stay in original subtotals.
+        </p>
+        <p>
+          FX uses the transaction date, the service start for undated earnings, the payment date for
+          cash and today for recurring values. Annual terms are divided by 12 before rounding. SWP agreements contribute only to current recurring value.
+          MRR includes unknown renewals and excludes known non-renewals. Future collections can differ.
         </p>
       </details>
     </main>

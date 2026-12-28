@@ -252,3 +252,85 @@
   line-height:1.6;
   color:#d5e8ff;
 }
+
+/* Shared report and registration components keep their public theme outside this layout. */
+.admin {
+  --ink: #142239;
+  --copy: #374b65;
+  --line: #dce4ee;
+  --blue: #1358ce;
+  background: #f4f7fb;
+  color-scheme: light;
+  color: var(--ink);
+}
+.admin .workspace {
+  max-width: 1280px;
+  padding: 24px clamp(12px, 3vw, 24px) 60px;
+  color: var(--ink);
+}
+.admin .workspace :is(h1,h2,h3) { color: var(--ink); font-weight: 650; }
+.admin .workspace h2 { font-size: 1.25rem; }
+.admin .heading { margin-bottom: 18px; }
+.admin .eyebrow { color: var(--copy); font-size: .78rem; font-weight: 650; margin-bottom: 6px; }
+.admin :is(.small,.muted,.field,.check,.barLabel,.rerLabels,.profileMissing,.screeningRow,.profileDetail dt) {
+  color: var(--copy);
+}
+.admin :is(.field,.table th,.profileDetail dt) { font-size: .9375rem; font-weight: 600; }
+.admin :is(.panel,.notice,.metric,.tableWrap,.reportHeader,.clientProfile,.profileHeader,.profileSection,
+  .profileConsent,.consentItem,.diagramModal,.diagramGuidance) {
+  background: white;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.admin .panel, .admin .reportHeader { padding: clamp(15px, 2vw, 24px); border-radius: 13px; }
+.admin .notice { padding: 13px 18px; line-height: 1.55; margin: 16px 0; color: var(--copy); }
+.admin .notice[role=alert] { background: #fff3f2; border-color: #f0b5b0; color: #8e201c; }
+.admin :is(.warning,.issues,.profileFlag) { color: #7c4409; }
+.admin .warning { background: #fff8e9; border-color: #ecc689; }
+.admin .profileClear { color: #076345; }
+.admin .actions { margin-top: 16px; }
+.admin .tabs { margin: 12px 0; padding-bottom: 10px; }
+.admin .tabs button, .admin :is(.button,.diagramButton,.diagramClose) {
+  border-color: #c5d2e4;
+  background: white;
+  color: #104fae;
+  font-weight: 600;
+}
+.admin .tabs button { color: var(--copy); }
+.admin .tabs button[aria-selected=true], .admin .primary {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.admin :is(.button,.diagramButton,.diagramClose):hover,
+.admin .tabs button[aria-selected=false]:hover { background: #edf4ff; border-color: var(--blue); }
+.admin .workspace :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.admin .metric span { font-size: 1rem; color: var(--ink); font-weight: 600; }
+.admin .metric strong { color: var(--ink); font-weight: 700; font-size: 2.25rem; }
+.admin .metric small { color: var(--copy); font-size: .9375rem; }
+.admin .field :is(input,textarea,select) {
+  background: white;
+  border-color: #97a9bf;
+  color: var(--ink);
+  font-weight: 400;
+}
+.admin .field select { appearance: auto; }
+.admin input::placeholder, .admin textarea::placeholder { color: #53647b; }
+.admin .table :is(th,td), .admin :is(.profileDetail,.screeningRow,.emailFrame) {
+  border-color: var(--line);
+  color: var(--ink);
+}
+.admin .table th { background: #ebf0f7; }
+.admin .profileDetail dd { color: var(--ink); }
+.admin :is(.goalTag,.badge,.profileAvatar,.consentItem,.diagramGuidance) {
+  color: #283e58;
+  background: #eff4fa;
+  border-color: #d6e0ee;
+}
+.admin .bar { background: #dce4ee; }
+.admin .empty svg { color: #49617d; }
+.admin .diagramModal { box-shadow: 0 12px 30px #11233b33; }
+.admin .diagramImage { background: #f4f7fb; }

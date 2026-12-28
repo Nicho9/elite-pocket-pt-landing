@@ -84,11 +84,13 @@ test("Production key and single advertising grain deduplicate", () => {
   const x = finance(d);
   assert.equal(x.totals.ad, 4525);
   assert.equal(x.lines.filter((l) => l.side === "income").length, 19);
-  assert.equal(x.totals.cost, 8050);
+  assert.equal(x.totals.cost, 8050 + 4525);
 });
-test("Absent FX suppresses cross currency total, one documented daily rate restores equality", () => {
+test("Documented daily rate takes precedence over the indicative USD rate", () => {
   const d = sample();
-  assert.equal(finance(d).totals.income, null);
+  const first = finance(d);
+  assert.equal(first.lines.find((l) => l.category.startsWith("Six")).amount, 36541);
+  assert.equal(first.coverage.income.indicative, 1);
   d.source.entries.push({
     id: "fx",
     revision: 1,
@@ -107,9 +109,9 @@ test("Absent FX suppresses cross currency total, one documented daily rate resto
 test("Recurring estimates and superseded corrections never add to actuals", () => {
   const d = sample(), r = d.source.entries[0];
   d.source.entries.push({ ...r, revision: 2, body: { ...r.body, status: "Estimate" } });
-  assert.equal(finance(d).totals.cost, null);
+  assert.equal(finance(d).totals.cost, 4525);
   d.source.entries.push({ ...r, revision: 3, body: { ...r.body, amount: "85.99" } });
-  assert.equal(finance(d).totals.cost, 8599);
+  assert.equal(finance(d).totals.cost, 8599 + 4525);
 });
 test("Settlements do not become sales and MRR excludes one-offs", () => {
   const d = sample();
@@ -137,7 +139,7 @@ test("Refund, chargeback and commission directions", () => {
     });
   }
   assert.equal(finance(d).totals.income, before - 2000);
-  assert.equal(finance(d).totals.cost, 9050);
+  assert.equal(finance(d).totals.cost, 9050 + 4525);
 });
 
 test("Monthly and annual due dates clamp at month end", () => {
@@ -148,7 +150,7 @@ test("Netted fees affect earnings once without a second cash outflow", () => {
   const d = sample();
   d.source.entries[0].body.netted = true;
   assert.equal(finance(d, "Cash").totals.settlement, null);
-  assert.equal(finance(d, "Earned").totals.cost, 8050);
+  assert.equal(finance(d, "Earned").totals.cost, 8050 + 4525);
 });
 
 test("Flagged sales retain the original charge and a dated reversal reduces it exactly once", () => {
@@ -214,4 +216,78 @@ test("Lead Magnets keeps registrations and paid orders distinct from active peop
   input.orders = null;
   assert.equal(members(input).sixWeek, null);
   assert.equal(members(input).counts[5], null);
+});
+
+test("An unconverted sale preserves the verified subtotal, original currencies and independent costs", () => {
+  const d = sample();
+  d.orders = [];
+  const s = d.source.sales[0];
+  d.source.sales = [s, { ...s, key: "jpy", currency: "JPY", amount: "9701" }];
+  const x = finance(d);
+  assert.equal(x.totals.income, 7000);
+  assert.equal(x.totals.mrr, 7000);
+  assert.equal(x.coverage.income.omitted, 1);
+  assert.deepEqual(x.coverage.income.originals, { AED: 7000, JPY: 9701 });
+  assert.equal(x.totals.cost, 8050 + 4525);
+  assert.equal(x.totals.surplus, null);
+  d.source.sales.shift();
+  assert.equal(finance(d).totals.income, null);
+  assert.deepEqual(finance(d).coverage.income.originals, { JPY: 9701 });
+});
+test("Reference FX uses the last common observation, never forward, stale or malformed data", () => {
+  const { readReferences, referenceQuote } = fixtures.exchange;
+  const row = (c, date, rate) => ["EXR.D." + c + ".EUR.SP00.A","D",c,"EUR","SP00","A",date,rate,"A","F"].join(",");
+  const refs = readReferences([row("USD","2026-11-30","1.20"),row("GBP","2026-11-30","0.80"),
+    row("USD","2026-12-02","1.75"),row("GBP","2026-12-01","-1")].join("\n"));
+  assert.equal(referenceQuote(refs, "GBP", "USD", "2026-11-28"), null);
+  assert.equal(referenceQuote(refs, "GBP", "USD", "2026-12-08"), null);
+  const { source } = sample();
+  source.sales = [{ ...source.sales[2], currency: "GBP", amount: "199.99" }];
+  const calc = (target) => f.calculate(source, [], "2026-12-01","2026-12-28",target,"Billings",refs);
+  assert.equal(calc("USD").totals.income, 29999);
+  assert.equal(calc("AED").totals.income, 110169); // 199.99 × (1.20 / 0.80) × 3.6725 = 1101.6949125
+  assert.equal(calc("USD").totals.mrr, null);
+  assert.equal(calc("USD").coverage.mrr.originals.GBP, 1667);
+  assert.match(calc("USD").lines.find((l) => l.side === "income").fx, /ECB 2026-11-30/);
+});
+test("Annual FX normalises once and current value separates unknown and ending subscriptions", () => {
+  const d = sample(), s = d.source.sales[2];
+  d.source.sales = [{ ...s, currency: "USD", amount: "199.99", renew: null },
+    { ...d.source.sales[0], renew: true }, { ...d.source.sales[1], renew: false },
+    { ...d.source.sales[15], current: true }];
+  const x = finance(d);
+  assert.equal(x.totals.mrr, 13121);
+  assert.equal(x.confirmed, 7000);
+  assert.equal(x.uncertain, 1);
+  assert.equal(x.currentValue, 20121);
+  assert.equal(x.coverage.ending.count, 1);
+  assert.equal(x.coverage.mrr.count, 2);
+  assert.equal(finance(d, "Earned", "USD").confirmed, 1906);
+});
+test("Undated verified service earns without fabricating a billing date or expenses", () => {
+  const d = sample();
+  d.orders = [];
+  d.source.entries = [];
+  d.source.sales = [{ ...d.source.sales[0], purchased: null, end: "2026-12-27T00:00:00Z" }];
+  assert.equal(finance(d).totals.income, null);
+  const x = finance(d, "Earned");
+  assert.equal(x.totals.income, 7000);
+  assert.equal(x.totals.cost, 4525);
+  assert.equal(x.expenseRecords, 0);
+  assert.equal(x.totals.ad, 4525);
+  assert.equal(x.totals.surplus, 7000 - 4525);
+  assert.equal(x.totals.mrr, null);
+  assert.equal(x.coverage.exception.count, 1);
+});
+test("Conflicting documented rates isolate only that pair and date", () => {
+  const d = sample();
+  const base = finance({ ...d, orders: [] });
+  for (const amount of ["3.65", "3.67"]) {
+    d.source.entries.push({ id: amount, revision: 1, body: { ...d.source.entries[0].body,
+      kind: "FX rate", amount, currency: "USD" } });
+  }
+  const x = finance(d);
+  assert.equal(x.coverage.income.omitted, 1);
+  assert.equal(x.coverage.income.originals.USD, 9950);
+  assert.equal(x.totals.income, base.totals.income);
 });

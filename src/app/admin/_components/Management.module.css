@@ -206,3 +206,24 @@
 .directory .panel summary {padding:14px;font-weight:600}
 
 @media(max-width:640px){.directory .table tbody :is(td,th){padding:0}.directory .table td[data-label]::before{color:#52647c}.directory .table tbody tr{padding:14px;border-color:#dce4ee}}
+
+.catalogue :is(.intro,.eyebrow,.empty,.secondary,.webinarDetails dt,.webinarCard > p) {
+  color: #394e69;
+}
+.catalogue :is(.pageHeading h1,.empty h2,.webinarCard h2,.webinarDetails dd) {
+  color: #142239;
+  font-weight: 650;
+}
+.catalogue .webinarCard, .catalogue .panel {
+  border-color: #dce4ee;
+  background: white;
+  border-radius: 13px;
+  padding: clamp(16px,2vw,24px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.catalogue .webinarTop { margin-bottom: 16px; }
+.catalogue .webinarDetails { border-color: #dce4ee; }
+.catalogue :is(.cardIcon,.status) { color: #30445f; background: #f1f5fa; border-color: #dce4ee; }
+.catalogue .cardIcon { width: 40px; height: 40px; border-radius: 10px; }
+.catalogue .cardIcon svg { width: 23px; height: 23px; }

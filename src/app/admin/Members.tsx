@@ -242,7 +242,7 @@ export default function Members({ programme = false }: { programme?: boolean }) 
         <p role="alert" className={s.error}>{report.error} {last && "Last successful totals shown."}</p>
       )}
       {!programme && (
-        <div className={s.cards}>
+        <div className={s.cards + " " + s.membershipGrid}>
           {cards.map((name, i) => {
             const count = i === 6 && !current ? undefined : summary?.counts[i];
             return (

@@ -65,7 +65,7 @@ export default function WebinarsManagementPage() {
   const localDrafts = drafts.filter((r) => matches(r.document.title || "Untitled webinar", r.document.access, r.document.publication));
 
   return (
-    <main className={studio.editor}>
+    <main className={studio.editor + " " + styles.catalogue}>
       <div className={studio.editorInner}>
         <div className={styles.pageHeading}><div><p className={styles.eyebrow}>Education & expertise</p><h1>Webinars</h1><p className={styles.intro}>Create a learning experience worth coming back to.</p></div><Link className={studio.primary} href="/admin/webinars/new" prefetch={false}>Create Webinar</Link></div>
         <p className={studio.notice}><strong>Local editor available.</strong> Build and preview browser drafts. Server saves, uploads and publication await backend integration. Existing catalogue reads remain unchanged.</p>

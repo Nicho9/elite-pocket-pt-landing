@@ -135,4 +135,4 @@ function fixtures() {
   const entries = [{ id: "inv", revision: 1, recorded: asOf, body }];
   return { data: { people, terms, history, payments, asOf }, orders, source: { asOf, sales, ads, entries } };
 }
-module.exports = { m, f, dates, fixtures };
+module.exports = { m, f, dates, fixtures, expenses: load('admin/expenses'), exchange: load('admin/exchange') };

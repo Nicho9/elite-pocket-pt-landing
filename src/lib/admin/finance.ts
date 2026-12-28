@@ -1,6 +1,8 @@
+import { referenceQuote, type References } from "./exchange";
 import { day, shift } from "./dates";
 import type { Order } from "./membership";
 
+export const swp = "Sunny Webster Performance";
 export const kinds = [
   "Expense",
   "Offline income",
@@ -11,6 +13,9 @@ export const kinds = [
   "Tax withheld",
   "Payout",
   "FX rate",
+  "Supplier credit",
+  "SWP agreement",
+  "Collection failure",
 ] as const;
 export const categories = [
   "Supabase",
@@ -19,6 +24,8 @@ export const categories = [
   "OpenAI API",
   "ChatGPT / OpenAI subscriptions",
   "Zernio",
+  "Kling AI",
+  "Codex credits",
   "Apple Developer",
   "Google Play developer",
   "Domain registration",
@@ -38,8 +45,37 @@ export const products = [
   "Six-week transformation",
   "Consultations",
   "Other income",
+  swp,
 ];
+export type Term = {
+  plan?: string;
+  share?: number;
+  effective: string;
+  renewal?: string;
+  amount: string;
+  currency: string;
+  interval: "Monthly" | "Annual";
+  discount?: string;
+  evidence: string;
+};
 export type Entry = {
+  client?: string;
+  agreement?: string;
+  intermittent?: boolean;
+  contracted?: boolean;
+  share?: number;
+  pauses?: { stop: string; resume: string }[];
+  plan?: string;
+  evidence?: string;
+  changes?: Term[];
+  cancelled?: string;
+  subscription?: string;
+  cycle?: string;
+  usage?: boolean;
+  historicalTerm?: boolean;
+  prepaid?: boolean;
+  otherAds?: boolean;
+  settledAED?: string;
   kind: typeof kinds[number];
   amount: string;
   supplier: string;
@@ -95,8 +131,10 @@ export type Line = {
   currency: string;
   amount: number | null;
   note: string;
-  side: "income" | "cost" | "settlement" | "mrr" | "ad" | "pending" | "exception";
+  side: "income" | "cost" | "settlement" | "mrr" | "ending" | "ad" | "pending" | "exception";
   fx?: string;
+  nativeMinor?: number;
+  renewal?: "Renewal enabled" | "Renewal unknown" | "Non-renewing";
   start?: string;
   end?: string;
 };
@@ -109,7 +147,18 @@ export type Totals = {
   mrr: number | null;
   ad: number | null;
 };
+export type Coverage = {
+  count: number;
+  omitted: number;
+  indicative: number;
+  originals: Record<string, number>;
+};
 export type Finance = {
+  coverage: Record<Side, Coverage>;
+  currentValue: number | null;
+  confirmed: number | null;
+  uncertain: number;
+  expenseRecords: number;
   asOf: string;
   lines: Line[];
   entries: Revision[];
@@ -120,6 +169,12 @@ export type Finance = {
   view: string;
   from: string;
   to: string;
+  business?: import("./expenses").Business;
+  recurring: ReturnType<typeof partnership>;
+  swpPeriod?: {paid: number|null; pending:number|null; earned:number|null};
+  directory?: { id: string; full_name: string | null }[];
+  commitments?: number | null;
+  projected?: number | null;
   previous: string;
   until: string;
 };
@@ -162,6 +217,71 @@ export function money(minor: number | null, currency: string) {
       minor / 100,
     );
 }
+export function nativeMoney(minor: number, currency: string) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "code" })
+    .format(minor / (10 ** digits(currency)));
+}
+export function coverage(items: Line[]): Coverage {
+  const originals: Record<string, number> = {};
+  for (const item of items) {
+    if (item.nativeMinor != null) originals[item.currency] = (originals[item.currency] ?? 0) + item.nativeMinor;
+  }
+  return {
+    count: items.length,
+    omitted: items.filter((l) => l.amount == null).length,
+    indicative: items.filter((l) => l.fx?.startsWith("Indicative")).length,
+    originals,
+  };
+}
+export function subtotal(items: Line[]) {
+  const known = items.filter((l) => l.amount != null);
+  const sum = known.reduce((n, item) => n + item.amount!, 0);
+  return known.length && Number.isSafeInteger(sum) ? sum : null;
+}
+
+export function conversion(active: Revision[], references: References, currency: string, target: string, rateDate: string) {
+  if (currency === target) return { numerator: BigInt(1), denominator: BigInt(1), source: currency };
+  const rates = active.filter(({ body: b }) =>
+          b.kind === "FX rate" && b.status === "Paid" && b.target === target &&
+          b.currency === currency && b.date === rateDate
+        );
+  const rate = rates[0]?.body;
+  const quote = rate ? {
+          numerator: fixed(rate.amount, 10), denominator: BigInt(10) ** BigInt(10),
+          source: "Register · " + rateDate + " · " + rate.amount + " · " + rate.reference,
+        } : referenceQuote(references, currency, target, rateDate);
+  return rates.length > 1 ? null : quote;
+}
+
+export function metaInvoice(b: Entry) {
+  return b.kind === "Expense" && !b.otherAds && (b.category.trim().toLowerCase() === "advertising" ||
+    /^(meta ads|facebook ads)$/i.test(b.supplier));
+}
+
+// Agreements contribute only to recurring value. Only separately evidenced
+// manual invoices can reach billing, earned revenue or cash.
+export function partnership(entries: Revision[], today: string, target: string, rates: References = {}) {
+  const quote = conversion(entries, rates, "USD", target, today);
+  const convert = (cents: bigint) => {
+    if (!quote || quote.numerator <= BigInt(0)) return null;
+    const value = Number(div(cents * quote.numerator, quote.denominator));
+    return Number.isSafeInteger(value) ? value : null;
+  };
+  let total = BigInt(0);
+  const clients = entries.filter(r => r.body.kind === "SWP agreement" && r.body.status !== "Void")
+    .map(({ id, body: b }) => {
+      const amount = b.changes?.filter(t => t.effective <= today).at(-1)?.amount ?? b.amount;
+      const active = b.date <= today && (!b.cancelled || today < b.cancelled);
+      const cents = fixed(amount, 2);
+      if (active) total += cents;
+      return { id, active, amount, value: convert(cents) };
+    });
+  const count = clients.filter(x => x.active).length;
+  return { clients, count, original: (total / BigInt(100)).toString() + "." +
+    (total % BigInt(100)).toString().padStart(2,"0"),
+    monthly: count ? convert(total) : null, annual: count ? convert(total * BigInt(12)) : null, fx: quote?.source };
+}
+
 export function calculate(
   source: Source,
   orders: Order[] | null,
@@ -169,6 +289,7 @@ export function calculate(
   to: string,
   target: string,
   view: string,
+  references: References = {},
 ) {
   const lines: Line[] = [], warnings = new Set<string>(), seen = new Set<string>();
   let unresolvedRefund = false;
@@ -183,35 +304,47 @@ export function calculate(
     seen.add(key);
     return true;
   };
-  function post(line: Omit<Line, "amount">, negative = false, annual = false) {
+  function post(line: Omit<Line, "amount">, negative = false, annual = false, settledAED?: string, share = 100) {
     if (line.side === "exception") {
       lines.push({ ...line, amount: null });
       return;
     }
-    let amount: number | null = null, fx = "";
+    let amount: number | null = null, nativeMinor: number | undefined, fx = "";
+    const rateDate = line.renewal ? today : line.date;
     try {
+      if (!/^[A-Z]{3}$/.test(line.currency)) throw Error();
       const places = digits(line.currency);
-      const rates = active.filter(({ body: b }) =>
-        b.kind === "FX rate" && b.status === "Paid" && b.target === target && b.currency === line.currency &&
-        b.date === line.date
-      );
-      let n = fixed(line.original, places);
-      if (line.currency !== target) {
-        if (rates.length !== 1) throw Error();
-        const rate = rates[0].body;
-        n = div(n * fixed(rate.amount, 10) * BigInt(100), BigInt(10) ** BigInt(places + 10));
-        fx = rate.amount + " · " + rate.reference;
+      const raw = fixed(line.original, places);
+      function allocate(value: bigint, divideYear = annual) {
+        if (share !== 100) value = div(value * BigInt(share), BigInt(100));
+        if (divideYear) value = div(value, BigInt(12));
+        if (view === "Earned" && line.start && line.end && ["cost", "income"].includes(line.side)) {
+          value = portion(value, Date.parse(line.start), Date.parse(line.end), lo, hi);
+        }
+        if (!Number.isSafeInteger(Number(value))) throw Error();
+        return Number(value) * (negative ? -1 : 1);
       }
-      if (annual) n = div(n, BigInt(12));
-      if (view === "Earned" && line.start && line.end && ["cost", "income"].includes(line.side)) {
-        n = portion(n, Date.parse(line.start), Date.parse(line.end), lo, hi);
+      nativeMinor = allocate(raw);
+      if (line.currency === target) amount = nativeMinor;
+      else {
+        const quote = line.side === "settlement" && target === "AED" && settledAED
+          ? { numerator: fixed(settledAED, 2) * BigInt(10) ** BigInt(places),
+            denominator: raw * BigInt(100), source: "Receipt · settled in AED" }
+          : conversion(active, references, line.currency, target, rateDate);
+        if (!quote || quote.numerator <= BigInt(0)) {
+          warnings.add("Unconverted lines are included only in original-currency subtotals.");
+        } else {
+          const denominator = quote.denominator * BigInt(10) ** BigInt(places);
+          const value = raw * quote.numerator * BigInt(100);
+          amount = annual ? allocate(div(value, denominator * BigInt(12)), false)
+            : allocate(div(value, denominator));
+          fx = quote.source;
+        }
       }
-      if (!Number.isSafeInteger(Number(n))) throw Error();
-      amount = Number(n) * (negative ? -1 : 1);
     } catch {
-      warnings.add("Missing or ambiguous exchange rate, amount or service period. Affected total withheld.");
+      warnings.add("Check the amount, rate or service dates on omitted lines.");
     }
-    lines.push({ ...line, amount, fx });
+    lines.push({ ...line, amount, nativeMinor, fx });
   }
   function sale(x: Sale) {
     if (!unique(x.key)) return;
@@ -222,7 +355,7 @@ export function calculate(
       : x.product === "app" && ["monthly", "annual"].includes(x.plan)
       ? products[x.plan === "annual" ? 1 : 0]
       : "Unclassified";
-    const date = x.purchased ? day(x.purchased) : "";
+    const date = Number.isFinite(Date.parse(x.purchased)) ? day(x.purchased) : "";
     if (date && date > today) {
       warnings.add("Future-dated charge quarantined");
       return;
@@ -245,9 +378,10 @@ export function calculate(
         x.current ? (x.renew === false ? "Non-renewing" : x.renew ? "Renewing" : "Renewal unknown") : "",
       ].filter(Boolean).join(" · "),
     };
-    const overlaps = Date.parse(x.start) < hi && Date.parse(x.end) > lo;
+    const windowValid = Date.parse(x.end) > Date.parse(x.start);
+    const overlaps = windowValid && Date.parse(x.start) < hi && Date.parse(x.end) > lo;
     if (
-      !date || category === "Unclassified" || !x.amount || Number(x.amount) <= 0 || x.refund == null ||
+      category === "Unclassified" || !x.amount || !(Number(x.amount) > 0) || x.refund == null ||
       (!["discounted", "full_price"].includes(x.kind) && !(x.product === "challenge" && x.kind === "one-off")) || !x.currency
     ) {
       if (x.kind !== "free_voucher" && x.kind !== "introductory_trial") {
@@ -256,20 +390,27 @@ export function calculate(
       }
       return;
     }
+    if (!date) {
+      warnings.add("Undated purchases are excluded from billings. Valid service windows are reported separately.");
+      post({ ...item, note: "Missing purchase date · " + item.note, side: "exception" });
+    }
     if (x.refund) {
       if (view !== "Cash" && (inside(date) || (view === "Earned" && overlaps))) {
         unresolvedRefund = true;
         warnings.add("Refund flagged. Gross service and billing lines remain visible. Record the verified reversal once as a dated adjustment. Surplus withheld.");
       }
     }
-    if (mrr && !x.refund && x.renew !== false && ["monthly", "annual"].includes(x.plan)) {
+    if (mrr && !x.refund && ["monthly", "annual"].includes(x.plan)) {
       if (x.renew == null) warnings.add("MRR includes active terms with unconfirmed renewal. It is not a guaranteed forecast.");
-      post({ ...item, side: "mrr" }, false, x.plan === "annual");
+      post({ ...item, side: x.renew === false ? "ending" : "mrr",
+        renewal: x.renew == null ? "Renewal unknown" : x.renew ? "Renewal enabled" : "Non-renewing" },
+        false, x.plan === "annual");
     }
     if (view === "Billings" && inside(date)) post({ ...item, side: "income" });
     if (view === "Earned") {
-      if (overlaps) post({ ...item, side: "income" });
-      else if (inside(date) && !(Date.parse(x.end) > Date.parse(x.start))) {
+      if (overlaps) post({ ...item, date: date || day(x.start),
+        note: date ? item.note : "Service start used for FX · " + item.note, side: "income" });
+      else if (inside(date) && !windowValid) {
         warnings.add("Missing service window");
         post({ ...item, side: "exception" });
       }
@@ -315,7 +456,14 @@ export function calculate(
       renew: null,
     });
   }
+  const recurring = partnership(active, today, target, references);
+  if (to === today && recurring.count) {
+    post({key:"swp:current",category:swp,channel:"Partnership",date:today,currency:"USD",
+      original:recurring.original,side:"mrr",note:recurring.count + " active agreements · current value only"});
+  }
   for (const { body: b, id } of active) {
+    if (b.kind === "SWP agreement" || b.kind === "Collection failure") continue;
+    const credit = b.kind === "Supplier credit";
     if (b.kind === "FX rate") continue;
     const income = ["Offline income", "Refund", "Chargeback", "Tax withheld"].includes(b.kind);
     const settlement = b.kind === "Payout";
@@ -326,7 +474,7 @@ export function calculate(
       date: b.date,
       currency: b.currency,
       original: b.amount,
-      note: b.kind + " · " + b.supplier + " · " + b.reference + " · " + b.status,
+      note: b.kind + " · " + b.supplier + " · " + b.reference + " · " + b.status + (b.share ? " · " + b.share + "% EPPT" : ""),
     };
     if (b.status === "Estimate" || settlement && b.status === "Pending") {
       if (inside(b.date)) post({ ...evidence, side: "pending" });
@@ -334,23 +482,40 @@ export function calculate(
     }
     if (view === "Cash") {
       if (b.status === "Paid" && !b.netted && inside(b.paid)) {
-        post({ ...evidence, date: b.paid, side: "settlement" }, !settlement && b.kind !== "Offline income");
+        post({ ...evidence, date: b.paid, side: "settlement" }, !settlement && !credit && b.kind !== "Offline income", false, b.settledAED, b.share);
       }
       continue;
     }
     if (settlement) continue;
+    if (view === "Earned" && b.category === swp && (!b.start || !b.end)) {
+      if (inside(b.date)) warnings.add("SWP receipt lacks service dates. Excluded from earned revenue.");
+      continue;
+    }
+    if (b.prepaid && view === "Earned") {
+      if (inside(b.date)) {
+        warnings.add("Prepaid credits are held outside earned costs until usage is evidenced.");
+        post({ ...evidence, side: "exception", note: evidence.note + " · prepaid credit" });
+      }
+      continue;
+    }
+    // A Meta statement settles campaign spend. Posting it as another expense
+    // would duplicate it even when the card was charged in a later period.
+    if (metaInvoice(b)) {
+      if (inside(b.date)) post({ ...evidence, side: "exception", note: evidence.note + " · match to campaign days" });
+      continue;
+    }
     const start = b.start ? new Date(midnight(b.start)).toISOString() : undefined,
       end = b.end ? new Date(midnight(shift(b.end, 1))).toISOString() : undefined;
     if (view === "Earned" && start && end ? Date.parse(start) < hi && Date.parse(end) > lo : inside(b.date)) {
       post(
         { ...evidence, start, end, side: income ? "income" : "cost" },
-        income && b.kind !== "Offline income",
+        credit || income && b.kind !== "Offline income", false, undefined, b.share,
       );
     }
   }
   for (const a of source.ads) {
-    if (!inside(a.date) || !unique(a.key)) continue;
-    if (a.zone !== "Asia/Dubai" || a.amount == null) {
+    if (!inside(a.date) || a.date > today || !unique(a.key)) continue;
+    if (a.zone !== "Asia/Dubai" || a.amount == null || !/^\d+(\.\d+)?$/.test(a.amount)) {
       warnings.add("Non-comparable advertising date or unavailable spend");
       continue;
     }
@@ -365,21 +530,28 @@ export function calculate(
       note: a.campaign + " · campaign grain · imported " + a.retrieved,
     });
   }
-  function sum(side: Side) {
-    const items = lines.filter((x) => x.side === side);
-    if (!items.length || items.some((x) => x.amount === null)) return null;
-    const n = items.reduce((v, x) => v + x.amount!, 0);
-    return Number.isSafeInteger(n) ? n : null;
-  }
+  const sides: Side[] = ["income", "cost", "settlement", "ad", "mrr", "ending", "pending", "exception"];
+  const items = (side: Side) => lines.filter((l) => l.side === side ||
+    (side === "cost" && view !== "Cash" && l.side === "ad"));
+  const summaries = Object.fromEntries(sides.map((side) => [side, coverage(items(side))])) as Finance["coverage"];
+  const sum = (side: Side) => subtotal(items(side));
   const income = sum("income"), cost = sum("cost");
-  if (!lines.some((l) => l.side === "ad")) warnings.add("No comparable Meta campaign spend in range.");
+  const recurringLines = lines.filter((l) => l.renewal || l.side === "mrr");
+  if (!summaries.ad.count) warnings.add("No comparable Meta campaign spend in range.");
   const totals = {
-    income,
-    cost,
-    surplus: unresolvedRefund || income == null || cost == null ? null : income - cost,
-    settlement: sum("settlement"),
-    mrr: sum("mrr"),
-    ad: sum("ad"),
+    income, cost,
+    surplus: unresolvedRefund || income == null || cost == null || summaries.income.omitted || summaries.cost.omitted
+      ? null : income - cost,
+    settlement: sum("settlement"), mrr: sum("mrr"), ad: sum("ad"),
   };
-  return { lines, totals, missing: [...warnings] };
+  return {
+    lines, totals, missing: [...warnings], coverage: summaries,
+    recurring,
+    currentValue: subtotal(recurringLines),
+    confirmed: subtotal(recurringLines.filter((l) => l.renewal === "Renewal enabled")),
+    uncertain: recurringLines.filter((l) => l.renewal === "Renewal unknown").length,
+    expenseRecords: active.filter(({ body: b }) =>
+      ["Expense", "Commission", "Fee", "Supplier credit"].includes(b.kind) && b.status !== "Estimate"
+    ).length,
+  };
 }

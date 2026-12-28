@@ -9,17 +9,23 @@ import {
   products,
   type Revision,
 } from "@/lib/admin/finance";
+import { suppliers } from "@/lib/admin/expenses";
 import { day, displayTime } from "@/lib/admin/dates";
 import { requestReport } from "../_components/useReport";
 import s from "../_components/Dashboard.module.css";
 
-export function Register({ entries, refresh }: { entries: Revision[]; refresh: () => void }) {
-  const [selected, select] = useState<Revision>();
+export type Draft = { body: Partial<Entry>; record?: Revision };
+export function Register({ entries, refresh, draft }: {
+  entries: Revision[];
+  refresh: () => void;
+  draft?: Draft;
+}) {
+  const [selected, select] = useState<Revision | undefined>(draft?.record);
   const [renewing, renew] = useState<Revision>();
   const [notice, notify] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState("");
-  const [kind, choose] = useState<Entry["kind"]>("Expense");
+  const [kind, choose] = useState<Entry["kind"]>(draft?.body.kind || "Expense");
   const [search, filter] = useState("");
   const records = latest(entries);
   function open(r?: Revision, next?: Revision) {
@@ -45,19 +51,46 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
     if (body.status !== "Paid") body.paid = "";
     if (body.interval === "Once") body.renewal = "";
     if (kind !== "FX rate") body.target = "AED";
+    if (kind === "Expense" && body.category.trim().toLowerCase() === "advertising") {
+      body.category = "Advertising";
+    }
+    const original = selected?.body || draft?.body;
+    const extra = kind === "Expense"
+      ? {
+        changes: original?.changes,
+        pauses: original?.pauses,
+        contracted: body.contracted === "on",
+        intermittent: body.intermittent === "on",
+        cancelled: original?.cancelled ? body.cancelled : undefined,
+        subscription: original?.subscription,
+        cycle: original?.cycle,
+        historicalTerm: body.historicalTerm === "on",
+        prepaid: body.prepaid === "on",
+        usage: body.usage === "on",
+        otherAds: body.otherAds === "on",
+        settledAED: body.status === "Paid" && body.settledAED || undefined,
+      }
+      : {};
     try {
       setBusy(true);
       fail("");
-      await requestReport("/api/admin/finance", undefined, {
+      const receipt = await requestReport<{ id: string; revision: number }>("/api/admin/finance", undefined, {
         id: selected?.id || crypto.randomUUID(),
         revision: selected?.revision || 0,
-        body: { ...body, netted, parent },
+        body: {
+          ...body,
+          ...extra,
+          agreement: original?.agreement,
+          share: body.share ? Number(body.share) : undefined,
+          netted,
+          parent,
+        },
       });
       form.reset();
       select(undefined);
       renew(undefined);
       choose("Expense");
-      notify("Recorded. Previous revisions retained.");
+      notify("Recorded. Previous revisions retained. " + receipt.id);
       refresh();
     } catch (e) {
       fail((e as Error).message);
@@ -77,13 +110,15 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
       end: "",
       renewal: nextRenewal(prior.renewal, prior.interval),
     }
-    : selected?.body;
+    : selected?.body || draft?.body;
   const options = kind === "Offline income"
     ? products
     : [...new Set([...categories, ...records.map((x) => x.body.category)])];
   return (
     <section className={s.panel}>
-      <h2>Financial register</h2>
+      <h2 id="expense-form">
+        {draft ? draft.record ? "Correct entry" : "Review new entry" : "Financial register"}
+      </h2>
       <small>
         Record each invoice once. Correct an estimate in place when the invoice arrives. Scheduled renewals
         stay outside actual costs.
@@ -103,7 +138,10 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
               value={kind}
               onChange={(e) => choose(e.target.value as Entry["kind"])}
             >
-              {kinds.map((k) => <option key={k}>{k}</option>)}
+              {kinds.filter((k) =>
+                !["SWP agreement", "Collection failure"].includes(k) &&
+                (!b?.agreement || k === "Offline income")
+              ).map((k) => <option key={k}>{k}</option>)}
             </select>
           </label>
           <label>
@@ -111,19 +149,24 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
               name="supplier"
               list="suppliers"
               defaultValue={b?.supplier}
+              readOnly={!!b?.subscription || !!b?.agreement}
               required
               maxLength={160}
             />
           </label>
           <datalist id="suppliers">
-            {[...new Set(records.map((x) => x.body.supplier))].map((x) => <option key={x}>{x}</option>)}
+            {[...new Set([...suppliers, ...records.map((x) => x.body.supplier)])].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
           </datalist>
           {kind !== "FX rate" && (
             <label>
               Category{kind === "Offline income"
                 ? (
                   <select name="category" defaultValue={b?.category}>
-                    {options.map((c) => <option key={c}>{c}</option>)}
+                    {options.filter((c) =>
+                      b?.agreement ? c === b.category : c !== "Sunny Webster Performance"
+                    ).map((c) => <option key={c}>{c}</option>)}
                   </select>
                 )
                 : (
@@ -137,7 +180,11 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
                 )}
             </label>
           )}
-          <datalist id="categories">{options.map((c) => <option key={c}>{c}</option>)}</datalist>
+          <datalist id="categories">
+            {options.filter((c) => b?.agreement ? c === b.category : c !== "Sunny Webster Performance").map((
+              c,
+            ) => <option key={c}>{c}</option>)}
+          </datalist>
           <label>
             {kind === "FX rate" ? "Target per original unit" : "Amount"}
             <input name="amount" inputMode="decimal" required defaultValue={b?.amount} />
@@ -195,12 +242,65 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
           <label>
             Next renewal<input type="date" name="renewal" defaultValue={b?.renewal} />
           </label>
+          {b?.cancelled && (
+            <label>
+              Cancellation effective
+              <input name="cancelled" type="date" min={b.date} defaultValue={b.cancelled} />
+              <small>Clear only to correct an erroneous financial cancellation.</small>
+            </label>
+          )}
           <label>
             Service begins<input type="date" name="start" defaultValue={b?.start} />
           </label>
           <label>
             Last service day<input type="date" name="end" defaultValue={b?.end} />
           </label>
+          {kind === "Expense" && (
+            <>
+              <label>
+                Service or plan<input name="plan" defaultValue={b?.plan} maxLength={160} />
+              </label>
+              <label>
+                Evidence source<input
+                  name="evidence"
+                  defaultValue={b?.evidence}
+                  maxLength={160}
+                  placeholder="Invoice, contract or statement"
+                />
+              </label>
+              <label>
+                Settled AED · foreign receipt only<input
+                  name="settledAED"
+                  defaultValue={b?.settledAED}
+                  inputMode="decimal"
+                  placeholder="Optional, cash view only"
+                />
+              </label>
+            </>
+          )}
+          {b?.agreement && (
+            <label>
+              Receipt or invoice evidence<input
+                name="evidence"
+                required
+                maxLength={160}
+                defaultValue={b.evidence}
+              />
+            </label>
+          )}
+          {["Expense", "Fee", "Commission", "Supplier credit"].includes(kind) &&
+            (
+              <label>
+                EPPT allocation %<input
+                  type="number"
+                  min="1"
+                  max="100"
+                  name="share"
+                  defaultValue={b?.share}
+                  placeholder="Full unless shared"
+                />
+              </label>
+            )}
           <label>
             Channel<input name="channel" defaultValue={b?.channel} placeholder="Bank, store or processor" />
           </label>
@@ -213,6 +313,41 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
             />
           </label>
         </div>
+        {kind === "Expense" && (
+          <>
+            <label className={s.row}>
+              <input type="checkbox" name="intermittent" defaultChecked={b?.intermittent} />{" "}
+              Intermittent subscription
+            </label>
+            <label className={s.row}>
+              <input type="checkbox" name="contracted" defaultChecked={b?.contracted} />{" "}
+              Confirmed contract price · include estimate in commitments
+            </label>
+            <label className={s.row}>
+              <input type="checkbox" name="usage" defaultChecked={b?.usage} />
+              Additional usage or credits · one-off
+            </label>
+            <label className={s.row}>
+              <input type="checkbox" name="prepaid" defaultChecked={b?.prepaid} />
+              Prepaid credit · exclude from earned costs until used
+            </label>
+            <label className={s.row}>
+              <input type="checkbox" name="historicalTerm" defaultChecked={b?.historicalTerm} />
+              Prior subscription invoice · no new forecast
+            </label>
+            <label className={s.row}>
+              <input type="checkbox" name="otherAds" defaultChecked={b?.otherAds} />
+              Other advertising platform · separate evidence required
+            </label>
+            <small>
+              Use Advertising for Meta invoices. Match the campaign service dates. Record payment on the same
+              entry.
+            </small>
+            {b?.cycle && (
+              <p>Replaces the expected charge for {b.cycle}. Leave the billing interval as Once.</p>
+            )}
+          </>
+        )}
         {!["Offline income", "Payout", "FX rate"].includes(kind) && (
           <label className={s.row}>
             <input name="netted" type="checkbox" defaultChecked={b?.netted} />{" "}
@@ -224,60 +359,80 @@ export function Register({ entries, refresh }: { entries: Revision[]; refresh: (
           <button disabled={busy} className={s.primary}>
             {busy ? "Saving…" : selected ? "Save correction" : "Add entry"}
           </button>
-          {(selected || renewing) && (
-            <button className={s.action} type="button" onClick={() => open()}>Cancel correction</button>
+          {!draft && (selected || renewing) && (
+            <button
+              className={s.action}
+              type="button"
+              onClick={() => open()}
+            >
+              Cancel correction
+            </button>
           )}
         </div>
       </form>
-      <div className={s.tools}>
-        <input
-          type="search"
-          placeholder="Find evidence"
-          aria-label="Search financial records"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-      </div>
-      {!records.length && <p>No manual evidence recorded.</p>}
-      {records.filter((x) => Object.values(x.body).join(" ").toLowerCase().includes(search.toLowerCase()))
-        .map((r) => (
-          <details key={r.id} className={s.record}>
-            <summary>
-              <span>
-                {r.body.supplier} · {r.body.category}
-                <small>{r.body.reference} · {r.body.date} · {r.body.status}</small>
-              </span>
-              {r.body.interval !== "Once" && <span>Scheduled · {r.body.interval} · {r.body.renewal}</span>}
-              <strong>{r.body.currency} {r.body.amount}</strong>
-            </summary>
-            <button className={s.action} disabled={busy} onClick={() => open(r)}>Correct record</button>
-            {r.body.interval !== "Once" && r.body.status === "Paid" &&
-              !records.some((x) => x.body.parent === r.id && x.body.status !== "Void") &&
-              (
-                <button
-                  type="button"
-                  className={s.action}
-                  disabled={busy}
-                  onClick={() => open(undefined, r)}
-                >
-                  Record renewal · {r.body.renewal}
-                </button>
-              )}
-            {entries.filter((x) => x.id === r.id).map((x) => (
-              <div key={x.revision}>
-                <h3>Revision {x.revision} · {displayTime(x.recorded)}</h3>
-                <dl className={s.facts}>
-                  {Object.entries(x.body).filter(([, v]) => v).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{String(v)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+      {!draft && (
+        <>
+          <div className={s.tools}>
+            <input
+              type="search"
+              placeholder="Find evidence"
+              aria-label="Search financial records"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+          </div>
+          {!records.length && <p>No manual evidence recorded.</p>}
+          {records.filter((x) => Object.values(x.body).join(" ").toLowerCase().includes(search.toLowerCase()))
+            .map((r) => (
+              <details key={r.id} className={s.record}>
+                <summary>
+                  <span>
+                    {r.body.supplier} · {r.body.category}
+                    <small>{r.body.reference} · {r.body.date} · {r.body.status}</small>
+                  </span>
+                  {r.body.interval !== "Once" && (
+                    <span>{r.body.interval} · first renewal {r.body.renewal}</span>
+                  )}
+                  <strong>{r.body.currency} {r.body.amount}</strong>
+                </summary>
+                {!["SWP agreement", "Collection failure"].includes(r.body.kind) && (
+                  <button
+                    className={s.action}
+                    disabled={busy}
+                    onClick={() => open(r)}
+                  >
+                    Correct record
+                  </button>
+                )}
+                {r.body.kind !== "Expense" && r.body.interval !== "Once" && r.body.status === "Paid" &&
+                  !records.some((x) => x.body.parent === r.id && x.body.status !== "Void") &&
+                  (
+                    <button
+                      type="button"
+                      className={s.action}
+                      disabled={busy}
+                      onClick={() => open(undefined, r)}
+                    >
+                      Record renewal · {r.body.renewal}
+                    </button>
+                  )}
+                {entries.filter((x) => x.id === r.id).map((x) => (
+                  <div key={x.revision}>
+                    <h3>Revision {x.revision} · {displayTime(x.recorded)}</h3>
+                    <dl className={s.facts}>
+                      {Object.entries(x.body).filter(([, v]) => v).map(([k, v]) => (
+                        <div key={k}>
+                          <dt>{k}</dt>
+                          <dd>{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
+              </details>
             ))}
-          </details>
-        ))}
+        </>
+      )}
     </section>
   );
 }

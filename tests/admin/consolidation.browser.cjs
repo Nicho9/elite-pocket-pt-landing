@@ -1,7 +1,7 @@
 // Local production build. The shared fixture blocks external services and all writes.
 const { fixture, login, base, chromium } = require("../management-portal.browser.cjs");
 const assert = require("node:assert/strict"), fs = require("node:fs");
-const { m, f, fixtures } = require("./data.cjs");
+const { m, f, expenses, fixtures } = require("./data.cjs");
 const dir = process.env.ADMIN_EVIDENCE;
 const { source, data, orders } = fixtures();
 const registrations = [
@@ -41,6 +41,11 @@ async function run() {
         if (interrupt) return route.fulfill({ status: 503, json: {} });
         return reply(m.membership(data, missing ? null : registrations, q));
       }
+      if (u.pathname === "/api/admin/marketing/advertising") {
+        const level = q.get("adset") ? "Ad" : q.get("campaign") ? "Ad set" : "Campaign";
+        return reply({groups:[{currency:"AED",sources:[{completed:data.asOf,freshness:"fresh",path:[],timezone:"Asia/Dubai"}],
+          values:{spend:45.25},entities:[{id:"12",name:level+" example",values:{spend:45.25,impressions:800,clicks:20,outcomes:{}}}]}]});
+      }
       if (u.pathname === "/api/admin/finance") {
         if (request.method() === "POST") {
           const value = request.postDataJSON();
@@ -52,6 +57,9 @@ async function run() {
         const calc = f.calculate(source, [], from, to, target, view);
         return reply({
           ...calc,
+          directory: [{id:"00000000-0000-4000-a000-000000000007",full_name:"Casey Example"}],
+          commitments: expenses.business(source,from,to,target).committed,
+          business: q.has("business") ? expenses.business(source, from, to, target) : undefined,
           entries: source.entries,
           asOf: data.asOf,
           prior: { income: null, cost: null },
@@ -183,6 +191,22 @@ async function run() {
           { exact: true },
         ).first().waitFor();
         if (i === 5) await page.getByText("Loading financial evidence…").waitFor({ state: "hidden" });
+        if (i === 0 || i === 5) {
+          const tiles = page.locator("main button[aria-expanded]:has(>span:first-child)");
+          assert.equal(await tiles.count(), i === 0 ? 7 : 6);
+          const tops = await tiles.evaluateAll((buttons) => buttons.map((el) => el.offsetTop));
+          assert.deepEqual(tops, [...tops].sort((a, b) => a - b), "Visual order follows keyboard order");
+          if (width === 1440) {
+            assert.deepEqual(Object.values(Object.groupBy(tops, (y) => y)).map((a) => a.length),
+              i === 0 ? [4, 3] : [3, 3]);
+            assert.ok((await tiles.first().boundingBox()).height >= 165);
+          }
+          if (i === 5) {
+            for (const j of [0, 1, 4]) assert.match(await tiles.nth(j).innerText(), /AED/);
+            for (const j of [2, 3, 5]) assert.match(await tiles.nth(j).innerText(), /Unavailable/);
+            await page.getByText(/Provisional operating surplus/).waitFor();
+          }
+        }
         if (i === 1) {
           await page.getByText("4 on this page", { exact: true }).waitFor();
           const order = await page.locator("main h2, main details > summary").allTextContents();
@@ -200,7 +224,7 @@ async function run() {
           }
         }
         await shot(["users", "vip", "newsletter", "marketing", "leads", "finance"][i], width,
-          (i === 1 || i === 4) && width < 900);
+          [0, 1, 4, 5].includes(i) && width < 900);
         if (i === 4 && width === 390) {
           missing = true;
           await page.reload();
@@ -315,6 +339,119 @@ async function run() {
         }
       }
     }
+    await page.goto(base + "/admin/finance");
+    await page.getByRole("button",{name:"Business Subscriptions & Expenses"}).click();
+    await page.getByText("Lifetime recorded",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Set up Kling AI"}).waitFor();
+    await page.getByRole("button",{name:"Campaigns, ad sets & ads"}).click();
+    await page.getByText("Campaign example").waitFor();
+    for (const width of [1440,768,390,320]) {
+      await page.setViewportSize({width,height:950});
+      await shot("business",width,true);
+    }
+    await page.getByRole("button",{name:"View ad sets"}).click();
+    await page.getByText("Ad set example").waitFor();
+    await page.getByRole("button",{name:"View ads", exact:true}).click();
+    await page.getByText("Ad example").waitFor();
+    const plan = page.locator("summary").filter({hasText:"Demo hosting"}).first();
+    await plan.click();
+    await page.getByLabel("Net price").fill("95.50");
+    await page.getByLabel("Terms evidence").fill("Demo contract");
+    await page.getByRole("button",{name:"Save new terms"}).click();
+    await page.getByRole("heading",{name:"Subscription register"}).waitFor();
+    await plan.click();
+    await page.getByText(/2027-01-01 · AED 95.50/).first().waitFor();
+    await page.getByRole("button",{name:"Record cancellation"}).click();
+    await page.getByLabel("Stop renewals from").fill("2027-02-01");
+    await page.getByRole("button",{name:"Save cancellation"}).click();
+    await page.getByText(/stops 2027-02-01/).waitFor();
+    assert.equal(saves,4);
+    await plan.click();
+    await page.getByText("Expected renewals & matching invoices").click();
+    await page.getByRole("button",{name:"Match invoice · 2027-01-01"}).click();
+    assert.equal(await page.getByLabel("Amount",{exact:true}).inputValue(),"95.50");
+    await page.getByLabel("Reference or receipt").fill("Jan-2027");
+    await page.getByRole("button",{name:"Add entry",exact:true}).click();
+    await page.getByText("Lifetime recorded",{exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Review new entry"}).waitFor({state:"detached"});
+    assert.equal(saves,5);
+    assert.equal(source.entries[0].body.cycle,"2027-01-01");
+    console.log("PASS subscription revision, cancellation, invoice match and all advertising levels");
+    await page.getByRole("button",{name:"Set up Kling AI"}).click();
+    assert.equal(await page.getByLabel("Billing interval").inputValue(),"Monthly");
+    assert.equal(await page.getByLabel("Supplier or source").inputValue(),"Kling AI");
+    assert.equal(await page.getByLabel("Amount",{exact:true}).inputValue(),"");
+    await page.getByRole("button",{name:"Close entry"}).click();
+    await page.getByText("Review prepared supplier receipts",{exact:true}).click();
+    const sample = {...source.entries[0].body, supplier:"Fixture mail", amount:"20", currency:"USD",
+      subscription:undefined,cycle:undefined,reference:"fixture-receipt", date:"2026-12-01",paid:"2026-12-01",
+      status:"Paid",interval:"Monthly",renewal:"2027-01-01",settledAED:"76.39",evidence:"Fixture receipt"};
+    await page.getByLabel("Local entry package").setInputFiles({name:"sample.json",mimeType:"application/json",
+      buffer:Buffer.from(JSON.stringify({entries:[sample]}))});
+    await page.getByRole("button",{name:"Review invoice"}).click();
+    assert.equal(saves,5);
+    assert.equal(await page.getByLabel(/Settled AED/).inputValue(),"76.39");
+    await page.getByRole("button",{name:"Add entry",exact:true}).click();
+    await page.getByRole("button",{name:"Already recorded"}).waitFor();
+    assert.equal(saves,6);
+    assert.equal(source.entries[0].body.settledAED,"76.39");
+    assert.equal(await page.getByRole("button",{name:"Already recorded"}).isDisabled(),true);
+    console.log("PASS Kling setup without assumed price, receipt preview, single save and duplicate suppression");
+    await page.getByRole("button",{name:"Sunny Webster Performance"}).click();
+    await page.getByText("Add an existing user to SWP").click();
+    const appUser = page.getByRole("combobox",{name:/^App user/});
+    await appUser.selectOption("00000000-0000-4000-a000-000000000007");
+    await page.getByLabel("Original USD per month").fill("75.00");
+    await page.getByLabel("Start or first confirmed date").fill("2026-12-28");
+    await page.getByLabel("Agreement evidence").fill("Fixture agreement");
+    await page.getByRole("button",{name:"Add SWP client"}).click();
+    const client=page.locator("summary").filter({hasText:"Casey Example"}).first();
+    await client.waitFor();
+    assert.match(await client.innerText(), /275.44/);
+    await client.click();
+    for(const width of [1440,390]) {
+      await page.setViewportSize({width,height:950});
+      await shot("swp",width,true);
+    }
+    await page.getByRole("button",{name:"Record SWP invoice or payment"}).click();
+    await page.getByLabel("Amount",{exact:true}).fill("75");
+    await page.getByLabel("Reference or receipt").fill("Example-01");
+    await page.getByLabel("Receipt or invoice evidence").fill("Mock receipt");
+    await page.getByRole("button",{name:"Add entry",exact:true}).click();
+    await page.getByRole("heading",{name:"Review new entry"}).waitFor({state:"detached"});
+    assert.equal(source.entries[0].body.status,"Pending");
+    assert.equal(source.entries[0].body.agreement,source.entries[1].id);
+    await client.click();
+    await page.getByText("Edit rate, dates or end agreement").click();
+    await page.getByLabel("Remove from recurring value from").fill("2026-12-28");
+    await page.getByRole("button",{name:"Save agreement"}).click();
+    await page.getByText(/Former · Linked/).waitFor();
+    console.log("PASS SWP existing user, AED rate, payment evidence and commercial removal");
+    source.ads = [];
+    // Empty register, mixed currencies and missing FX must coexist on the same report.
+    const term = source.sales[0];
+    source.entries = [];
+    source.sales = [
+      { ...term, currency: "USD", amount: "29.99", renew: null },
+      { ...term, key: "missing-rate", currency: "GBP", amount: "18" },
+    ];
+    await page.goto(base + "/admin/finance");
+    const revenue = page.getByRole("button", { name: /Total Revenue/ });
+    const recurring = page.getByRole("button", { name: /Monthly Recurring Revenue/ });
+    await page.getByText("None recorded", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Billings", exact: true }).click();
+    await page.getByText("None recorded", { exact: true }).waitFor();
+    assert.match(await revenue.innerText(), /AED\s+110\.14/);
+    assert.match(await revenue.innerText(), /Partial/);
+    assert.match(await revenue.innerText(), /GBP/);
+    assert.match(await recurring.innerText(), /1 renewal/);
+    assert.equal(await page.getByText(/Provisional operating surplus/).count(), 0);
+    await page.getByRole("combobox", { name: "Display", exact: true }).selectOption("USD");
+    await revenue.locator("strong").filter({ hasText: /USD\s+29\.99/ }).waitFor();
+    await recurring.click();
+    await page.getByRole("heading", { name: "Monthly Recurring Revenue" }).waitFor();
+    await page.getByText("Renewal unknown · 1 line").waitFor();
+    console.log("PASS partial revenue, original subtotals, currency switch and empty expense register");
     assert.deepEqual(state.pageErrors, []);
     assert.deepEqual(state.reactErrors, []);
     assert.deepEqual(state.unexpected, []);
