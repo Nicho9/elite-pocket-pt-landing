@@ -202,9 +202,18 @@ async function run() {
             assert.ok((await tiles.first().boundingBox()).height >= 165);
           }
           if (i === 5) {
-            for (const j of [0, 1, 4]) assert.match(await tiles.nth(j).innerText(), /AED/);
-            for (const j of [2, 3, 5]) assert.match(await tiles.nth(j).innerText(), /Unavailable/);
-            await page.getByText(/Provisional operating surplus/).waitFor();
+            for (const j of [0, 1, 2, 3]) assert.match(await tiles.nth(j).innerText(), /AED/);
+            for (const j of [4, 5]) assert.match(await tiles.nth(j).innerText(), /Unavailable/);
+            assert.equal(await page.getByRole("button", { name: "Billings", exact: true }).getAttribute("aria-pressed"), "true");
+            assert.equal(await page.getByRole("combobox", {name:"Display", exact:true}).inputValue(), "AED");
+            assert.equal(await page.getByRole("combobox", {name:"Period",exact:true}).locator("option:checked").textContent(), "This Month");
+            assert.match(await tiles.nth(2).innerText(), /Monthly Recurring Income/);
+            assert.match(await tiles.nth(3).innerText(), /Billings less dated costs/);
+            const report = f.calculate(source, [], "2026-12-01", "2026-12-28", "AED", "Billings");
+            for (const [j, value] of [report.totals.income, report.totals.cost, report.totals.mrr, report.totals.surplus].entries()) {
+              assert.equal(await tiles.nth(j).locator("strong").textContent(), f.money(value,"AED"));
+            }
+            await page.getByText(/Net profit unavailable/).waitFor();
           }
         }
         if (i === 1) {
@@ -309,9 +318,9 @@ async function run() {
             const title of [
               "Total Revenue",
               "Total Costs",
-              "Net Profit",
+              "Provisional operating result",
               "Profit Margin",
-              "Monthly Recurring Revenue",
+              "Monthly Recurring Income",
               "Advertising ROAS",
             ]
           ) {
@@ -437,7 +446,7 @@ async function run() {
     ];
     await page.goto(base + "/admin/finance");
     const revenue = page.getByRole("button", { name: /Total Revenue/ });
-    const recurring = page.getByRole("button", { name: /Monthly Recurring Revenue/ });
+    const recurring = page.getByRole("button", { name: /Monthly Recurring Income/ });
     await page.getByText("None recorded", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Billings", exact: true }).click();
     await page.getByText("None recorded", { exact: true }).waitFor();
@@ -445,11 +454,11 @@ async function run() {
     assert.match(await revenue.innerText(), /Partial/);
     assert.match(await revenue.innerText(), /GBP/);
     assert.match(await recurring.innerText(), /1 renewal/);
-    assert.equal(await page.getByText(/Provisional operating surplus/).count(), 0);
+    assert.match(await page.getByRole("button",{name:/Provisional operating result/}).innerText(), /Unavailable/);
     await page.getByRole("combobox", { name: "Display", exact: true }).selectOption("USD");
     await revenue.locator("strong").filter({ hasText: /USD\s+29\.99/ }).waitFor();
     await recurring.click();
-    await page.getByRole("heading", { name: "Monthly Recurring Revenue" }).waitFor();
+    await page.getByRole("heading", { name: "Monthly Recurring Income", exact: true }).waitFor();
     await page.getByText("Renewal unknown · 1 line").waitFor();
     console.log("PASS partial revenue, original subtotals, currency switch and empty expense register");
     assert.deepEqual(state.pageErrors, []);

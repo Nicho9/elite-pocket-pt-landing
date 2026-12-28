@@ -113,7 +113,7 @@ test("Recurring estimates and superseded corrections never add to actuals", () =
   d.source.entries.push({ ...r, revision: 3, body: { ...r.body, amount: "85.99" } });
   assert.equal(finance(d).totals.cost, 8599 + 4525);
 });
-test("Settlements do not become sales and MRR excludes one-offs", () => {
+test("Settlements do not become sales and monthly income excludes one-offs and annual purchases", () => {
   const d = sample();
   d.orders = [];
   const before = finance(d);
@@ -125,7 +125,8 @@ test("Settlements do not become sales and MRR excludes one-offs", () => {
   assert.equal(finance(d).totals.income, before.totals.income);
   assert.equal(finance(d, "Cash").totals.settlement, 11950);
   assert.equal(finance(sample()).totals.mrr, before.totals.mrr);
-  assert.equal(before.lines.find((x) => x.key === "term2" && x.side === "mrr").amount, 5000);
+  assert.equal(before.lines.find((x) => x.key === "term2" && x.side === "income").amount, 60000);
+  assert.equal(before.lines.some((x) => x.key === "term2" && x.side === "mrr"), false);
 });
 test("Refund, chargeback and commission directions", () => {
   const d = sample();
@@ -247,21 +248,23 @@ test("Reference FX uses the last common observation, never forward, stale or mal
   assert.equal(calc("USD").totals.income, 29999);
   assert.equal(calc("AED").totals.income, 110169); // 199.99 × (1.20 / 0.80) × 3.6725 = 1101.6949125
   assert.equal(calc("USD").totals.mrr, null);
-  assert.equal(calc("USD").coverage.mrr.originals.GBP, 1667);
+  assert.equal(calc("USD").coverage.income.originals.GBP, 19999);
+  assert.equal(calc("USD").coverage.mrr.count, 0);
   assert.match(calc("USD").lines.find((l) => l.side === "income").fx, /ECB 2026-11-30/);
 });
-test("Annual FX normalises once and current value separates unknown and ending subscriptions", () => {
+test("Full annual FX billings are separate from active monthly renewal evidence", () => {
   const d = sample(), s = d.source.sales[2];
   d.source.sales = [{ ...s, currency: "USD", amount: "199.99", renew: null },
     { ...d.source.sales[0], renew: true }, { ...d.source.sales[1], renew: false },
     { ...d.source.sales[15], current: true }];
   const x = finance(d);
-  assert.equal(x.totals.mrr, 13121);
+  assert.equal(x.lines.find((l) => l.key === s.key && l.side === "income").amount,73446);
+  assert.equal(x.totals.mrr, 7000);
   assert.equal(x.confirmed, 7000);
-  assert.equal(x.uncertain, 1);
-  assert.equal(x.currentValue, 20121);
+  assert.equal(x.uncertain, 0);
+  assert.equal(x.currentValue, 14000);
   assert.equal(x.coverage.ending.count, 1);
-  assert.equal(x.coverage.mrr.count, 2);
+  assert.equal(x.coverage.mrr.count, 1);
   assert.equal(finance(d, "Earned", "USD").confirmed, 1906);
 });
 test("Undated verified service earns without fabricating a billing date or expenses", () => {
@@ -290,4 +293,87 @@ test("Conflicting documented rates isolate only that pair and date", () => {
   assert.equal(x.coverage.income.omitted, 1);
   assert.equal(x.coverage.income.originals.USD, 9950);
   assert.equal(x.totals.income, base.totals.income);
+});
+test("A confirmed SWP fee bills its service month once and a later settlement changes only cash", () => {
+  const { source } = sample();
+  const template = source.entries[0].body;
+  source.sales = [source.sales[0],source.sales[2]];
+  const agreement = { ...template, reference:"swp:example", supplier:f.swp, category:f.swp, kind:"SWP agreement",
+    currency:"USD", amount:"75", status:"Estimate", interval:"Once", renewal:"", paid:"" };
+  const fee = { ...agreement, kind:"Offline income", reference:"Dec fee", status:"Pending", agreement:"swp-id",
+    start:"2026-12-01",end:"2026-12-31",date:"2026-12-28",channel:"Manual" };
+  source.entries = [{id:"swp-id",revision:1,body:agreement}];
+  const report = (view,from="2026-12-01",to="2026-12-28") => f.calculate(source,[],from,to,"AED",view);
+  const base = report("Billings");
+  assert.equal(base.totals.income,67000);
+  assert.equal(base.totals.mrr,34544);
+  assert.equal(base.swpDue,null);
+  source.entries.push({id:"fee",revision:1,body:fee});
+  const due = report("Billings");
+  assert.equal(due.totals.income,94544);
+  assert.equal(due.totals.mrr,34544);
+  assert.equal(due.swpDue,27544);
+  assert.equal(report("Earned").lines.find(l=>l.key==="fee").amount,24878);
+  assert.equal(report("Cash").totals.settlement,null);
+  source.asOf="2027-01-06T02:00:00Z";
+  source.entries.unshift({id:"fee",revision:2,body:{...fee,status:"Paid",paid:"2027-01-05",date:"2027-01-05"}});
+  const historical=report("Billings","2026-12-01","2026-12-31");
+  assert.equal(historical.totals.income,due.totals.income);
+  assert.equal(historical.swpDue,null);
+  assert.equal(report("Billings","2027-01-01","2027-01-06").totals.income,null);
+  assert.equal(report("Cash","2027-01-01","2027-01-06").totals.settlement,27544);
+});
+test("Monthly income requires current monthly service and excludes yearly memberships, consultations and transformations", () => {
+  const {source}=sample();
+  const [app,,annual]=source.sales;
+  source.sales=[app,annual,{...app,key:"vip",product:"vip"}];
+  const body={...source.entries[0].body,kind:"Offline income",channel:"Manual",start:"2026-12-01",end:"2026-12-31"};
+  source.entries=["Other income","Consultations","Six-week transformation","Annual app"].map(category=>({
+    id:category, revision:1, body:{...body,category,reference:category}
+  }));
+  const report=()=>finance({source,orders:[]});
+  assert.equal(report().totals.mrr,22050);
+  assert.equal(report().totals.income,106200);
+  source.entries[0].body.end="2026-12-21";
+  assert.equal(report().totals.mrr,14000);
+  source.sales[1].plan="annual";
+  source.sales[2].plan="annual";
+  assert.equal(report().totals.mrr,7000);
+});
+test("AED supplier commitments use confirmed allocations without settling a failed collection", () => {
+  const {source}=sample();
+  const base=source.entries[0].body;
+  const sub={...base,share:100,supplier:"Example AI",amount:"440.00"};
+  const cost={...base,share:100,supplier:"Social",amount:"10.84",currency:"USD",contracted:true,status:"Estimate",paid:""};
+  source.entries=[sub,cost,{...cost,kind:"Collection failure",share:undefined,reference:"failed",interval:"Once",renewal:""}]
+    .map((body,i)=>({id:String(i),body,revision:1}));
+  source.ads=[];
+  source.sales=[];
+  const report=fixtures.expenses.business(source,"2026-12-01","2026-12-28","AED");
+  assert.equal(report.committed,47981);
+  assert.equal(report.annual,575772);
+  assert.equal(report.periodCost,44000);
+  assert.equal(report.paid,44000);
+});
+test("Four USD service fees convert once and equal their evidence through settlement revisions", () => {
+  const { source } = sample();
+  source.sales = [];
+  source.entries = Array.from({length:4},(_,i)=>({id:"fee"+i,revision:1,body:{
+    ...source.entries[0].body,kind:"Offline income",supplier:f.swp,category:f.swp,agreement:"deal"+i,
+    amount:"75",currency:"USD",status:"Pending",paid:"",interval:"Once",renewal:"",
+    start:"2026-12-01",end:"2026-12-31",date:"2026-12-28",channel:"Manual",reference:"Fee-"+i
+  }}));
+  const x=finance({source,orders:[]});
+  assert.equal(x.totals.income,110175);
+  assert.equal(x.swpDue,x.totals.income);
+  assert.equal(x.totals.mrr,null);
+  assert.equal(x.coverage.income.originals.USD,30000);
+  assert.equal(finance({source,orders:[]},"Cash").totals.settlement,null);
+  assert.equal(finance({source,orders:[]},"Earned").totals.income,99513);
+  const last=source.entries.at(-1);
+  source.entries.unshift({...last,revision:2,body:{...last.body,status:"Paid",paid:"2026-12-28"}});
+  const next=finance({source,orders:[]});
+  assert.equal(next.totals.income,x.totals.income);
+  assert.equal(next.swpDue,82631);
+  assert.equal(next.coverage.income.count,4);
 });

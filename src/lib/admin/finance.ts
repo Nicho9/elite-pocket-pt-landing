@@ -171,6 +171,7 @@ export type Finance = {
   to: string;
   business?: import("./expenses").Business;
   recurring: ReturnType<typeof partnership>;
+  swpDue: number | null;
   swpPeriod?: {paid: number|null; pending:number|null; earned:number|null};
   directory?: { id: string; full_name: string | null }[];
   commitments?: number | null;
@@ -304,7 +305,8 @@ export function calculate(
     seen.add(key);
     return true;
   };
-  function post(line: Omit<Line, "amount">, negative = false, annual = false, settledAED?: string, share = 100) {
+  const swpBatches = new Map<string, bigint>();
+  function post(line: Omit<Line, "amount">, negative = false, settledAED?: string, share = 100) {
     if (line.side === "exception") {
       lines.push({ ...line, amount: null });
       return;
@@ -315,9 +317,8 @@ export function calculate(
       if (!/^[A-Z]{3}$/.test(line.currency)) throw Error();
       const places = digits(line.currency);
       const raw = fixed(line.original, places);
-      function allocate(value: bigint, divideYear = annual) {
+      function allocate(value: bigint) {
         if (share !== 100) value = div(value * BigInt(share), BigInt(100));
-        if (divideYear) value = div(value, BigInt(12));
         if (view === "Earned" && line.start && line.end && ["cost", "income"].includes(line.side)) {
           value = portion(value, Date.parse(line.start), Date.parse(line.end), lo, hi);
         }
@@ -336,8 +337,17 @@ export function calculate(
         } else {
           const denominator = quote.denominator * BigInt(10) ** BigInt(places);
           const value = raw * quote.numerator * BigInt(100);
-          amount = annual ? allocate(div(value, denominator * BigInt(12)), false)
-            : allocate(div(value, denominator));
+          if (line.side === "income" && line.category === swp && !negative) {
+            // Allocate the difference of rounded cumulative fees. The line items
+            // then sum to the single conversion of the commercial service batch.
+            const key = [line.currency, line.start, line.end, quote.numerator, quote.denominator].join("|");
+            const prior = swpBatches.get(key) ?? BigInt(0);
+            amount = allocate(div(prior + value, denominator)) - allocate(div(prior, denominator));
+            swpBatches.set(key, prior + value);
+            line.note += " · FX rounded across matching SWP service periods";
+          } else {
+            amount = allocate(div(value, denominator));
+          }
           fx = quote.source;
         }
       }
@@ -360,7 +370,7 @@ export function calculate(
       warnings.add("Future-dated charge quarantined");
       return;
     }
-    const mrr = x.current && x.product !== "challenge" && to === today &&
+    const monthly = x.current && x.plan === "monthly" && ["app", "vip"].includes(x.product) && to === today &&
       Date.parse(x.start) <= Date.parse(source.asOf) && Date.parse(x.end) > Date.parse(source.asOf);
     const item = {
       key: x.key,
@@ -400,11 +410,10 @@ export function calculate(
         warnings.add("Refund flagged. Gross service and billing lines remain visible. Record the verified reversal once as a dated adjustment. Surplus withheld.");
       }
     }
-    if (mrr && !x.refund && ["monthly", "annual"].includes(x.plan)) {
-      if (x.renew == null) warnings.add("MRR includes active terms with unconfirmed renewal. It is not a guaranteed forecast.");
+    if (monthly && !x.refund) {
+      if (x.renew == null) warnings.add("Monthly income includes active terms with unconfirmed renewal.");
       post({ ...item, side: x.renew === false ? "ending" : "mrr",
-        renewal: x.renew == null ? "Renewal unknown" : x.renew ? "Renewal enabled" : "Non-renewing" },
-        false, x.plan === "annual");
+        renewal: x.renew == null ? "Renewal unknown" : x.renew ? "Renewal enabled" : "Non-renewing" });
     }
     if (view === "Billings" && inside(date)) post({ ...item, side: "income" });
     if (view === "Earned") {
@@ -461,7 +470,9 @@ export function calculate(
     post({key:"swp:current",category:swp,channel:"Partnership",date:today,currency:"USD",
       original:recurring.original,side:"mrr",note:recurring.count + " active agreements · current value only"});
   }
-  for (const { body: b, id } of active) {
+  // Keep each fee's rounding allocation stable across receipt revisions.
+  const fees = active.filter((r) => r.body.category === swp).sort((a, b) => a.id.localeCompare(b.id));
+  for (const { body: b, id } of [...active.filter((r) => r.body.category !== swp), ...fees]) {
     if (b.kind === "SWP agreement" || b.kind === "Collection failure") continue;
     const credit = b.kind === "Supplier credit";
     if (b.kind === "FX rate") continue;
@@ -476,13 +487,21 @@ export function calculate(
       original: b.amount,
       note: b.kind + " · " + b.supplier + " · " + b.reference + " · " + b.status + (b.share ? " · " + b.share + "% EPPT" : ""),
     };
+    // A paid manual monthly term needs present service coverage. A receipt linked
+    // to SWP never adds to the separately valued commercial agreement.
+    if (to === today && b.kind === "Offline income" && b.interval === "Monthly" &&
+      b.status === "Paid" && b.paid && b.paid <= today && b.date <= today &&
+      b.start && b.start <= today && b.end >= today && b.renewal > today &&
+      !b.agreement && [products[0], products[2], products[5]].includes(b.category)) {
+      post({ ...evidence, side: "mrr", renewal: "Renewal unknown" });
+    }
     if (b.status === "Estimate" || settlement && b.status === "Pending") {
       if (inside(b.date)) post({ ...evidence, side: "pending" });
       continue;
     }
     if (view === "Cash") {
       if (b.status === "Paid" && !b.netted && inside(b.paid)) {
-        post({ ...evidence, date: b.paid, side: "settlement" }, !settlement && !credit && b.kind !== "Offline income", false, b.settledAED, b.share);
+        post({ ...evidence, date: b.paid, side: "settlement" }, !settlement && !credit && b.kind !== "Offline income", b.settledAED, b.share);
       }
       continue;
     }
@@ -506,10 +525,17 @@ export function calculate(
     }
     const start = b.start ? new Date(midnight(b.start)).toISOString() : undefined,
       end = b.end ? new Date(midnight(shift(b.end, 1))).toISOString() : undefined;
-    if (view === "Earned" && start && end ? Date.parse(start) < hi && Date.parse(end) > lo : inside(b.date)) {
+    // A single-month SWP fee belongs to its documented service month. A later
+    // payment is a revision of the same fee and moves only its cash settlement.
+    if (view === "Billings" && b.kind === "Offline income" && b.category === swp &&
+      b.start && b.end && b.start.slice(0, 7) === b.end.slice(0, 7)) {
+      if (b.date < b.start || b.date > b.end) evidence.date = b.start;
+      evidence.note += " · service " + b.start + " – " + b.end + " · evidence dated " + b.date;
+    }
+    if (view === "Earned" && start && end ? Date.parse(start) < hi && Date.parse(end) > lo : inside(evidence.date)) {
       post(
         { ...evidence, start, end, side: income ? "income" : "cost" },
-        credit || income && b.kind !== "Offline income", false, undefined, b.share,
+        credit || income && b.kind !== "Offline income", undefined, b.share,
       );
     }
   }
@@ -536,6 +562,9 @@ export function calculate(
   const summaries = Object.fromEntries(sides.map((side) => [side, coverage(items(side))])) as Finance["coverage"];
   const sum = (side: Side) => subtotal(items(side));
   const income = sum("income"), cost = sum("cost");
+  const unpaidSWP = new Set(active.filter(({ body }) =>
+    body.kind === "Offline income" && body.category === swp && body.status === "Pending"
+  ).map(({ id }) => id));
   const recurringLines = lines.filter((l) => l.renewal || l.side === "mrr");
   if (!summaries.ad.count) warnings.add("No comparable Meta campaign spend in range.");
   const totals = {
@@ -546,6 +575,7 @@ export function calculate(
   };
   return {
     lines, totals, missing: [...warnings], coverage: summaries,
+    swpDue: view === "Billings" ? subtotal(items("income").filter((l) => unpaidSWP.has(l.key))) : null,
     recurring,
     currentValue: subtotal(recurringLines),
     confirmed: subtotal(recurringLines.filter((l) => l.renewal === "Renewal enabled")),

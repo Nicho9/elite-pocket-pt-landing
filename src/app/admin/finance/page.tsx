@@ -12,17 +12,17 @@ import s from "../_components/Dashboard.module.css";
 const cards = [
   "Total Revenue",
   "Total Costs",
-  "Net Profit",
+  "Provisional operating result",
   "Profit Margin",
-  "Monthly Recurring Revenue",
+  "Monthly Recurring Income",
   "Advertising ROAS",
 ];
 const copy = [
-  "Recorded sales and adjustments. Product and channel are two views of the same lines.",
+  "Billings include full purchases and documented SWP fees due. Cash shows actual settlements. Products and channels describe the same lines.",
   "Recorded costs include actual paid and pending invoices. Meta campaign days count once. Forecasts and Meta statements stay separate.",
-  "Complete expense, tax and settlement evidence is missing. Recorded income less recorded costs is a provisional operating surplus.",
+  "Net profit is unavailable while expenses, taxes and settlements remain incomplete.",
   "Margin requires reconciled profit and positive earned revenue. Both must cover the same period.",
-  "Current app, coaching and SWP terms. Annual amounts are divided by twelve. Known non-renewals are excluded. Historical snapshots are unavailable.",
+  "Active monthly memberships, coaching and commercial agreements only. Annual plans, one-offs and known non-renewals are excluded.",
   "Only campaign-level Meta spend is shown. A verified conversion window and matched net revenue are missing.",
 ];
 function originals(summary: Coverage) {
@@ -88,6 +88,7 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
       {index === 0 && (
         <>
           <h3>Products</h3>
+          {data.swpDue != null && <p>SWP due · {fmt(data.swpDue)} included in revenue. Payment unconfirmed.</p>}
           {group("category", products)}
           <h3>Payment channels</h3>
           {group("channel", ["apple", "google", "stripe", "Manual"])}
@@ -101,16 +102,16 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
       )}
       {index === 4 && (
         <>
-          <h3>Active subscriptions · monthly equivalent</h3>
-          <p>All active terms {fmt(data.currentValue)} · renewal enabled {fmt(data.confirmed)} · {data.uncertain} unknown</p>
+          <h3>Current monthly arrangements</h3>
+          <p>Active including ending terms {fmt(data.currentValue)} · renewal enabled {fmt(data.confirmed)} · {data.uncertain} unknown</p>
           {group("renewal")}
-          <h3>MRR by product · excludes non-renewing terms</h3>
-          {group("category", [...products.slice(0, 3), products[6]], lines.filter((l) => l.side === "mrr"))}
+          <h3>Monthly recurring income by product</h3>
+          {group("category", [products[0], products[2], products[6], products[5]], lines.filter((l) => l.side === "mrr"))}
         </>
       )}
       {[2, 3].includes(index) && (
         <p>
-          Recorded income {fmt(data.totals.income)} less costs {fmt(data.totals.cost)} · provisional difference{" "}
+          {data.view === "Earned" ? "Earned revenue" : "Customer billings"} {fmt(data.totals.income)} less costs {fmt(data.totals.cost)} · provisional difference{" "}
           {fmt(data.totals.surplus)}
         </p>
       )}
@@ -136,7 +137,7 @@ function Evidence({ data, index }: { data: Finance; index: number }) {
           <summary>
             <span>
               {l.category} · {l.channel}
-              <small>{l.date || "Date unavailable"} · {l.side}</small>
+              <small>{l.date || "Date unavailable"} · {l.side === "mrr" ? "monthly" : l.side}</small>
             </span>
             <span>{l.currency} {l.original || "Unavailable"}</span>
             <b>{fmt(l.amount)}</b>
@@ -170,7 +171,7 @@ export default function FinancePage() {
   const [receipts, setReceipts] = useState<Entry[]>([]);
   const [period, choose] = useState("Monthly"), [range, setRange] = useState(() => bounds("Monthly"));
   const [target, currency] = useState("AED"),
-    [view, setView] = useState("Earned"),
+    [view, setView] = useState("Billings"),
     [selected, select] = useState(-1);
   const query = new URLSearchParams({
     ...range,
@@ -185,12 +186,14 @@ export default function FinancePage() {
     range.from && range.to && range.from <= range.to ? "/api/admin/finance?" + query : null,
   );
   const t = data?.totals;
-  const values = [t?.income, t?.cost, null, null, t?.mrr, null];
+  const values = [t?.income, t?.cost, t?.surplus, null, t?.mrr, null];
   const summaries = [data?.coverage.income, data?.coverage.cost, null, null, data?.coverage.mrr, null];
   const notes = [
-    view === "Earned" ? "Recorded · service periods" : "Recorded · dated charges",
-    data?.coverage.ad.count ? "Includes Meta spend · partial" : data?.expenseRecords ? "Recorded invoices & fees" : "Actual costs unknown",
-    "Invoices & adjustments incomplete",
+    view === "Earned" ? "Recorded · service periods" :
+      data?.swpDue != null ? "Includes SWP due · " + money(data.swpDue, target) : "Full purchases · includes annual plans",
+    data?.coverage.ad.count ? "Includes Meta spend · partial" : data?.expenseRecords ?
+      (view === "Earned" ? "Recognised expenses" : "Dated invoices & fees") : "Actual costs unknown",
+    view === "Earned" ? "Earned less recognised costs · partial" : "Billings less dated costs · partial",
     "Requires reconciled profit",
     data && data.to !== day(data.asOf) ? "Current terms only" :
       data?.uncertain ? data.uncertain + (data.uncertain === 1 ? " renewal unknown" : " renewals unknown") : "Current recurring terms",
@@ -236,7 +239,7 @@ export default function FinancePage() {
             }}
           >
             {["Daily", "Weekly", "Monthly", "Quarterly", "Annual", "Custom"].map((x) => (
-              <option key={x}>{x}</option>
+              <option key={x} value={x}>{x === "Monthly" ? "This Month" : x}</option>
             ))}
           </select>
         </label>
@@ -288,14 +291,14 @@ export default function FinancePage() {
         )
         : (
           <div className={s.cards + " " + s.financeGrid}>
-            {cards.map((name, i) => (
+            {[0, 1, 4, 2, 3, 5].map((i) => (
               <button
                 className={s.card}
-                key={name}
+                key={cards[i]}
                 aria-expanded={selected === i}
                 onClick={() => toggle(i)}
               >
-                <span>{name}</span>
+                <span>{cards[i]}</span>
                 {values[i] != null ? <strong>{money(values[i], target)}</strong> : (
                   <span className={s.status}>
                     {!data && !error ? "Loading…" :
@@ -318,12 +321,9 @@ export default function FinancePage() {
             <span>Committed · {money(data.commitments??null,target)} / mo</span>
             {t?.mrr!=null && data.commitments!=null && <b>Projected recurring surplus · {money(t.mrr-data.commitments,target)} / mo · partial</b>}
           </div>}
-          {view === "Earned" && t?.surplus != null && (
-            <strong>Provisional operating surplus · {money(t.surplus, target)}</strong>
-          )}
           {view === "Cash" ?
             <>Only recorded cash movements. {basis(data.coverage.settlement)} {originals(data.coverage.settlement)}</> :
-            <>Partial records · {data.expenseRecords ? "Check invoices against statements." : "Add actual costs in Expenses & entries."}</>}
+            <>Net profit unavailable · {data.expenseRecords ? "Check invoices against statements." : "Add actual costs in Expenses & entries."}</>}
           {data.missing.includes("Commercial intake unavailable") && " Commercial intake unavailable."}
           {!!data.missing.length && (
             <details>
@@ -355,7 +355,7 @@ export default function FinancePage() {
       <details className={s.box}>
         <summary>Reporting conventions & exchange rates</summary>
         <p>
-          Billings use purchase dates. Earned amounts use actual service windows with cumulative minor-unit
+          Billings count verified purchases in full on the purchase date, including annual memberships. Earned amounts use actual service windows with cumulative minor-unit
           rounding. Manual dates are inclusive. Undated service periods on one-off expenses use the invoice
           date.
         </p>
@@ -366,8 +366,8 @@ export default function FinancePage() {
         </p>
         <p>
           FX uses the transaction date, the service start for undated earnings, the payment date for
-          cash and today for recurring values. Annual terms are divided by 12 before rounding. SWP agreements contribute only to current recurring value.
-          MRR includes unknown renewals and excludes known non-renewals. Future collections can differ.
+          cash and today for recurring values. Monthly Recurring Income excludes annual plans and one-offs.
+          Active SWP agreements contribute once. Unknown renewals are included and future collections can differ.
         </p>
       </details>
     </main>

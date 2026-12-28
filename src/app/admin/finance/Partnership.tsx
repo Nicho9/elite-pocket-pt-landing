@@ -172,7 +172,7 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
           <dd>{data.swpPeriod?.paid == null ? "Unconfirmed" : fmt(data.swpPeriod.paid)}</dd>
         </div>
         <div>
-          <dt>Open invoices · selected dates</dt>
+          <dt>SWP due · selected dates</dt>
           <dd>{data.swpPeriod?.pending == null ? "No verified amount" : fmt(data.swpPeriod.pending)}</dd>
         </div>
         <div>
@@ -182,7 +182,7 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
       </dl>
       <small>
         Current terms · {summary.fx || "FX unavailable"}{" "}
-        · the full USD amount is converted once. Receipts require payment evidence. Earned income also needs
+        · the full USD amount is converted once. Update a pending fee when payment arrives to avoid a second sale. Earned income needs
         service dates.
       </small>
       {!data.directory && <p className={s.warn}>App directory unavailable. Linking disabled.</p>}
@@ -227,7 +227,7 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
               <p key={x.id}>
                 {x.body.date} · {x.body.status} · {x.body.currency} {x.body.amount} · {x.body.reference}{" "}
                 <button className={s.action} onClick={() => invoice({ record: x, body: x.body })}>
-                  Correct payment
+                  {x.body.status === "Pending" ? "Record receipt or correct fee" : "Correct payment"}
                 </button>
               </p>
             ))}
