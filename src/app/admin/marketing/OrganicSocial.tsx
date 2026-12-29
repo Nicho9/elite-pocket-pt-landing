@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import PostOverview from "./PostOverview";
 import type { PostPublication } from "../../../lib/marketing/organicPosts";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
-import { periodComparison, publicationComparison, datedMeasurements, safePublicationUrl, type Comparison, latestFollowers, accountMeasurements, comparisonGroup, dubaiDate, filterPublications, lifetimeMetric, metricLabel,
+import { refreshMessage, syncLabel, periodComparison, publicationComparison, datedMeasurements, safePublicationUrl, type Comparison, latestFollowers, accountMeasurements, comparisonGroup, dubaiDate, filterPublications, lifetimeMetric, metricLabel,
   metricValue, reportingRange, retentionSeries, type CurvePoint, type DateRange, type Measurement,
   type Period, type Publication, type SocialAccount } from "../../../lib/marketing/organic";
 
@@ -111,19 +111,22 @@ function ContentDetail({ account, publication, getToken, revision, close, embedd
   const report = useReport<Base & { publications: Publication[] }>(`/api/admin/marketing/social?section=detail&account=${account.id}&publication=${publication}`, getToken, revision);
   useEffect(() => { if (!embedded) document.getElementById("organic-content-detail")?.scrollIntoView({ block: "start" }); }, [embedded]);
   const post = report.data?.publications[0];
-  const primary = ["posts.views", "posts.reach", "posts.engagement", "posts.averageWatchTime", "posts.totalWatchTime", "posts.clicks"];
+  const primary = ["posts.views", "posts.reach", "posts.impressions", "posts.likes", "posts.comments", "posts.shares", "posts.saves", "posts.engagement", "posts.averageWatchTime", "posts.totalWatchTime", "posts.clicks"];
   const curves = post?.metrics.filter(m => m.name.endsWith("retentionCurve")) ?? [];
   return <div id="organic-content-detail" className="scroll-mt-6"><Panel title="Individual content analytics" report={report}>
     {!embedded && <button className={`${control} mt-4`} onClick={close}>Close content details</button>}
     {post && <>
       <p className="mt-4 break-all font-medium">{post.native_id}</p><p className="mt-1 text-sm text-slate-500">{account.name} · {post.format ?? "Format unavailable"} · Published {time(post.published_at)}</p>
       <div className="mt-4 flex items-start gap-4">
-          <PublicationThumbnail publication={post} />
+          <PublicationThumbnail key={post.id + revision} publication={post} />
           <div className="min-w-0">
             <p className="whitespace-pre-line text-sm wrap-anywhere">{post.caption || "Caption unavailable"}</p>
             {safePublicationUrl(post.permalink) && <a href={safePublicationUrl(post.permalink)!} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium text-blue-600">View original publication ↗</a>}
           </div>
         </div>
+      {lifetimeMetric(post,"posts.views")?.provenance?.unavailableReason === "insufficient_viewers" &&
+        <p className="mt-3 text-sm text-amber-800">Instagram has too few viewers to report insights for this publication. The account can still sync.</p>}
+      <VideoPreview key={post.id + revision} publication={post} />
       <p className="mt-3 text-xs text-slate-500">Lifetime post measurements are independent of the selected account period. Each metric retains its original unit and freshness. Duration: {post.duration_seconds == null ? "Unavailable" : `${post.duration_seconds} seconds`}.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{post.metrics.filter(m => primary.includes(m.name)).map((m, i) => <MetricCard key={`${m.name}-${i}`} metric={m} label={metricLabel(m.name, account.platform)} />)}</div>
       <details className="mt-5"><summary className="cursor-pointer text-sm text-blue-700">Other stored engagement and video measurements</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{post.metrics.filter(m => !primary.includes(m.name) && !m.name.endsWith("retentionCurve")).map((m, i) => <MetricCard key={`${m.name}-${i}`} metric={m} label={metricLabel(m.name, account.platform)} />)}</div></details>
@@ -137,20 +140,29 @@ function ContentDetail({ account, publication, getToken, revision, close, embedd
     </>}
   </Panel></div>;
 }
-function PublicationThumbnail({publication, compact = false}: {publication: Publication; compact?: boolean}) {
-  const [failedUrl,setFailedUrl] = useState<string | null>(null);
-  const url = safePublicationUrl(publication.thumbnail_url);
+function VideoPreview({publication}: {publication: Publication}) {
+  const [failed,setFailed] = useState<string | null>(null);
+  const url = safePublicationUrl(publication.preview_url);
+  if (!url) return null;
+  return failed === url ? <p className="mt-2 text-sm text-slate-600">Video preview unavailable. The provider link may have expired.</p> :
+    <video key={url} controls playsInline preload="none" aria-label="Video preview"
+      poster={safePublicationUrl(publication.thumbnail_url) ?? undefined} src={url}
+      onError={() => setFailed(url)} className="mt-4 max-h-96 w-full max-w-md rounded-lg bg-black" />;
+}
 
+function PublicationThumbnail({publication, compact = false}: {publication: Publication; compact?: boolean}) {
+  const [failed,setFailed] = useState<string[]>([]);
+  const url = [publication.thumbnail_url,publication.thumbnail_alternate].map(safePublicationUrl)
+    .find(u => u && !failed.includes(u) && !/\.mp4(?:[?#]|$)/i.test(u));
+  const clip = safePublicationUrl(publication.preview_url);
   return <span className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-slate-100 ${compact ? "h-10 w-full" : "h-12 w-[72px]"}`}>
-    {url && failedUrl !== url ?
-      /* Public provider thumbnail; no optimisation proxy or fabricated replacement. */
+    {url ?
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={url}
-        alt="Publication thumbnail"
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setFailedUrl(url)}
-        className="h-full w-full object-cover" /> :
+      <img key={url} src={url} alt="Publication thumbnail" loading="lazy" referrerPolicy="no-referrer"
+        onError={() => setFailed(prev => [...prev,url])} className="h-full w-full object-cover" /> :
+      clip && !failed.includes(clip) ?
+      <video key={clip} src={clip.split("#")[0]+"#t=0.1"} muted playsInline preload="metadata" aria-hidden="true"
+        onError={() => setFailed(prev => [...prev,clip])} className="h-full w-full object-cover" /> :
       <span className="text-slate-400"><DashboardIcon symbol={publication.format === "image" ? "▧" : "▷"} /></span>}
   </span>;
 }
@@ -397,11 +409,12 @@ function AccountDashboard({ account, getToken, revision, tab, setTab, selector }
   const invalid=period==="custom"&&(!from||!to||from>to);
   const report=useReport<Base & {account:SocialAccount;metrics:Measurement[];coverage:{publications:number}}>(`/api/admin/marketing/social?section=account&account=${account.id}`,getToken,revision);
   const source=report.data?.account??account;
-  const overdue=!source.enabled||source.status!=="connected"||!source.last_success_at||clock.getTime()-Date.parse(source.last_success_at)>2*3600000;
+  const status=syncLabel(source,clock.getTime());
+  const overdue=status!=="Synced";
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3">
       {selector}
-      <span className={`rounded-lg px-3 py-2 text-xs font-semibold ${overdue?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-700"}`}>{overdue?"Stale / awaiting sync":"✓ Synced"}</span>
+      <span className={`rounded-lg px-3 py-2 text-xs font-semibold ${overdue?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-700"}`}>{overdue?status:"✓ Synced"}</span>
       <span className="text-xs text-slate-500">Last sync {time(source.last_success_at)}</span>
       <div className="ml-auto flex flex-wrap gap-2">
         <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1">
@@ -611,6 +624,26 @@ function CommercialContext({ getToken, revision }: { getToken: () => Promise<str
 }
 export default function OrganicSocial({ getToken, revision, onBack }: { getToken: () => Promise<string>; revision: number; onBack?:()=>void }) {
   const [refresh,setRefresh]=useState(0);
+  const [collecting,setCollecting]=useState(false);
+  const [notice,setNotice]=useState("");
+  async function manualRefresh() {
+    if (collecting) return;
+    setCollecting(true);
+    setNotice("Checking for a due Zernio import…");
+    try {
+      const token = await getToken();
+      const response = await fetch("/api/admin/marketing/social", {
+        method:"POST", headers:{Authorization:`Bearer ${token}`}, cache:"no-store", signal:AbortSignal.timeout(65000),
+      });
+      if (!response.ok) throw new Error();
+      setNotice(refreshMessage(await response.json()));
+    } catch {
+      setNotice("Import could not be confirmed. Check the last successful sync times.");
+    } finally {
+      setCollecting(false);
+      setRefresh(v=>v+1);
+    }
+  }
   const report=useReport<Base & {accounts:SocialAccount[]}>("/api/admin/marketing/social?section=accounts",getToken,revision+refresh);
   const { navigation, updateNavigation } = useMarketingNavigation();
   const accountId=navigation.socialAccount, tab=navigation.socialTab;
@@ -632,8 +665,8 @@ export default function OrganicSocial({ getToken, revision, onBack }: { getToken
   }, []);
   if (tab === "posts") return <PostOverview
     accounts={report.data?.accounts} publications={posts.data?.publications}
-    loading={report.loading || posts.loading} failed={report.failed || posts.failed}
-    refresh={() => setRefresh(v => v+1)}
+    loading={collecting || report.loading || posts.loading} failed={report.failed || posts.failed}
+    refresh={manualRefresh} refreshKey={refresh} checkedAt={report.data?.retrieved_at} notice={notice}
     detail={(account, id, close) => <ContentDetail embedded account={account} publication={id}
       getToken={getToken} revision={revision+refresh} close={close}/>}
   />;
@@ -653,9 +686,10 @@ export default function OrganicSocial({ getToken, revision, onBack }: { getToken
       </div>
     </aside>
     <div className="min-w-0">
-      <div className="flex h-12 items-center justify-end gap-3 border-b border-slate-100 bg-white/60 px-5 text-xs text-slate-500"><span>Administrator</span><button className="rounded-lg border border-slate-200 px-3 py-1.5" onClick={()=>{setRefresh(v=>v+1);}}>Refresh analytics</button></div>
+      <div className="flex h-12 items-center justify-end gap-3 border-b border-slate-100 bg-white/60 px-5 text-xs text-slate-500"><span>Administrator</span><button className="rounded-lg border border-slate-200 px-3 py-1.5" disabled={collecting || report.loading} onClick={manualRefresh}>Refresh analytics</button></div>
       <div className="space-y-5 p-4 sm:p-6">
         <header><h2 className="text-[28px] font-bold tracking-tight">{tab==="overview"?"Organic Social Analytics":"Content Analytics"}</h2><p className="mt-1 text-sm text-slate-600">{tab==="overview"?"Audience growth and content performance":"See which posts are driving views, reach and engagement"}</p></header>
+        {notice && !report.failed && <p role="status" className="text-sm text-slate-600">{notice}</p>}
         {report.loading&&<p role="status" className="text-xs text-slate-500">Refreshing connected account catalogue…</p>}
         {report.failed&&<p role="alert" className="text-sm text-amber-800">Account catalogue refresh unavailable; prior data retains its original freshness. <button className="underline" onClick={report.refresh}>Retry accounts</button></p>}
         {account&&<AccountDashboard key={account.id} account={account} getToken={getToken} revision={revision+refresh} tab={tab} setTab={setTab} selector={selector}/>}

@@ -11,6 +11,9 @@ export type PostPublication = {
   caption: string | null;
   title: string | null;
   thumbnail_url: string | null;
+  thumbnail_alternate?: string | null;
+  preview_url?: string | null;
+  view_reason?: string | null;
   duration_seconds: number | null;
   views: number | null;
   source_as_of: string | null;

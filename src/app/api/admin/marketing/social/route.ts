@@ -57,3 +57,40 @@ export async function GET(request: Request) {
     return reply({ error: "Organic reporting is temporarily unavailable", code: "report_unavailable" }, 503);
   }
 }
+
+// Manual collection is administrator-only. Poll the existing catalogue for
+// actual fenced outcomes; an accepted queue request is not a successful sync.
+export const maxDuration = 65;
+export async function POST(request: Request) {
+  try {
+    const admin = await requireNewsletterAdmin(request, { routeName: "marketing-organic-refresh" });
+    if ("error" in admin) return admin.error ?? reply({ error: "Administrator verification unavailable" }, 503);
+    const client = createMarketingClient();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(59000)]);
+    const { data, error } = await client.rpc("marketing_organic_refresh_v1").abortSignal(signal);
+    if (error || !data) throw new Error();
+    if (["stored", "backoff"].includes(data.state)) return reply({ state: data.state });
+    const busy = data.state === "busy";
+    if (!busy && (data.state !== "queued" || !Array.isArray(data.accounts) || !data.accounts.length ||
+      !Number.isFinite(Date.parse(data.requested_at)))) throw new Error();
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 2000 : 4500));
+      const result = await client.rpc("marketing_organic_report_v1", { p_section: "accounts" }).abortSignal(signal);
+      if (result.error || !Array.isArray(result.data?.accounts)) throw new Error();
+      const accounts: { id: string; last_run?: { status: string; completed_at: string | null } }[] = result.data.accounts;
+      if (busy) {
+        if (!accounts.some(a => a.last_run?.status === "running")) return reply({ state: "stored" });
+        continue;
+      }
+      const finished = accounts.filter(a => data.accounts.includes(a.id) && a.last_run?.completed_at &&
+        Date.parse(a.last_run.completed_at) >= Date.parse(data.requested_at));
+      if (finished.length === data.accounts.length) {
+        const completed = finished.filter(a => a.last_run?.status === "completed").length;
+        return reply({ state: completed === finished.length ? "completed" : "partial", completed, requested: finished.length });
+      }
+    }
+    return reply({ state: "unconfirmed" }, 202);
+  } catch {
+    return reply({ error: "Could not confirm the latest organic import." }, 503);
+  }
+}

@@ -98,7 +98,7 @@ async function loadOverview(React) {
     react:React,'react/jsx-runtime':jsx,
     '../../../lib/marketing/navigation':{useMarketingNavigation:()=>({navigation:{socialPost:''}})},
     '../../../lib/marketing/organicPosts':loaded.exports,
-    '../../../lib/marketing/organic':{safePublicationUrl:url=>url?.startsWith('https://') ? url : null},
+    '../../../lib/marketing/organic':{syncLabel:()=> 'Synced',safePublicationUrl:url=>url?.startsWith('https://') ? url : null},
   };
   const component=readFileSync(new URL('../../src/app/admin/marketing/PostOverview.tsx',import.meta.url),'utf8');
   const code=ts.transpileModule(component+'\nexport { Preview };',{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;

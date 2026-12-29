@@ -5,7 +5,7 @@ import ts from 'typescript';
 import vm from 'node:vm';
 function load(path, imports = {}) {
  const code=ts.transpileModule(readFileSync(new URL('../../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const m={exports:{}};vm.runInNewContext(code,{module:m,exports:m.exports,Request,Response,URL,AbortSignal,AbortController,require:name=>imports[name]??assert.fail(name)});return m.exports;
+ const m={exports:{}};vm.runInNewContext(code,{module:m,exports:m.exports,Request,Response,URL,AbortSignal,AbortController,setTimeout:fn=>fn(),require:name=>imports[name]??assert.fail(name)});return m.exports;
 }
 const h=load('src/lib/marketing/organic.ts');
 const metric=(overrides={})=>({name:'posts.views',value:0,availability:'available',basis:'cumulative',unit:'count',observed_at:'2026-12-11T12:00:00Z',source_as_of:'2026-12-11T08:00:00Z',period_from:null,period_to:null,...overrides});
@@ -118,4 +118,39 @@ test('post catalogue is admin-only, private, parameter-free and fails closed',as
  assert.equal(res.headers.get('cache-control'),'private, no-store');
  assert.deepEqual(r.calls,[{name:'marketing_organic_posts_v1',args:undefined}]);
  assert.equal((await route().get('?section=posts')).status,503);
+});
+
+test('manual refresh is admin only, private and never reports a queued request as saved',async()=>{
+ const at='2026-12-29T08:30:00Z', request=new Request('http://local/api/admin/marketing/social',{method:'POST'});
+ for(const status of [403,200,503]) {
+   let count=0;
+   const api=load('src/app/api/admin/marketing/social/route.ts',{
+     '../../newsletter/auth':{requireNewsletterAdmin:async()=>status===403?{error:Response.json({error:'denied'},{status})}:{}},
+     '../../../../../lib/marketing/server':{createMarketingClient:()=>({rpc(name){
+       count++;
+       assert.equal(name,count===1?'marketing_organic_refresh_v1':'marketing_organic_report_v1');
+       return {abortSignal:async()=>({data:status===503?null:count===1?{state:'queued',requested_at:at,accounts:['a','b']}:
+         {accounts:[{id:'a',last_run:{status:'completed',completed_at:at}},{id:'b',last_run:{status:'partial',completed_at:at}}]}})};
+     }})}
+   });
+   const result=await api.POST(request);
+   assert.equal(result.status,status);
+   if(status===403)assert.equal(count,0);
+   if(status===200){
+     assert.equal(count,2);
+     assert.equal(result.headers.get('cache-control'),'private, no-store');
+     assert.deepEqual(await result.json(),{state:'partial',completed:1,requested:2});
+   }
+ }
+});
+test('post-level withholding, unknown data and connection failures are distinct',()=>{
+ const a={active:true,enabled:true,status:'connected',last_success_at:'2026-12-29T08:30:00Z'};
+ const now=Date.parse(a.last_success_at);
+ assert.equal(h.syncLabel(a,now),'Synced');
+ assert.equal(h.syncLabel({...a,status:'expired'},now),'Authorisation expired');
+ assert.equal(h.syncLabel({...a,status:'error',last_run:{error_code:'incomplete_coverage'}},now),'Incomplete measurements');
+ assert.equal(h.metricValue(metric({availability:'unavailable',value:null,provenance:{unavailableReason:'insufficient_viewers'}})),'Too few viewers');
+ assert.equal(h.metricValue(metric({availability:'unavailable',value:null,provenance:{unavailableReason:'sync_pending'}})),'Awaiting provider');
+ assert.match(h.refreshMessage({state:'stored'}),/stored/);
+ assert.match(h.refreshMessage({state:'partial',completed:6,requested:7}),/6 of 7/);
 });

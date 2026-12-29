@@ -11,7 +11,7 @@ export type SocialAccount = { id: string; name: string; platform: string; native
   active?: boolean; enabled: boolean; status: string; last_success_at: string | null; next_sync_at?: string | null;
   last_run?: { status: string; started_at: string | null; completed_at: string | null; error_code: string | null } | null };
 export type Publication = { id: string; native_id: string; platform: string; format: string | null;
-  caption: string | null; thumbnail_url?: string | null; permalink?: string | null; published_at: string | null; duration_seconds: number | null; metrics: Measurement[] };
+  caption: string | null; thumbnail_url?: string | null; thumbnail_alternate?: string | null; preview_url?: string | null; permalink?: string | null; published_at: string | null; duration_seconds: number | null; metrics: Measurement[] };
 export type DateRange = { from: string; to: string } | null;
 export type Period = "7" | "30" | "90" | "month" | "previous" | "all" | "custom";
 export function dubaiDate(value: string | Date) {
@@ -35,6 +35,8 @@ export function accountMeasurements(metrics: Measurement[], range: DateRange) {
 }
 export function metricValue(m?: Measurement): string {
   if (!m) return "Unavailable";
+  if (m.availability === "unavailable" && m.provenance?.unavailableReason === "insufficient_viewers") return "Too few viewers";
+  if (m.availability === "unavailable" && m.provenance?.unavailableReason === "sync_pending") return "Awaiting provider";
   if (m.availability !== "available") return m.availability === "restricted" ? "Provider restricted" : m.availability === "unsupported" ? "Not supported" : "Unavailable";
   if (m.value === null) return m.payload != null ? "Curve available" : "Unavailable";
   const value = m.value.toLocaleString("en-GB", { maximumFractionDigits: 6 });
@@ -184,4 +186,26 @@ export function publicationComparison(rows: Publication[], range: DateRange, for
 export function safePublicationUrl(value?: string | null) {
   if (!value) return null;
   try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? value : null; } catch { return null; }
+}
+
+export function syncLabel(account: SocialAccount, now: number) {
+  if (!account.enabled || account.active === false) return "Inactive";
+  if (account.status === "expired") return "Authorisation expired";
+  if (account.status === "restricted") return "Provider access restricted";
+  if (account.status === "disconnected") return "Disconnected";
+  if (account.last_run?.status === "running") return "Syncing";
+  if (account.last_run?.error_code === "incomplete_coverage") return "Incomplete measurements";
+  if (account.last_run?.error_code === "provider_stale") return "Provider data stale";
+  if (account.status !== "connected" || ["failed", "partial"].includes(account.last_run?.status ?? "")) return "Sync issue";
+  if (!account.last_success_at || !(now - Date.parse(account.last_success_at) <= 2 * 3600000)) return "Awaiting sync";
+  return "Synced";
+}
+export function refreshMessage(result: { state: string; completed?: number; requested?: number }) {
+  switch (result.state) {
+    case "completed": return `Zernio import completed for ${result.completed} of ${result.requested} requested accounts.`;
+    case "partial": return `Partial import. ${result.completed} of ${result.requested} requested accounts completed. Check account status below.`;
+    case "stored": return "Showing the latest stored reports. No new import was due.";
+    case "backoff": return "Zernio requested a delay. Showing the last stored reports.";
+    default: return "Could not confirm a new import. Check the last successful sync times.";
+  }
 }

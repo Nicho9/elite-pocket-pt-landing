@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
-import { safePublicationUrl, type SocialAccount } from "../../../lib/marketing/organic";
+import { safePublicationUrl, syncLabel, type SocialAccount } from "../../../lib/marketing/organic";
 import {
   originalPosts, platformNames, sumViews, type OriginalPost, type Platform, type PostPublication,
 } from "../../../lib/marketing/organicPosts";
@@ -40,8 +40,10 @@ function thumbnailUrl(value: string | null) {
 function Preview({ post }: { post: OriginalPost }) {
   const [failed, setFailed] = useState<string[]>([]);
   const [loaded, setLoaded] = useState<string | null>(null);
-  const candidates = post.rows.map(r => thumbnailUrl(r.thumbnail_url)).filter((u): u is string => !!u && !failed.includes(u));
+  const candidates = post.rows.flatMap(r => [thumbnailUrl(r.thumbnail_url), thumbnailUrl(r.thumbnail_alternate ?? null)]).filter((u): u is string => !!u && !failed.includes(u));
   const src = candidates.find(u => u.startsWith("https://i.ytimg.com/")) || candidates[0];
+  const clip = post.rows.map(r => safePublicationUrl(r.preview_url)).find(u => u && !failed.includes(u));
+  const limited = post.rows.some(r => r.view_reason === "insufficient_viewers");
   const reject = () => setFailed(previous => [...previous, src]);
   const seconds = Math.round(post.rows.find(r => r.duration_seconds)?.duration_seconds ?? 0);
   return <div className="relative aspect-[2/1] overflow-hidden bg-linear-to-br from-slate-600 to-slate-900 text-white">
@@ -55,11 +57,14 @@ function Preview({ post }: { post: OriginalPost }) {
         else setLoaded(src);
       }}
       className="h-full w-full object-cover object-[50%_36%] transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
+      : clip ? <video key={clip} src={clip.split("#")[0] + "#t=0.1"} muted playsInline preload="metadata"
+        aria-hidden="true" onError={() => setFailed(previous => [...previous, clip])}
+        className="h-full w-full object-cover object-[50%_36%]" />
       : <span className="absolute inset-x-0 top-1/3 text-center text-sm text-slate-200">No preview available</span>}
     {seconds > 0 && <span className="absolute right-3 top-3 rounded-md bg-black/65 px-2 py-1 text-xs font-medium">▶ {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>}
     <div className="absolute inset-x-0 bottom-0 flex items-baseline gap-2 bg-linear-to-t from-black/85 to-transparent px-5 pt-10 pb-3">
       <strong className="text-3xl tracking-tight">{views(post.views)}</strong>
-      <span className="text-sm font-medium">{post.views == null ? "Views unavailable" : post.partial ? "Known views" : "Total views"}</span>
+      <span className="text-sm font-medium">{post.views == null ? limited ? "Too few viewers for insights" : "Views unavailable" : post.partial ? "Known views" : "Total views"}</span>
     </div>
   </div>;
 }
@@ -71,7 +76,7 @@ function Card({ post, accounts, open }: { post: OriginalPost; accounts: SocialAc
       <div className="px-5 pt-4 pb-3">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
           {post.published ? date.format(new Date(post.published)) : "Date unavailable"}
-          {post.partial && <span className="text-amber-800">· Partial coverage</span>}
+          {post.partial && <span className="text-amber-800">· {post.views == null ? post.rows.some(r => r.view_reason === "sync_pending") ? "Awaiting provider" : "Insights unavailable" : `Views for ${post.rows.filter(r => r.views != null).length} of ${post.rows.length} copies`}</span>}
           {post.rows.some(r => r.stale) && <span className="text-amber-800">· Stale data</span>}
           <span aria-hidden="true" className="ml-auto text-lg leading-4 text-blue-600">↗</span>
         </div>
@@ -114,10 +119,13 @@ type Props = {
   loading: boolean;
   failed: boolean;
   refresh: () => void;
+  notice?: string;
+  checkedAt?: string;
+  refreshKey?: number;
   detail: (account: SocialAccount, id: string, close: () => void) => ReactNode;
 };
 
-export default function PostOverview({ accounts, publications, loading, failed, refresh, detail }: Props) {
+export default function PostOverview({ accounts, publications, loading, failed, refresh, notice, checkedAt, refreshKey, detail }: Props) {
   const { navigation, updateNavigation } = useMarketingNavigation();
   const [stories, setStories] = useState(false);
   const [search, setSearch] = useState("");
@@ -166,7 +174,8 @@ export default function PostOverview({ accounts, publications, loading, failed, 
     {detail(account, active.id, close)}
   </section>;
 
-  const attention = accounts?.filter(a => !a.enabled || a.status !== "connected" || !a.last_success_at) ?? [];
+  const now = checkedAt ? Date.parse(checkedAt) : 0;
+  const attention = accounts?.filter(a => syncLabel(a,now) !== "Synced") ?? [];
   const updates = accounts?.flatMap(a => a.last_success_at ? [Date.parse(a.last_success_at)] : []) ?? [];
   const term = search.trim().toLowerCase();
   const filtered = posts.filter(p => (p.format === "story") === stories &&
@@ -180,15 +189,23 @@ export default function PostOverview({ accounts, publications, loading, failed, 
       <div>
         <h2 className="text-3xl font-bold tracking-tight">Organic Social</h2>
         <p className="mt-1 text-sm text-slate-500">{accounts && accounts.length + " accounts"}
-          {!!updates.length && " · Latest sync " + sync.format(Math.max(...updates)) + " Dubai"}
+          {!!updates.length && " · Latest import " + sync.format(Math.max(...updates)) + " Dubai"}
         </p>
+        {accounts && <details className="mt-1 text-sm text-slate-600">
+          <summary className="cursor-pointer">{accounts.length - attention.length} of {accounts.length} synced · Account status</summary>
+          <ul className="mt-2 space-y-1">{accounts.map(a =>
+            <li key={a.id}><button type="button" className="text-left hover:underline"
+              onClick={() => updateNavigation({socialTab:"overview",socialAccount:a.id,socialPost:""})}>
+              {a.name} · {a.platform} · {syncLabel(a,now)} · {a.last_success_at ? sync.format(Date.parse(a.last_success_at))+" Dubai" : "No successful import"}
+            </button></li>)}</ul>
+        </details>}
         {attention.length > 0 && <button type="button" className="mt-1 text-sm font-medium text-amber-800 hover:underline"
           onClick={() => updateNavigation({ socialTab: "overview", socialAccount: attention[0].id, socialPost: "" })}>
-          {attention.length === 1 ? "Sync issue · " + attention[0].name : "Sync issues · " + attention.length + " accounts"} →
+          {attention.length === 1 ? syncLabel(attention[0],now) + " · " + attention[0].name : "Sync issues · " + attention.length + " accounts"} →
         </button>}
       </div>
       <div className="flex gap-2">
-        <button type="button" className={control} onClick={refresh} disabled={loading} aria-label="Refresh stored reports">
+        <button type="button" className={control} onClick={refresh} disabled={loading} aria-label="Refresh organic reports" title="Refresh reports and check for a due Zernio import">
           <svg aria-hidden="true" className={loading ? "animate-spin" : ""} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 4v6h-6M20.5 10a9 9 0 1 0 0 5"/></svg>
         </button>
         <button type="button" className="rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
@@ -196,6 +213,7 @@ export default function PostOverview({ accounts, publications, loading, failed, 
       </div>
     </div>
     {warning}
+    {notice && !failed && <p role="status" className="text-sm text-slate-600">{notice}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex rounded-xl bg-slate-200/70 p-1">
         {["Posts", "Stories"].map((name, i) => <button type="button" key={name} onClick={() => {setStories(!!i); setLimit(12);}}
@@ -215,7 +233,7 @@ export default function PostOverview({ accounts, publications, loading, failed, 
       !filtered.length ?
       <p className="py-12 text-center text-slate-600">No {stories ? "stories" : "posts"} found.</p> : <>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {filtered.slice(0, limit).map(post => <Card post={post} accounts={accounts} key={post.id} open={open} />)}
+        {filtered.slice(0, limit).map(post => <Card post={post} accounts={accounts} key={post.id + ":" + refreshKey} open={open} />)}
       </div>
       {filtered.length > limit && <div className="text-center"><button type="button" className={control} onClick={() => setLimit(n => n + 12)}>Show more {stories ? "stories" : "posts"}</button></div>}
     </>}
