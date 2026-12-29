@@ -347,11 +347,14 @@ async function run() {
     assert.equal(original.start,new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Dubai"}).format(new Date()));
     assert.ok(!("dietType" in original || "intensity" in original || "sessionDuration" in original || "measure" in original));
     await page.getByRole("button", {name:/Day 2/}).click();
-    await text("Day two opens tomorrow");
-    // Advance the isolated fixture one day. Production always starts on the local date.
-    await query("update analysis48.diary set profile=jsonb_set(profile,'{start}',to_jsonb(((profile->>'start')::date-1)::text))");
-    await page.reload();
-    await text("Avery’s diary");
+    await text("Day 2 diary");
+    await text("Complete both days now using your recent nutrition and training, or log your meals and workouts as you go.");
+    await button("Log Food").waitFor();
+    assert.equal((await post("complete", { revision: 1, day: 1, done: true }, auth)).status, 400);
+    assert.equal((await post("complete", { revision: 1, day: 2, done: true }, auth)).status, 400);
+    await pic("day2-immediate-mobile");
+    await page.getByRole("button", {name:/Day 1/}).click();
+    await text("Day 1 diary");
     assert.equal((await query('select count(*) n from public."User"'))[0].n, "0");
     assert.deepEqual(await query("select name,is_active from public.email_list_signup"), [{
       name: "Original",
@@ -423,6 +426,13 @@ async function run() {
     await button("Delete").last().click();
     await click("Confirm deletion");
     await button("Confirm deletion").waitFor({ state: "hidden" });
+    await click("Log Workout");
+    await page.getByRole("button", { name: /Manual Entry/ }).click();
+    await fill("Workout or activity", "Evening cycle");
+    await fill("Duration (min)", 20);
+    await page.locator('input[name=rpe][value="4"]').check();
+    await click("Save Workout");
+    await text("Evening cycle");
     await click("Finish day 1");
     await page.getByRole("button", { name: /Day 2/, pressed: true }).waitFor();
     const jpg = await sharp({
@@ -476,6 +486,13 @@ async function run() {
     await pic("day2");
     const [stored] = await query("select * from analysis48.diary");
     assert.equal(stored.ai, 5);
+    for (const day of [0, 1]) {
+      for (const kind of ["food", "exercise"]) {
+        assert.ok(stored.entries.some(entry => entry.day === day && entry.kind === kind));
+      }
+    }
+    assert.deepEqual(stored.complete, [true, false]);
+    assert.equal((await post("submit", {revision: stored.revision, confirm: true}, auth)).status, 400);
     assert.doesNotMatch(JSON.stringify(stored), /base64|image_url|transcript/);
     await click("Finish day 2");
     await click("Reopen day 2");
@@ -489,6 +506,8 @@ async function run() {
     await page.getByRole("table", { name: "Recorded exercise" }).waitFor();
     const [reviewed] = await query("select report,report_ai,ai from analysis48.diary");
     assert.equal(reviewed.report_ai, true);
+    assert.deepEqual(reviewed.report.dates, ["Day 1", "Day 2"]);
+    assert.deepEqual(reviewed.report.activity.map(w => w.day).sort(), [0, 1, 1]);
     assert.equal(reviewed.ai, 5);
     assert.match(reviewed.report.sections[0].body, /muscle gain, use Rolled oats \(75 g\)/);
     assert.doesNotMatch(JSON.stringify(reviewed.report), /\[\[/);
@@ -530,6 +549,8 @@ async function run() {
       (await post("analyze", { kind: "food", method: "search", value: "oats" }, auth)).status,
       409,
     );
+    assert.equal((await query("select count(*) n from analysis48.mail where kind='report'"))[0].n, "1");
+    console.log("PASS immediate two-day logging, empty and unfinished day rejection, separate exercise data and single report");
     console.log(
       "PASS mocked voice, photo, food search fallback, manual entry, workout corrections, deletion, confirmation and full report",
     );
@@ -619,7 +640,7 @@ async function run() {
     await phone.close();
     console.log("PASS private confirmation, replacement link, independent device sessions and replay protection");
     assert.equal((await page.request.get(base + "/api/analysis")).status(), 401);
-    // Render the real Marketing page with a synthetic admin session. Mock only
+    // Render the real Lead Magnets page with a synthetic admin session. Mock only
     // the browser's role lookup and unrelated reports, retaining the real new API.
     await page.addInitScript(() => {
       localStorage.setItem(
@@ -643,7 +664,7 @@ async function run() {
           ? route.continue()
           : route.fulfill({ status: 503, json: {} }),
     );
-    await page.goto(base + "/admin/marketing?section=leads");
+    await page.goto(base + "/admin/lead-magnets/analysis");
     await text("Matched purchases");
     const card = page.locator("section").filter({
       has: page.getByRole("heading", { name: "48-hour analysis", exact: true }),
@@ -684,11 +705,11 @@ async function run() {
     await post("access", { email: "second@example.test", consent: true });
     await query("update analysis48.mail set due=now() where accepted is null");
     assert.deepEqual(await query(job.command), [{ http_post: "1" }]);
-    const workerResponse = await fetch(base + "/api/analysis/worker", {
+    const runWorker = async () => (await (await fetch(base + "/api/analysis/worker", {
       method: "POST",
       headers: { Authorization: "Bearer " + worker },
-    });
-    assert.equal((await workerResponse.json()).sent, 1);
+    })).json()).sent;
+    assert.equal(await runWorker(), 1);
     assert.deepEqual(await query(job.command), []);
     const other = emails.at(-1).html.split("#access=")[1].split('"')[0];
     const second = await post("redeem", { token: other });
@@ -730,7 +751,6 @@ async function run() {
     assert.equal((await query("select count(*) n from public.landing_waitlist"))[0].n, "2");
     assert.equal((await query("select count(*) n from marketing_attribution.registrations"))[0].n, "2");
     assert.equal((await query("select count(*) n from public.email_list_signup"))[0].n, "1");
-    await query("update analysis48.diary set profile=jsonb_set(profile,'{start}',to_jsonb(((profile->>'start')::date-1)::text)) where email='second@example.test'");
     const [otherDiary] = await query("select id from analysis48.diary where email='second@example.test'");
     const pending = (await (await adminAnalysis("?page=1")).json()).data.rows[0];
     assert.equal(pending.id, otherDiary.id);
@@ -744,12 +764,50 @@ async function run() {
     );
     assert.equal(limits.filter((x) => x.error === "limit").length, 2);
     assert.equal((await rpc("read", { id: otherDiary.id })).remaining, 0);
-    const ready = await rpc("save", {
-      id: otherDiary.id,
-      revision: 1,
-      entries: stored.entries,
-      complete: [true, true],
-    });
+    // Begin on day two. Leave the site and recover an unfinished rest day in a new browser.
+    const meals = stored.entries.filter(e => e.kind === "food").map(e => ({ ...e, id: randomUUID() }));
+    const first = meals.find(e => e.day === 1 && e.source === "manual");
+    first.mealName = "Rest day snack";
+    const initial = await post("save", { revision: 1, day: 1, entry: first }, different);
+    assert.equal(initial.status, 200);
+    const saved = await initial.json();
+    assert.deepEqual(saved.entries, [first]);
+    const wrongDay = { ...first, day: 0 };
+    assert.equal((await post("save", { revision: saved.revision, day: 0, entry: wrongDay }, different)).status, 400);
+    // Only advance the isolated mail resend cooldown. Do not change either diary's dates.
+    await query("update analysis48.mail set created=now()-interval '2 minutes' where kind='access' and diary_id=$1", [otherDiary.id]);
+    await post("access", { email: "second@example.test", consent: true });
+    const resumeUrl = emails.at(-1).html.match(/href="([^"]+)"/)[1];
+    const desktop = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+    desktop.setDefaultTimeout(7000);
+    await desktop.route("**/*", r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+    await desktop.goto(resumeUrl);
+    await desktop.getByRole("button", { name: "Open my diary" }).click();
+    await desktop.getByRole("button", { name: /Day 2/ }).click();
+    await desktop.getByText(first.mealName).waitFor();
+    await desktop.getByRole("button", { name: "Edit", exact: true }).click();
+    await desktop.getByLabel("Meal Name").fill("Edited rest day snack");
+    await desktop.getByRole("button", { name: "Log Food", exact: true }).click();
+    await desktop.getByText("Edited rest day snack").waitFor();
+    await desktop.screenshot({ path: out + "/resumed-desktop.jpg", fullPage: true });
+    assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+    await desktop.close();
+    let ready = await (await fetch(base + "/api/analysis", { headers: { cookie: different } })).json();
+    assert.equal(ready.entries[0].mealName, "Edited rest day snack");
+    for (const entry of meals.filter(e => e !== first)) {
+      const res = await post("save", { revision: ready.revision, day: entry.day, entry }, different);
+      assert.equal(res.status, 200);
+      ready = await res.json();
+    }
+    for (const day of [1, 0]) {
+      const res = await post("complete", { revision: ready.revision, day, done: true }, different);
+      assert.equal(res.status, 200);
+      ready = await res.json();
+    }
+    assert.deepEqual(ready.complete, [true, true]);
+    assert.equal(ready.report, null);
+    assert.equal((await post("submit", { revision: ready.revision, confirm: false }, different)).status, 400);
+    failNext = true; // Simulate a transient confirmation failure in the isolated mail provider.
     const fallback = await post("submit", { revision: ready.revision, confirm: true }, different);
     assert.equal(fallback.status, 200);
     const safe = (await fallback.json()).report;
@@ -760,6 +818,15 @@ async function run() {
     ]);
     assert.equal(record.report_ai, true);
     assert.deepEqual(safe, record.report);
+    assert.deepEqual(safe.activity, []);
+    // Fast-forward only the isolated retry queue and exercise the real worker.
+    await query("update analysis48.mail set due=now() where diary_id=$1 and accepted is null", [otherDiary.id]);
+    assert.equal(await runWorker(), 2);
+    assert.equal(await runWorker(), 0);
+    assert.equal(emails.filter(m => m.to === "second@example.test" && m.subject === report.subject).length, 1);
+    console.log("PASS isolated retry worker recovered confirmation and report in order, no duplicate on rerun");
+    assert.deepEqual((await rpc("read", { id: stored.id })).report, reviewed.report);
+    console.log("PASS progressive logging, cross-device secure recovery, edits, day two first, rest days, explicit submission and participant isolation");
     console.log("PASS grounded AI report, fixed totals, shared cap and fallback on invented figures");
     await query("update analysis48.diary set created=now()-interval '31 days' where id=$1", [otherDiary.id]);
     assert.equal((await adminAnalysis("?id=" + otherDiary.id)).status, 404);

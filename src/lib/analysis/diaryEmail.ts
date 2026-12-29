@@ -1,3 +1,4 @@
+import { diaryInstructions } from "./diary";
 import { escapeHtml } from "./reportEmail";
 
 const layout = 'role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"';
@@ -13,7 +14,7 @@ export function renderDiaryEmail(site: string, accessToken?: string) {
     ? "Start or resume your 48-hour diary. Your private link is valid for 30 minutes."
     : "Thanks for completing your diary. Expect your personalised report within 24 hours.";
   const message = access
-    ? "Use this link to start your 48-hour diary or pick up where you left off. Log your meals and workouts as they happen, just as you would on a normal day."
+    ? "Use this link to start your 48-hour diary or pick up where you left off. " + diaryInstructions
     : "Thank you for sharing how you ate and trained. Your diary is now closed for editing. We’ll email your personalised report <strong>within 24 hours</strong>, with three practical steps you can try next.";
   const note = access
     ? "<strong>For your privacy</strong><br>This link works once and expires in 30 minutes. Keep it to yourself. If you didn’t request it, you can ignore this email."

@@ -12,7 +12,6 @@ import {
   type Diary,
   entrySchema,
   localDate,
-  nextDay,
   profileSchema,
   reviewReady,
   summary,
@@ -156,9 +155,6 @@ export async function POST(r: NextRequest) {
       return state(id, result);
     }
     const day = z.union([z.literal(0), z.literal(1)]).parse(body.day);
-    if (nextDay(profile.start, day) > localDate(profile.zone)) {
-      throw new Problem("That diary day hasn’t started yet.");
-    }
     if (op === "save") {
       const entry = entrySchema.parse(body.entry);
       const i = entries.findIndex((e) => e.id === entry.id);

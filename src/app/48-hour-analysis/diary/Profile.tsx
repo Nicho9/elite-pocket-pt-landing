@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { goals, profileSchema, round } from "@/lib/analysis/diary";
+import { diaryInstructions, goals, profileSchema, round } from "@/lib/analysis/diary";
 import { Icon, type Glyph } from "./Brand";
 import s from "./app.module.css";
 
@@ -57,7 +57,7 @@ export default function ProfileForm({ save, busy }: { save: (value: object) => v
   }}>
     <div className={s.intro}>
       <h1>Let&apos;s personalise your assessment</h1>
-      <p>Your diary covers today and tomorrow in your time zone.</p>
+      <p>{diaryInstructions}</p>
     </div>
     <div className={s.profileGrid}>
       <section className={s.card}>

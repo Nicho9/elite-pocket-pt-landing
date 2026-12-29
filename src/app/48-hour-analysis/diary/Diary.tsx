@@ -3,11 +3,9 @@ import PublicHeader from "../../_components/PublicHeader";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
-  dayLabel,
+  diaryInstructions,
   type Diary as RecordState,
   type Entry,
-  localDate,
-  nextDay,
   reviewReady,
   summary,
 } from "@/lib/analysis/diary";
@@ -82,7 +80,7 @@ export default function Diary() {
       setLink("");
       setEditor(null);
       setConfirm(null);
-      if (action === "redeem" || action === "complete" && day === 0 && d.complete[0] && d.profile && nextDay(d.profile.start)<=localDate(d.profile.zone)) {
+      if (action === "redeem" || (action === "complete" && d.complete[day] && !d.complete[1 - day])) {
         setDay(d.complete[0] ? 1 : 0);
       }
       window.scrollTo({ top: 0 });
@@ -139,7 +137,6 @@ export default function Diary() {
       save={entry=>change("save",{day,entry})}/>
     {message}
   </>;
-  const future = nextDay(profile.start,day)>localDate(profile.zone);
   return <div className={s.shell}>
     <Masthead exit={exit}/>
     <div className={s.dash}>
@@ -148,12 +145,11 @@ export default function Diary() {
         <div className={s.days}>
           {([0,1] as const).map(i=><button key={i} disabled={busy} aria-pressed={day===i}
             onClick={()=>{setDay(i);setConfirm(null);setError("")}}>
-            Day {i+1}{complete[i]?" ✓":""}<small>{dayLabel(nextDay(profile.start,i))}</small>
+            Day {i+1}{complete[i]?" ✓":""}
           </button>)}
         </div>
       </div>
-      {future ? <section className={s.card}><h2>Day two opens tomorrow</h2>
-        <p>Come back on {dayLabel(nextDay(profile.start))}. Your first day is saved.</p></section> :
+      <p>{diaryInstructions}</p>
       <div className={s.grid}>
         <div>
           <Nutrition totals={totals} profile={profile}/>
@@ -189,7 +185,6 @@ export default function Diary() {
           </article>)}
           {!!totals.food.length && <button className={complete[day]?s.secondary:s.primary} disabled={busy}
             onClick={()=>change("complete",{day,done:!complete[day]})}>{complete[day]?"Reopen day ":"Finish day "}{day+1}</button>}
-          {complete[0] && day===0 && !complete[1] && <p>Day one saved. Open day two on {dayLabel(nextDay(profile.start))} to finish your diary.</p>}
           {reviewReady(diary)&&<div className={s.card}><h2>Ready to send both days?</h2>
             <p>You can reopen a day to make changes. Submitting locks both days and emails your report.</p>
             {confirm==="submit"?<>
@@ -198,7 +193,7 @@ export default function Diary() {
             </>:<button className={s.primary} disabled={busy} onClick={()=>setConfirm("submit")}>Submit both days →</button>}
           </div>}
         </div>
-      </div>}
+      </div>
       {message}
     </div>
   </div>;

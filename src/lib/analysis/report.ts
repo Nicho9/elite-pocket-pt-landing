@@ -1,4 +1,4 @@
-import { dayLabel, type Entry, goals, meals as mealTypes, nextDay, type Profile, type Report, round, summary } from "./diary";
+import { dayLabel, type Entry, goals, localDate, meals as mealTypes, nextDay, type Profile, type Report, round, summary } from "./diary";
 
 // Adapt Mike/4 to two days. Only compare logged values. The weekly protein-gap
 // rule needs five days, and progress claims need prior comparable observations.
@@ -25,7 +25,10 @@ export function buildReport(p: Profile, entries: Entry[]): Report {
   const peak = ranked[0], light = ranked[ranked.length - 1];
   const familiar = peak.items.slice().sort((a, b) => b.protein_g - a.protein_g)[0];
   // Store only the evidence needed to render both the diary and its email.
-  const dates=days.map((_,i)=>dayLabel(nextDay(p.start,i)));
+  // A diary submitted immediately covers two recent days with no supplied calendar dates.
+  const dates = nextDay(p.start) > localDate(p.zone)
+    ? ["Day 1", "Day 2"]
+    : days.map((_, i) => dayLabel(nextDay(p.start, i)));
   const activity=training.map(({day,title,time,minutes,rpe})=>({day,title,time,minutes,rpe}));
   const minutes=days[0].minutes+days[1].minutes;
   const nutrients=([

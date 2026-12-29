@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { deriveCaloriesFromMacros } from "./energy";
 
+export const diaryInstructions = "Complete both days now using your recent nutrition and training, or log your meals and workouts as you go.";
+
 export const goals = {
   "fat-loss": "Fat Loss",
   "muscle-gain": "Muscle Gain",
@@ -154,6 +156,5 @@ export function summary(entries: Entry[], day: number) {
   };
 }
 export function reviewReady(d: Diary) {
-  return !!d.profile && [0, 1].every((i) => d.complete[i] && summary(d.entries, i).food.length > 0) &&
-    nextDay(d.profile.start) <= localDate(d.profile.zone);
+  return !!d.profile && [0, 1].every((i) => d.complete[i] && summary(d.entries, i).food.length > 0);
 }
