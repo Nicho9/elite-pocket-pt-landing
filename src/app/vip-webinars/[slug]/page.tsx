@@ -26,6 +26,8 @@ import {
   WebinarProgress,
 } from "../_components/PostWorkoutWebinarContent";
 
+import BlueprintLesson from "../_components/BlueprintLesson";
+import { keepQuestion, lessons, matchesBlueprint, posters, resumeLesson } from "../_components/blueprintCourse";
 import PostWorkoutSales from "../_components/PostWorkoutSales";
 
 type DatabaseRecord = Record<string, unknown>;
@@ -605,6 +607,7 @@ export default function VipWebinarDetailPage() {
   const [sections, setSections] = useState<DatabaseRecord[]>([]);
   const [contentBlocks, setContentBlocks] = useState<DatabaseRecord[]>([]);
   const [quizQuestions, setQuizQuestions] = useState<DatabaseRecord[]>([]);
+  const [activeLesson, setActiveLesson] = useState(0);
   const [completedSectionIds, setCompletedSectionIds] = useState<string[]>([]);
   const [activeQuizSectionId, setActiveQuizSectionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -691,6 +694,7 @@ export default function VipWebinarDetailPage() {
               description: "You’ve built your post-workout plan. Choose how much support you’d like putting it into practice.",
             } : section);
           const sectionIds = loadedSections.map(sectionRecordId).filter(Boolean);
+          const guided = matchesBlueprint(sectionIds);
           registrationTracking.current = payload.tracking === true;
           // Only the learner route records participation. Catalogue and editor reads are inert.
           const synced = registrationTracking.current
@@ -707,18 +711,20 @@ export default function VipWebinarDetailPage() {
             return;
           }
           setWebinar(payload.webinar);
-          setSections(loadedSections);
+          setSections(guided ? loadedSections.map((section, i) => ({ ...section, title: lessons[i].title })) : loadedSections);
           setContentBlocks(sortByPosition(payload.contentBlocks));
-          setQuizQuestions(sortByPosition(payload.quizQuestions));
+          setQuizQuestions(sortByPosition(payload.quizQuestions).filter(question => !guided || keepQuestion(recordId(question))));
           sectionHistoryOwner.current = session && Array.isArray(progress.data?.completed_section_ids)
             ? session.user.id : "";
           const restored = synced?.sections;
           const local = session
             ? accountHistory(progress.data, session.user.id, slug, sectionIds)
             : readGuestProgress(slug, sectionIds);
-          setCompletedSectionIds(Array.isArray(restored)
+          const completed = Array.isArray(restored)
             ? sectionIds.filter(id => restored.includes(id))
-            : registrationTracking.current && !synced ? [] : local);
+            : registrationTracking.current && !synced ? [] : local;
+          setCompletedSectionIds(completed);
+          if (guided) setActiveLesson(resumeLesson(completed, window.location.hash));
           setIsGuestRegistration(!session);
           setIsLoading(false);
         } catch {
@@ -1036,11 +1042,21 @@ export default function VipWebinarDetailPage() {
     setQuizResultMessage("");
   }
 
+  const guided = slug === POST_WORKOUT_WEBINAR_SLUG && matchesBlueprint(sections.map(sectionRecordId));
+  function selectLesson(index: number) {
+    if (!guided || !lessons[index] || index > resumeLesson(completedSectionIds, "")) return;
+    lessonFocus.current = { sectionId: lessons[index].id };
+    setActiveLesson(index);
+    // Keep query attribution and legacy lesson anchors without growing the back stack.
+    window.history.replaceState(window.history.state, "", "#lesson-" + lessons[index].id);
+  }
+
   function leavePostWorkoutResult(continueLesson: boolean) {
     if (!postWorkoutResult) return;
     const index = sections.findIndex((section) => sectionRecordId(section) === postWorkoutResult.sectionId);
     const nextSection = continueLesson && postWorkoutResult.passed ? sections[index + 1] : null;
-    lessonFocus.current = { sectionId: nextSection ? sectionRecordId(nextSection) : postWorkoutResult.sectionId,
+    if (guided && nextSection) selectLesson(index + 1);
+    else lessonFocus.current = { sectionId: nextSection ? sectionRecordId(nextSection) : postWorkoutResult.sectionId,
       membership: continueLesson && postWorkoutResult.passed && postWorkoutResult.finalSection };
     closeQuiz();
   }
@@ -1050,10 +1066,10 @@ export default function VipWebinarDetailPage() {
     if (slug !== POST_WORKOUT_WEBINAR_SLUG || !pending || activeQuizSectionId) return;
     lessonFocus.current = null;
     const section = document.getElementById(`lesson-${pending.sectionId}`);
-    const target = section?.querySelector<HTMLElement>(pending.membership ? "[data-pwn-options]" : "h2");
+    const target = guided && pending.membership ? document.querySelector<HTMLElement>("[data-pwn-options]") : section?.querySelector<HTMLElement>(pending.membership ? "[data-pwn-options]" : "h2");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [slug, activeQuizSectionId]);
+  }, [slug, guided, activeLesson, activeQuizSectionId]);
 
   function updateAnswer(questionId: string, answer: string) {
     setAnswers((current) => ({
@@ -1307,6 +1323,25 @@ export default function VipWebinarDetailPage() {
           <p className="mt-8 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
             {errorMessage}
           </p>
+        ) : webinar && guided ? (
+          <BlueprintLesson
+            title={readString(webinar, ["title", "name"]) || "The Post-Workout Nutrition Blueprint"}
+            index={activeLesson} completed={completedSectionIds} onSelect={selectLesson}
+            saving={postWorkoutSaveStatus === "saving"} failed={postWorkoutSaveStatus === "failed"}
+            resumeUnavailable={resumeUnavailable}
+            questions={quizQuestions.filter(q => q.section_id === lessons[activeLesson].id).length}
+            onCheck={() => openQuiz(lessons[activeLesson].id)}
+            calculator={completedSectionIds.includes(lessons[4].id) ? <PostWorkoutNutritionCalculator /> : null}
+            blocks={contentBlocks.filter(block => block.section_id === lessons[activeLesson].id).map(block => {
+              const id = recordId(block);
+              return {
+                id, type: readString(block, ["content_type", "type"]).toLowerCase(),
+                title: contentTitle(block), body: contentText(block),
+                url: readString(block, ["media_url", "video_url", "embed_url"]),
+                poster: posters[id] ? supabase.storage.from("vip-webinar-thumbnails").getPublicUrl(posters[id]).data.publicUrl : undefined,
+              };
+            })}
+          />
         ) : webinar ? (
           <>
             <div data-pwn-intro={isPostWorkoutWebinar || undefined} className="mt-8 rounded-[2rem] border border-[#E1E7F0] bg-white p-6 shadow-[0_22px_64px_rgba(15,23,42,0.08)] sm:p-10">
@@ -1538,15 +1573,7 @@ export default function VipWebinarDetailPage() {
                                       src={mediaUrl}
                                       poster={isPostWorkout
                                         ? (() => {
-                                            const thumbnails: Record<string, string> = {
-                                              "c8d2b1dd-9b26-4d04-99ba-f7eb5ce61eb1": "EPP_Masterclass_Video01_thumbnail_PROPOSED.png",
-                                              "6cfd1616-d24f-4e1a-9627-a357935a50b6": "EPP_Masterclass_Video03_thumbnail_PROPOSED.png",
-                                              "332888a1-4db4-4a39-99d2-9e05bc09e002": "EPP_Masterclass_Video04_thumbnail_PROPOSED.png",
-                                              "60fb6ee0-b4e9-4368-a784-f3696eacf8bb": "EPP_Masterclass_Video05_thumbnail_PROPOSED.png",
-                                              "919d71f6-7143-4d75-b10f-f4ff3f30f5f4": "Video06_Thumbnail.jpg",
-                                              "216803af-c70a-4457-984b-6dc6848502be": "Video-07-Thumbnail.jpg",
-                                            };
-                                            const thumbnail = thumbnails[blockId];
+                                            const thumbnail = posters[blockId];
                                             return thumbnail
                                               ? supabase.storage.from("vip-webinar-thumbnails").getPublicUrl(thumbnail).data.publicUrl
                                               : undefined;

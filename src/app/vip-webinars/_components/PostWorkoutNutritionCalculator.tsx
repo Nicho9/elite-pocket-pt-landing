@@ -102,8 +102,8 @@ export default function PostWorkoutNutritionCalculator() {
     <section data-pwn-calculator aria-labelledby={`${prefix}-title`} className="mt-6 min-w-0 overflow-hidden rounded-[1.5rem] border border-[#D8E4F5] bg-[#F8FAFE] shadow-[0_16px_36px_rgba(15,23,42,0.055)]">
       <header className="border-b border-[#D8E4F5] bg-white p-5 sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Coach Mike’s recovery guide</p>
-        <h3 id={`${prefix}-title`} className="mt-3 text-2xl font-bold tracking-tight text-[#101B35] sm:text-3xl">Your session. Your next step.</h3>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-[#475569]">Turn your workout details into practical protein, refuelling and hydration guidance. Enter your details below; your recovery targets update immediately. Explore the science behind them when you’re ready.</p>
+        <h3 id={`${prefix}-title`} className="mt-3 text-2xl font-bold tracking-tight text-[#101B35] sm:text-3xl">Your personalised targets</h3>
+        <p className="mt-3 max-w-2xl text-base leading-7 text-[#475569]">Enter your session details to see your protein, carbohydrate and hydration guidance.</p>
         <p className="mt-3 text-sm font-medium leading-6 text-[#526174]">Your entries stay in this page. Nothing is saved or sent. Reloading clears your entries.</p>
       </header>
 
@@ -131,11 +131,17 @@ export default function PostWorkoutNutritionCalculator() {
               className="min-h-12 rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#334155] transition hover:border-[#1157D8] hover:text-[#1157D8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1157D8]">
               Clear my entries
             </button>
+            {result && <button type="button" className="ml-2 min-h-12 rounded-lg bg-[#1157D8] px-4 font-semibold text-white"
+              onClick={() => {
+                const targets = document.getElementById(prefix + "-results");
+                targets?.focus({ preventScroll: true });
+                targets?.scrollIntoView({ block: "start" });
+              }}>See my targets ↓</button>}
           </form>
         </section>
 
         <section data-pwn-calculator-stage="2" data-pwn-calculator-results aria-labelledby={`${prefix}-results`}>
-          <p data-pwn-eyebrow>Stage 2</p><h4 id={`${prefix}-results`}>Your recovery targets</h4>
+          <p data-pwn-eyebrow>Stage 2</p><h4 id={`${prefix}-results`} tabIndex={-1} className="scroll-mt-10">Your recovery targets</h4>
           <p data-pwn-session-summary>{result ? result.sessionSummary : `Complete the nine session inputs for recovery guidance. ${remaining} ${remaining === 1 ? "field needs" : "fields need"} a valid answer.`}</p>
           <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
             {result ? `Recovery guidance updated. Protein ${result.protein.minGrams} to ${result.protein.maxGrams} grams per feeding. ${result.carbohydrate.label}.${result.carbohydrate.gramsPerHour ? ` Conditional carbohydrate range ${result.carbohydrate.gramsPerHour.min} to ${result.carbohydrate.gramsPerHour.max} grams per hour.` : mealCarbohydrate ? ` Practical meal-planning carbohydrate range ${mealCarbohydrate.minGrams} to ${mealCarbohydrate.maxGrams} grams per post-workout meal.` : ""} ${result.hydration.advice}` : "Recovery guidance will appear when all inputs are valid."}
@@ -163,19 +169,28 @@ export default function PostWorkoutNutritionCalculator() {
               <p>{result ? result.hydration.advice : "Perceived sweating guides practical advice, not a calculated fluid deficit."}</p>
             </article>
           </div>
-          <PostWorkoutDailyCarbohydrateReference weightKg={inputs.weightKg} trainingDemand={dailyTrainingDemand} onTrainingDemandChange={setDailyTrainingDemand} />
+          <details className="mt-4">
+            <summary className="min-h-12 cursor-pointer py-3 font-bold text-[#1157D8]">Estimate my full day’s carbohydrate needs</summary>
+            <PostWorkoutDailyCarbohydrateReference weightKg={inputs.weightKg} trainingDemand={dailyTrainingDemand} onTrainingDemandChange={setDailyTrainingDemand} />
+          </details>
         </section>
 
         <section data-pwn-calculator-stage="3" aria-labelledby={`${prefix}-understand`}>
-          <p data-pwn-eyebrow>Stage 3</p><h4 id={`${prefix}-understand`}>Understand your prescription</h4>
+          <p data-pwn-eyebrow>Stage 3</p><h4 id={`${prefix}-understand`}>Understand your targets</h4>
           <p data-pwn-session-summary>Educational guidance for your recovery, not an individual clinical prescription.</p>
-          {result && <div data-pwn-interpretation>
-            <div><h5>Your protein feeding</h5><p>{result.ageGuidance}</p></div>
-            <div><h5>Why this guidance: carbohydrate</h5><p>{result.carbohydrate.reason}</p>{mealCarbohydrate && <p>{result.carbohydrate.explanation}</p>}</div>
-            <div><h5>Why this guidance: hydration</h5><p>{result.hydration.reason}</p></div>
-            <div><h5>Make it work for your goal</h5><p>{result.goalGuidance}</p><p>{result.heightGuidance}</p></div>
-          </div>}
-          <PostWorkoutRecoveryEducation />
+          {result && <details>
+            <summary className="min-h-12 cursor-pointer py-3 font-bold text-[#1157D8]">Why these targets suit this session</summary>
+            <div data-pwn-interpretation>
+              <div><h5>Your protein feeding</h5><p>{result.ageGuidance}</p></div>
+              <div><h5>Why this guidance: carbohydrate</h5><p>{result.carbohydrate.reason}</p>{mealCarbohydrate && <p>{result.carbohydrate.explanation}</p>}</div>
+              <div><h5>Why this guidance: hydration</h5><p>{result.hydration.reason}</p></div>
+              <div><h5>Make it work for your goal</h5><p>{result.goalGuidance}</p><p>{result.heightGuidance}</p></div>
+            </div>
+          </details>}
+          <details className="mt-4">
+            <summary className="min-h-12 cursor-pointer py-3 font-bold text-[#1157D8]">More on recovery and protein quality</summary>
+            <PostWorkoutRecoveryEducation />
+          </details>
         </section>
       </div>
 

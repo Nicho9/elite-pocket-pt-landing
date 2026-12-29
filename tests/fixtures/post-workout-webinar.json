@@ -646,28 +646,28 @@
     {
       "id": "5db5a436-4260-4118-96e8-6400de127166",
       "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
-      "question_text": "Two people complete the same resistance-training session. One eats breakfast and the other skips it. What information is most useful when assessing their recovery nutrition?",
+      "question_text": "Why is strategically timing a post-workout meal important for optimising recovery and training adaptation?",
       "options": [
-        "Their total nutrient intake, previous meals and recovery demands",
-        "Whether they ate breakfast before 9 a.m.",
-        "Which person consumed fewer calories at breakfast",
-        "Whether they used a protein shake immediately after training"
+        "It provides protein and other relevant nutrients during recovery, supporting muscle protein synthesis, glycogen replenishment and adaptation to training.",
+        "It guarantees that all consumed protein is converted directly into new muscle tissue.",
+        "It prevents muscle protein breakdown completely for the remainder of the day.",
+        "It eliminates the need to consider nutritional intake during the rest of the day."
       ],
-      "correct_answer": "Their total nutrient intake, previous meals and recovery demands",
+      "correct_answer": "It provides protein and other relevant nutrients during recovery, supporting muscle protein synthesis, glycogen replenishment and adaptation to training.",
       "sort_order": 1,
       "created_at": "2026-11-23T07:50:01.786522+00:00"
     },
     {
       "id": "0df66185-afbe-4326-86a9-dc5767b081f3",
       "section_id": "564ee7d2-3e0b-416c-b60c-1676238365fe",
-      "question_text": "An athlete finishes resistance training and wants to support muscle adaptation. Which nutritional strategy is most appropriate?",
+      "question_text": "Following resistance training, why is consuming an appropriate serving of high-quality protein in the post-workout period an important sports nutrition strategy?",
       "options": [
-        "Consume as much protein as possible immediately after training",
-        "Prioritise adequate daily protein and include protein around training",
-        "Avoid protein until muscle protein breakdown has stopped",
-        "Replace dietary protein with carbohydrates after every session"
+        "It supplies essential amino acids, particularly leucine, to support the exercise-induced muscle protein synthesis response and subsequent muscle remodelling.",
+        "It immediately stops all muscle protein breakdown and prevents muscle damage.",
+        "It ensures that every gram of protein consumed is converted directly into new muscle tissue.",
+        "It replaces the need for adequate protein intake at other meals throughout the day."
       ],
-      "correct_answer": "Prioritise adequate daily protein and include protein around training",
+      "correct_answer": "It supplies essential amino acids, particularly leucine, to support the exercise-induced muscle protein synthesis response and subsequent muscle remodelling.",
       "sort_order": 2,
       "created_at": "2026-11-23T07:50:01.786522+00:00"
     },
@@ -702,14 +702,14 @@
     {
       "id": "8e31f1e2-5bf4-42f0-a215-ba81acecf18e",
       "section_id": "57a7a39f-13a3-4cc5-a0cc-1d21f68e12ea",
-      "question_text": "A recreational gym user finishes resistance training after eating a protein-containing meal shortly beforehand. Which statement best describes their post-workout protein needs?",
+      "question_text": "An athlete consumes a protein-rich meal approximately 90 minutes before resistance training. Why is post-workout protein intake still an important part of their recovery strategy?",
       "options": [
-        "They must consume another protein serving within 30 minutes",
-        "Their previous meal and total daily protein intake influence timing needs",
-        "Protein becomes unnecessary for the remainder of the day",
-        "Only carbohydrate intake influences muscle protein synthesis"
+        "The pre-workout meal helps provide amino acids during training and early recovery; however, post-workout protein feeding helps sustain amino acid availability and supports muscle protein synthesis and remodelling during the recovery period.",
+        "The pre-workout meal provides all the amino acids required for recovery, making further protein intake unnecessary.",
+        "Protein consumed after training is only beneficial if the athlete has trained in a fasted state.",
+        "Post-workout protein is primarily required to replace muscle glycogen rather than support muscle protein synthesis."
       ],
-      "correct_answer": "Their previous meal and total daily protein intake influence timing needs",
+      "correct_answer": "The pre-workout meal helps provide amino acids during training and early recovery; however, post-workout protein feeding helps sustain amino acid availability and supports muscle protein synthesis and remodelling during the recovery period.",
       "sort_order": 2,
       "created_at": "2026-11-23T08:12:22.030945+00:00"
     },
@@ -758,14 +758,14 @@
     {
       "id": "811ecb48-d0fa-4275-afee-92fd16c38909",
       "section_id": "4b0373cd-000f-4475-9615-3ed3b2b34170",
-      "question_text": "A strength athlete believes that consuming more than 40 g of protein in one meal is automatically wasted. Which explanation is most scientifically accurate?",
+      "question_text": "An athlete consumes 60 g of high-quality protein in a post-workout meal. Which statement best describes what happens to that protein?",
       "options": [
-        "The body cannot digest more than 40 g of protein",
-        "All protein above 40 g is immediately excreted unchanged",
-        "A 40 g serving guarantees maximal hypertrophy for everyone",
-        "There is no universal 40 g absorption ceiling, and responses depend on context"
+        "The protein is digested and its amino acids absorbed. How much contributes to muscle protein synthesis depends on the training stimulus, individual requirements and the body's anabolic response.",
+        "Only the first 40 g can be absorbed; the remaining 20 g is wasted.",
+        "All 60 g must be used exclusively for muscle protein synthesis.",
+        "Once muscle protein synthesis is stimulated, any additional absorbed amino acids have no physiological function."
       ],
-      "correct_answer": "There is no universal 40 g absorption ceiling, and responses depend on context",
+      "correct_answer": "The protein is digested and its amino acids absorbed. How much contributes to muscle protein synthesis depends on the training stimulus, individual requirements and the body's anabolic response.",
       "sort_order": 3,
       "created_at": "2026-11-23T08:35:43.309839+00:00"
     },
@@ -814,28 +814,28 @@
     {
       "id": "6e8ef9c6-162f-44df-bf58-a96dd8439499",
       "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
-      "question_text": "An athlete finishes a glycogen-depleting session and has another demanding workout in three hours. Which meal strategy is most practical when rapid carbohydrate replenishment is required?",
+      "question_text": "An athlete completes a glycogen-depleting training session and has another demanding session in three hours. Why might a lower-fat, carbohydrate-rich post-workout meal be advantageous?",
       "options": [
-        "A very high-fat meal with little carbohydrate",
-        "A lower-fat, carbohydrate-rich meal with suitable protein and fluids",
-        "A fat-only meal because fat empties from the stomach fastest",
-        "Avoiding carbohydrate until after the next session"
+        "It prioritises carbohydrate availability for glycogen replenishment while potentially supporting faster gastric emptying and more comfortable digestion when recovery time is limited.",
+        "Dietary fat prevents carbohydrates from being absorbed after exercise.",
+        "Dietary fat completely stops muscle glycogen synthesis until digestion is finished.",
+        "All post-workout meals must be fat-free to maximise training adaptation."
       ],
-      "correct_answer": "A lower-fat, carbohydrate-rich meal with suitable protein and fluids",
+      "correct_answer": "It prioritises carbohydrate availability for glycogen replenishment while potentially supporting faster gastric emptying and more comfortable digestion when recovery time is limited.",
       "sort_order": 1,
       "created_at": "2026-11-23T09:01:39.528232+00:00"
     },
     {
       "id": "8913ac62-7c35-43ba-a408-3f65fd34357d",
       "section_id": "d6f07b18-b50f-46b1-9822-45436c5eeaa4",
-      "question_text": "A gym user claims that dietary fat prevents protein absorption after training. Which explanation is most accurate?",
+      "question_text": "Why is it generally advisable to avoid a high-fat meal immediately after training when the goal is to optimise the delivery of nutrients for recovery?",
       "options": [
-        "Fat can influence gastric emptying, but it does not prevent normal protein digestion and absorption",
-        "Fat permanently blocks amino acid transport into the bloodstream",
-        "All protein consumed with fat is excreted unchanged",
-        "Protein can only be absorbed when a meal contains no dietary fat"
+        "A high-fat meal can slow gastric emptying, potentially delaying the delivery of protein and carbohydrates to the small intestine. Prioritising an easily digested meal containing appropriate protein and carbohydrates can support timely nutrient availability for recovery.",
+        "Dietary fat prevents protein and carbohydrate absorption entirely.",
+        "Consuming dietary fat after training permanently suppresses muscle protein synthesis.",
+        "Dietary fat is required immediately after training to stimulate muscle glycogen synthesis."
       ],
-      "correct_answer": "Fat can influence gastric emptying, but it does not prevent normal protein digestion and absorption",
+      "correct_answer": "A high-fat meal can slow gastric emptying, potentially delaying the delivery of protein and carbohydrates to the small intestine. Prioritising an easily digested meal containing appropriate protein and carbohydrates can support timely nutrient availability for recovery.",
       "sort_order": 2,
       "created_at": "2026-11-23T09:01:39.528232+00:00"
     },

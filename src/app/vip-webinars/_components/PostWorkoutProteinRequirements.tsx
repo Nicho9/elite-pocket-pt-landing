@@ -31,7 +31,7 @@ export function parseProteinRequirements(body: string) {
 }
 
 type IconKind = "person" | "calendar" | "scale" | "dumbbell" | "battery" | "nutrition" | "physiology" | "microscope" | "quote";
-function TeachingIcon({ kind }: { kind: IconKind }) {
+export function TeachingIcon({ kind }: { kind: IconKind }) {
   // Uses the website's existing inline-SVG, 24-unit / 1.75px stroke convention.
   const paths: Record<IconKind, React.ReactNode> = {
     person: <><circle cx="12" cy="4" r="2" /><path d="M6 9h12M9 9v6l-2 6m8-12v6l2 6M9 15h6" /></>,

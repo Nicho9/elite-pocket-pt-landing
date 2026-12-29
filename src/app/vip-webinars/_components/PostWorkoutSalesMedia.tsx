@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { coachEpisodeBriefs, testimonialBriefs, isApprovedSalesVideo, isWorkWithUsVideo, type SalesVideo, type SalesTestimonial, type SalesMediaConfig } from "./postWorkoutSalesAssets";
 
 export function ApprovedSalesVideo({ video, introduction = false }: { video?: SalesVideo; introduction?: boolean }) {
@@ -77,87 +77,135 @@ export function FounderVideo({ media, block }: {
 }
 
 
-function PublishedSamTestimonial() {
+// The guided finale presents these same approved players in dialogs. Other
+// consumers keep the original inline videos and captions.
+export type ClipProps = { title: string; poster?: string; duration?: string; children: ReactNode };
+type Presentation = { Card?: ComponentType<ClipProps> };
+
+function PublishedSamTestimonial({ Card }: Presentation) {
+  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Thumbnail.jpg";
+  const content = <>
+    <video
+      controls
+      playsInline
+      preload={Card ? "none" : "metadata"}
+      aria-label="Sam — Elite Pocket PT VIP client testimonial"
+      poster={poster}
+      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4"
+      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
+    />
+    <figcaption className="mt-3 text-center">
+      <strong>Sam, 39</strong>
+      <p>VIP Client · Washington, D.C., USA</p>
+    </figcaption>
+  </>;
   return (
     <figure data-sales-media-slot="testimonial-01" data-orientation="portrait">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        aria-label="Sam — Elite Pocket PT VIP client testimonial"
-        poster="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Thumbnail.jpg"
-        src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4"
-        className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
-      />
-      <figcaption className="mt-3 text-center">
-        <strong>Sam, 39</strong>
-        <p>VIP Client · Washington, D.C., USA</p>
-      </figcaption>
+      {Card ? <Card title="Sam, 39" poster={poster}>{content}</Card> : content}
     </figure>
   );
 }
 
-export function ApprovedMemberTestimonials({ members }: { members: SalesTestimonial[] }) {
+function PublishedNadiaTestimonial({ Card }: Presentation) {
+  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Nadia_Thumbnail.jpg";
+  const content = <>
+    <video
+      controls
+      playsInline
+      preload={Card ? "none" : "metadata"}
+      aria-label="Nadia — Elite Pocket PT VIP client testimonial"
+      poster={poster}
+      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Nadia_New_York_1080x1920.mp4"
+      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
+    />
+    <figcaption className="mt-3 text-center">
+      <strong>Nadia, 36</strong>
+      <p>VIP Client · New York, USA</p>
+    </figcaption>
+  </>;
+  return (
+    <figure data-sales-media-slot="testimonial-02" data-orientation="portrait">
+      {Card ? <Card title="Nadia, 36" poster={poster}>{content}</Card> : content}
+    </figure>
+  );
+}
+
+export function ApprovedMemberTestimonials({ members, Card }: Presentation & { members: SalesTestimonial[] }) {
   return <div data-sales-testimonials><div data-sales-testimonial-grid>{testimonialBriefs.map((brief, index) => {
     // Explicit slot numbers support out-of-order delivery. Legacy array entries
     // keep their position; missing approval never shifts another person's slot.
     const member = members.find(item => item.slot === brief.slot) ?? (members[index]?.slot ? undefined : members[index]);
     const approved = member?.marketingConsentConfirmed === true && member.memberName.trim() && member.category.trim() &&
       member.video.orientation === "portrait" && isApprovedSalesVideo(member.video);
-    return approved ? <div key={brief.slot} data-sales-media-slot={`testimonial-${brief.slot}`}><Member member={member} /></div>
-      : brief.slot === "01" && !member
-      ? <PublishedSamTestimonial key={brief.slot} />
+    if (approved) {
+      const content = <Member member={member} />;
+      return <div key={brief.slot} data-sales-media-slot={`testimonial-${brief.slot}`}>
+        {Card ? <Card title={member.memberName} poster={member.video.poster}>{content}</Card> : content}
+      </div>;
+    }
+    return brief.slot === "01" && !member
+      ? <PublishedSamTestimonial Card={Card} key={brief.slot} />
+      : brief.slot === "02" && !member
+      ? <PublishedNadiaTestimonial Card={Card} key={brief.slot} />
       : <SalesVideoSlot key={brief.slot} brief={{ id: `testimonial-${brief.slot}`, title: `Client Testimonial ${brief.slot}`, category: "Client experience", targetDuration: "30–60 seconds", orientation: "portrait", ordinal: brief.slot }} />;
   })}</div></div>;
 }
 
 
-function PublishedTrainingPhilosophy() {
+function PublishedTrainingPhilosophy({ Card }: Presentation) {
+  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Training_Philosophy_Thumbnail_1080x1920.png";
+  const content = <>
+    <video
+      controls
+      playsInline
+      preload={Card ? "none" : "metadata"}
+      aria-label="My Training Philosophy — Coach Mike"
+      poster={poster}
+      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
+      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/My-Training-Philosophy.mp4"
+    />
+    <figcaption className="mt-3 text-center font-semibold">
+      My Training Philosophy
+    </figcaption>
+  </>;
   return (
     <figure data-sales-media-slot="training" className="w-full">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        aria-label="My Training Philosophy — Coach Mike"
-        poster="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Training_Philosophy_Thumbnail_1080x1920.png"
-        className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
-        src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/My-Training-Philosophy.mp4"
-      />
-      <figcaption className="mt-3 text-center font-semibold">
-        My Training Philosophy
-      </figcaption>
+      {Card ? <Card title="My Training Philosophy" poster={poster} duration="0:58">{content}</Card> : content}
     </figure>
   );
 }
 
 
-function PublishedNutritionPhilosophy() {
+function PublishedNutritionPhilosophy({ Card }: Presentation) {
+  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/Video08_Thumbnail_1080x1920.jpg";
+  const content = <>
+    <video
+      controls
+      playsInline
+      preload={Card ? "none" : "metadata"}
+      aria-label="My Nutrition Philosophy — Coach Mike"
+      poster={poster}
+      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
+      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Video08_My_Nutrition_Philosophy_1080x1920%20%281%29.mp4"
+    />
+    <figcaption className="mt-3 text-center font-semibold">
+      My Nutrition Philosophy
+    </figcaption>
+  </>;
   return (
     <figure data-sales-media-slot="nutrition" className="w-full">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        aria-label="My Nutrition Philosophy — Coach Mike"
-        poster="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/Video08_Thumbnail_1080x1920.jpg"
-        className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
-        src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Video08_My_Nutrition_Philosophy_1080x1920%20%281%29.mp4"
-      />
-      <figcaption className="mt-3 text-center font-semibold">
-        My Nutrition Philosophy
-      </figcaption>
+      {Card ? <Card title="My Nutrition Philosophy" poster={poster} duration="0:57">{content}</Card> : content}
     </figure>
   );
 }
 
 // The two published recordings are pinned, including their poster URLs.
 // The legacy philosophy configuration cannot override them or add an episode.
-export function CoachPhilosophySeries() {
+export function CoachPhilosophySeries({ Card }: Presentation) {
   return <section data-sales-coach-series><header><p data-sales-label>Behind the System — with Coach Mike</p><h3>The thinking behind your coaching system.</h3><p>Explore the principles and purpose behind Elite Pocket PT. All viewing is optional.</p></header>
     <div data-sales-video-grid>
-      <PublishedNutritionPhilosophy />
-      <PublishedTrainingPhilosophy />
+      <PublishedNutritionPhilosophy Card={Card} />
+      <PublishedTrainingPhilosophy Card={Card} />
     </div>
   </section>;
 }

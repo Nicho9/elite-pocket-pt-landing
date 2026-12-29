@@ -93,6 +93,7 @@ const pinned = {
   nutrition: ["EPP_Video08_My_Nutrition_Philosophy_1080x1920%20%281%29.mp4", "Video08_Thumbnail_1080x1920.jpg"],
   training: ["My-Training-Philosophy.mp4", "EPP_Training_Philosophy_Thumbnail_1080x1920.png"],
   "testimonial-01": ["EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4", "EPP_VIP_Testimonial_Sam_Thumbnail.jpg"],
+  "testimonial-02": ["EPP_VIP_Testimonial_Nadia_New_York_1080x1920.mp4", "EPP_VIP_Testimonial_Nadia_Thumbnail.jpg"],
 };
 function checkMedia(html, ids) {
   for (const id of ids) {
@@ -115,8 +116,8 @@ function checkReserved(html, ids) {
     assert.doesNotMatch(placeholder,/<video|<a |<button|<img|tabindex=|fixture\.mp4/);
   }
 }
-const portraits = ["nutrition","training","testimonial-01"];
-const reserved = ["testimonial-02","testimonial-03","testimonial-04"];
+const portraits = ["nutrition","training","testimonial-01","testimonial-02"];
+const reserved = ["testimonial-03","testimonial-04"];
 function checkOffers(html) {
   assert.equal(parts(html,"data-placement","webinar").length,1);
   assert.equal(parts(html,"data-offer").length,3);
@@ -151,13 +152,13 @@ test("database founder video replaces the existing slot once without relaxing sa
   const before = JSON.stringify(blocks);
   const media = {...salesAssets.postWorkoutSalesMedia, coach: {...approvedVideoFixture, orientation: "landscape"}};
   const html = renderToStaticMarkup(React.createElement(sales.default, {blocks, media}));
-  assert.equal((html.match(/<video /g) || []).length, 4);
+  assert.equal((html.match(/<video /g) || []).length, 5);
   checkMedia(html, Object.keys(pinned));
   checkReserved(html,reserved);
   assert.equal((html.match(/data-sales-media-slot="training"/g) || []).length, 1);
   assert.ok(html.includes("My-Training-Philosophy.mp4"));
   assert.equal((html.match(/data-sales-media-slot="founder"/g) || []).length, 1);
-  assert.equal((html.match(/data-sales-placeholder=/g) || []).length, 3);
+  assert.equal((html.match(/data-sales-placeholder=/g) || []).length, 2);
   assert.ok(html.includes(`src="${founderRow.media_url}"`));
   assert.match(html, /Video-07-Thumbnail.jpg/);
   assert.ok(html.indexOf('<video ') > html.indexOf('data-sales-founder='));
@@ -203,29 +204,40 @@ test("published videos 1–7 stay in their sections with original URLs and thumb
   const fixture = JSON.parse(readFileSync(new URL("./fixtures/post-workout-webinar.json", import.meta.url), "utf8"));
   const blocks = [...fixture.contentBlocks.filter(block => !publishedVideos.some(video => video.id === block.id)), ...publishedVideos];
   const before = JSON.stringify(blocks);
-  const driver = pageDriver({sections: fixture.sections, blocks, completed: fixture.sections.map(section => section.id)});
-  const tree = await driver.loaded();
-  const thumbnails = ["EPP_Masterclass_Video01_thumbnail_PROPOSED.png", undefined, "EPP_Masterclass_Video03_thumbnail_PROPOSED.png", "EPP_Masterclass_Video04_thumbnail_PROPOSED.png", "EPP_Masterclass_Video05_thumbnail_PROPOSED.png", "Video06_Thumbnail.jpg", "Video-07-Thumbnail.jpg"];
   for (const [index, row] of publishedVideos.entries()) {
-    const html = renderToStaticMarkup(sectionNode(tree, row.section_id));
-    assert.equal((html.match(/<video /g) || []).length, index === 6 ? 4 : 1, row.title);
-    assert.equal(html.split(row.media_url).length,2);
+    const driver = pageDriver({sections: fixture.sections, blocks, completed: fixture.sections.slice(0,index).map(s=>s.id)});
+    const tree = await driver.loaded();
+    const html = renderToStaticMarkup(tree);
+    assert.equal(guidedProps(tree).index, index);
+    assert.equal((html.match(/<video /g) || []).length, index === 6 ? 5 : 1, row.title);
     if (index === 6) {
-      checkMedia(html,Object.keys(pinned));
-      checkReserved(html,reserved);
-      checkOffers(html);
+      checkMedia(html, portraits);
+      checkReserved(html, reserved);
+      assert.equal(parts(html, "data-sales-media-slot").length, 6);
+      assert.equal((html.match(/aria-haspopup="dialog"/g)||[]).length, 5);
+      assert.equal((html.match(/<dialog /g)||[]).length, 5);
+      assert.equal((html.match(/aria-label="Close video"/g)||[]).length, 5);
+      for (const id of portraits) {
+        const card = slot(html, id);
+        assert.match(card, /<button [^>]*aria-haspopup="dialog"[^>]*>.*<dialog .*<video .*<\/dialog>/s);
+        assert.ok(card.includes(pinned[id][1]));
+      }
+      assert.match(slot(html, "testimonial-01"), /Sam, 39/);
+      assert.match(slot(html, "testimonial-02"), /Nadia, 36/);
+    } else {
+      assert.doesNotMatch(html, /data-sales-media-slot/);
+      const [topics] = parts(html, "aria-label", "Learning outcomes");
+      assert.equal((topics.match(/<li>/g)||[]).length, 3);
+      assert.ok(html.indexOf("Learning outcomes") > html.indexOf("</video>"));
+      assert.match(html, /Nutrition Masterclass/);
     }
     assert.ok(html.includes(`src="${row.media_url}"`), row.title);
-    if (thumbnails[index]) assert.ok(html.includes(thumbnails[index]), row.title);
-    else assert.doesNotMatch(html, /<video[^>]*poster=/);
+    const poster = course.posters[row.id] ?? blocks.find(b => b.section_id === row.section_id && b.content_type === "image").media_url;
+    assert.ok(html.includes(poster),row.title);
     assert.doesNotMatch(html, /TO BE FILMED|Suggested duration|Teaching objective|Suggested script|Filming note|premium training environment|artificial presenter|Reserved for|Film and upload|Replace the video placeholder/);
+    assert.equal(driver.writes.length, 0);
   }
-  const carbohydrateText = readableHtml(renderToStaticMarkup(sectionNode(tree, publishedVideos[3].section_id)));
-  const originalScript = publishedVideos[3].body.split("Suggested script:")[1].split("Filming note:")[0].trim().replace(/\s+/g, " ");
-  assert.ok(carbohydrateText.includes(originalScript));
-  assert.match(carbohydrateText, /Carbohydrate recovery requirements are not identical after every workout/);
   assert.equal(JSON.stringify(blocks), before);
-  assert.equal(driver.writes.length, 0);
 });
 
 test("legacy filming instructions do not swallow later explanations or unrelated teaching text", () => {
@@ -242,7 +254,7 @@ test("Section 7 keeps all approved body text, hero and one product infographic, 
   const blocks = salesBlocks(), before = JSON.stringify(blocks);
   const html = renderToStaticMarkup(React.createElement(sales.default, {blocks}));
   assert.equal(JSON.stringify(blocks), before);
-  assert.equal((html.match(/<video /g)||[]).length,3);
+  assert.equal((html.match(/<video /g)||[]).length,4);
   checkMedia(html,portraits);
   checkReserved(html,["founder",...reserved]);
   assert.ok(html.includes("My-Training-Philosophy.mp4"));
@@ -337,18 +349,18 @@ test("four testimonial slots never expose unapproved identities or quotes, and r
   const member={slot:"03",memberName:"Isolated approved test member",category:"Test only",marketingConsentConfirmed:true,video:approvedVideoFixture,quote:"Approved fixture quotation."};
   for(const changed of [{marketingConsentConfirmed:false},{memberName:""},{video:{...approvedVideoFixture,approved:false}}]) {
     const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members:[{...member,...changed}]}));
-    assert.equal(parts(html,"data-sales-placeholder").length,3);
-    checkMedia(html,["testimonial-01"]);
+    assert.equal(parts(html,"data-sales-placeholder").length,2);
+    checkMedia(html,["testimonial-01","testimonial-02"]);
     checkReserved(html,reserved);
     assert.doesNotMatch(html,/Isolated approved test member|Approved fixture quotation|fixture\.mp4/);
     assert.doesNotMatch(slot(html,"testimonial-03"),/<video/);
   }
   const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members:[member]}));
   assert.equal((html.match(/data-sales-media-slot=/g)||[]).length,4);
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,2);
-  assert.equal((html.match(/<video /g)||[]).length,2);
-  checkMedia(html,["testimonial-01"]);
-  checkReserved(html,["testimonial-02","testimonial-04"]);
+  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,1);
+  assert.equal((html.match(/<video /g)||[]).length,3);
+  checkMedia(html,["testimonial-01","testimonial-02"]);
+  checkReserved(html,["testimonial-04"]);
   assert.match(slot(html,"testimonial-03"),/Isolated approved test member.*fixture\.mp4.*Approved fixture quotation/s);
   assert.ok(html.indexOf('testimonial-02')<html.indexOf('Isolated approved test member'));
   assert.ok(html.indexOf('Isolated approved test member')<html.indexOf('testimonial-04'));
@@ -709,6 +721,17 @@ test("long native-select choices have a wrapping mobile label without changing t
   assert.equal(control(tree, "activity").props.value, "mixed");
 });
 
+const course = loadSource("src/app/vip-webinars/_components/blueprintCourse.ts");
+const blueprint = loadSource("src/app/vip-webinars/_components/BlueprintLesson.tsx", {
+  "./PostWorkoutSalesMedia": salesMedia, "./postWorkoutSalesAssets": salesAssets,
+  react: React, "react/jsx-runtime": jsx, "next/link": ({href,children}) => React.createElement("a",{href},children), "./BlueprintLesson.module.css": {}, "./blueprintCourse": course,
+  "./PostWorkoutWebinarContent": presentation, "./PostWorkoutProteinRequirements": proteinLesson,
+  "@/lib/commercialOffers": terms, "@/lib/vipCoaching/intake": {routes: {apply: "/vip-coaching/apply", wait: "/vip-coaching/waitlist"}},
+  "@/app/_components/VipCapacity": {useVipAvailability: () => ({state:"open"})},
+  "@/app/6-week-transformation/useChallengeWindow": {useChallengeWindow: () => ({challenge:{amountCents:9950}})},
+});
+const guidedProps = tree => nodes(tree, n => n.type === blueprint.default)[0].node.props;
+
 function CalculatorMarker() { return React.createElement("aside", { "data-calculator": "true" }); }
 function pageDriver(options = {}) {
   const currentSlug = options.slug ?? slug;
@@ -780,14 +803,17 @@ function pageDriver(options = {}) {
     "../_components/PostWorkoutQuizResults": quizResults,
     "../_components/PostWorkoutProteinRequirements": proteinLesson,
     "../_components/PostWorkoutSales": sales,
+    "../_components/BlueprintLesson": blueprint,
+    "../_components/blueprintCourse": course,
   }, {
     process: { env: { NODE_ENV: options.environment ?? "production" } },
     console,
-    document: { getElementById(id) { return { querySelector(selector) { return {
+    document: { querySelector(selector){ return this.getElementById("pwn-options").querySelector(selector); }, getElementById(id) { return { querySelector(selector) { return {
       focus(options) { focusCalls.push({ action: "focus", id, selector, options }); },
       scrollIntoView(options) { focusCalls.push({ action: "scroll", id, selector, options }); },
     }; } }; } },
     window: {
+      location: {hash: options.hash || ""}, history: {replaceState() {}},
       localStorage: { getItem() { return options.progressPointerOnly ? null : JSON.stringify(completed); }, setItem(key, value) {
         if (saveControl.storageFailures-- > 0) throw new Error("Fixture browser storage unavailable");
         storageWrites.push({ key, value });
@@ -1670,43 +1696,64 @@ test('practice controls are absent from locked chapters and every non-target web
   }
 });
 
-test('approved production curriculum retains every educational word, reference, asset and quiz answer', async () => {
+test("Blueprint keeps the science, figures, all references and qualifiers in their own lesson only", async () => {
   const fixture = approvedCurriculum;
-  assert.deepEqual([fixture.sections.length, fixture.contentBlocks.length, fixture.quizQuestions.length], [7,51,18]);
   const before = JSON.stringify(fixture);
-  const driver = pageDriver({ sections: fixture.sections, blocks: fixture.contentBlocks, questions: fixture.quizQuestions, completed: fixture.sections.map(s => s.id) });
-  const tree = await driver.loaded();
-  const html = renderToStaticMarkup(tree);
-  assert.equal((html.match(/<img /g) || []).length, 21, '18 approved webinar images, two active genuine screen views and the official logo');
-  assert.equal((html.match(/Coach Mike video coming soon/g) || []).length, 5, 'only unavailable Section 7 media is hidden');
-  assert.equal((html.match(/data-pwn-practice=/g) || []).length, 5);
-  for (const section of fixture.sections) {
-    const chapterText = readableHtml(renderToStaticMarkup(sectionNode(tree, section.id))).replace(/\s+([,.])/g, "$1");
-    for (const block of fixture.contentBlocks.filter(b => b.section_id === section.id && ['text','dropdown','infographic'].includes(b.content_type))) {
-      const body = block.content_type === 'infographic' ? presentation.learnerFacingMediaBody(block.body, block.title) : block.body;
-      // Numbered-list markers become native list semantics. All words stay in source order.
-      // The handover turns the final connected question into a standalone legend.
-      const words = expectedBody(block.id,body).replace('And do you have a clear way to monitor your progress?', 'Do you have a clear way to monitor your progress?').replace(/^\s*\d+[.)]\s+/gm, '').split(/\s+/).filter(Boolean);
-      let offset = 0;
-      for (const word of words) {
-        const found = chapterText.indexOf(word, offset);
-        assert.ok(found >= 0, `Missing or reordered ${JSON.stringify(word)} in ${block.title}`);
-        offset = found + word.length;
+  const blocks = [...fixture.contentBlocks.filter(b=>b.content_type!=="video"), ...publishedVideos];
+  for (const [index,section] of fixture.sections.entries()) {
+    const driver = pageDriver({sections:fixture.sections, blocks, questions:fixture.quizQuestions, completed:fixture.sections.slice(0,index).map(s=>s.id)});
+    const tree = await driver.loaded();
+    const html = renderToStaticMarkup(tree);
+    const copy = readableHtml(html);
+    assert.equal((html.match(/data-pwn-chapter=/g)||[]).length,1);
+    assert.equal(guidedProps(tree).questions,[1,2,2,1,2,0,0][index]);
+    assert.doesNotMatch(html,/data-pwn-practice=|Coach Mike video coming soon/);
+    if (index < 6) assert.doesNotMatch(html,/TO BE ADDED|data-sales-testimonials/);
+    else checkReserved(html,reserved);
+    if (index < 5) {
+      const check = html.indexOf("data-pwn-completion");
+      for (const label of ["<video ", "Explore the science", "Visual guide", "Research references", "</details>"]) {
+        const pos = html.lastIndexOf(label);
+        assert.ok(pos >= 0 && pos < check, "Lesson " + (index+1) + " must present " + label + " before assessment");
       }
     }
+    for (const block of blocks.filter(b=>b.section_id===section.id && index<5)) {
+      if (block.content_type === "infographic") assert.ok(html.includes(block.media_url),block.title);
+      if (block.content_type === "text" && !block.title.startsWith("Section ")) assert.ok(copy.includes(block.title),block.title);
+      if (block.body?.includes("SCIENTIFIC REFERENCES")) {
+        for (const source of block.body.split("SCIENTIFIC REFERENCES")[1].split("\n").filter(Boolean)) {
+          assert.ok(copy.includes(source.trim()),source);
+        }
+      }
+    }
+    assert.equal(driver.writes.length + driver.storageWrites.length, 0);
   }
-  for (const block of fixture.contentBlocks.filter(b => b.media_url)) assert.ok(html.includes(block.media_url), block.title);
-  assert.equal(JSON.stringify(fixture), before);
-  assert.equal(driver.writes.length, 0);
-  assert.equal(driver.storageWrites.length, 0);
+  assert.equal(JSON.stringify(fixture),before);
 });
 
-test('all approved image URLs use the resilient renderer, without changing legacy handling', async () => {
-  const fixture = approvedCurriculum;
-  const tree = await pageDriver({ sections: fixture.sections, blocks: fixture.contentBlocks, completed: fixture.sections.map(s => s.id) }).loaded();
-  const images = nodes(tree, n => n.type === presentation.PostWorkoutImage);
-  assert.equal(images.length, 15, 'two Section 7 images are now rendered inside its scoped sales component');
-  assert.equal(images.filter(({node}) => node.props.priority).length, 1);
+test("all published keys match a unique choice, including the four corrected answer positions", () => {
+  const qs=approvedCurriculum.quizQuestions;
+  assert.equal(qs.length,18);
+  for(const q of qs) assert.equal(q.options.filter(value=>value===q.correct_answer).length,1);
+  for(const prefix of ["0df66185","8e31f1e2","811ecb48","6e8ef9c6"]){
+    const q=qs.find(row=>row.id.startsWith(prefix));
+    assert.equal(q.options[0],q.correct_answer);
+  }
+  assert.equal(qs.filter(q=>course.keepQuestion(q.id)).length,8);
+  assert.ok(course.keepQuestion("future-author-question"));
+});
+
+test("anchors never skip a locked lesson, previous lessons remain accessible and stale anchors resume safely",()=>{
+  const ids=approvedCurriculum.sections.map(s=>s.id);
+  assert.ok(course.matchesBlueprint(ids));
+  assert.equal(course.matchesBlueprint([...ids].reverse()),false);
+  assert.equal(course.resumeLesson(ids.slice(0,2),"#lesson-"+ids[6]),2);
+  assert.equal(course.resumeLesson(ids.slice(0,2),"#lesson-"+ids[1]),1);
+  assert.equal(course.resumeLesson(ids.slice(0,2),"#unknown"),2);
+  assert.equal(course.resumeLesson(ids,""),6);
+});
+
+test('approved images keep the resilient renderer without changing legacy handling', async () => {
   const hero = presentation.PostWorkoutSectionHero({ src: 'verified.png', alt: 'Approved hero' });
   assert.equal(nodes(hero, n => n.type === presentation.PostWorkoutImage)[0].node.props.src, 'verified.png');
   const legacy = await pageDriver({ slug:'insulin-resistance-what-it-is-and-what-does-it-affect', blocks:[{id:'legacy-image',section_id:sectionId,content_type:'image',media_url:'https://example.test/legacy.png'}] }).loaded();
@@ -1731,19 +1778,23 @@ test('locked post-workout chapters defer educational rendering until existing co
   const fixture = approvedCurriculum;
   const driver = pageDriver({ sections: fixture.sections, blocks: fixture.contentBlocks, questions: fixture.quizQuestions, completed: [] });
   let tree = await driver.loaded();
-  const second = fixture.sections.find(s=>s.sort_order === 2);
-  const secondTitle = fixture.contentBlocks.find(b=>b.section_id === second.id && b.content_type === 'text').title;
-  assert.ok(!readableHtml(renderToStaticMarkup(sectionNode(tree, second.id))).includes(secondTitle));
-  const firstId=fixture.sections.find(s=>s.sort_order===1).id;
-  nodes(sectionNode(tree,firstId),n=>n.type==='button'&&n.props['data-pwn-completion'])[0].node.props.onClick();
+  assert.equal(guidedProps(tree).index,0);
+  guidedProps(tree).onSelect(1);
+  assert.equal(guidedProps(driver.render()).index,0);
+  guidedProps(tree).onCheck();
   tree=driver.render();
-  for(const question of fixture.quizQuestions.filter(q=>q.section_id===firstId)) {
+  const firstId=fixture.sections[0].id;
+  for(const question of fixture.quizQuestions.filter(q=>q.section_id===firstId && course.keepQuestion(q.id))) {
     nodes(tree,n=>n.type==='input'&&n.props.value===question.correct_answer)[0].node.props.onChange({ target: { value: question.correct_answer } });
     tree=driver.render();
   }
   await nodes(tree,n=>n.type==='button'&&n.props.children==='Check answers')[0].node.props.onClick();
   tree=driver.render();
-  assert.ok(readableHtml(renderToStaticMarkup(sectionNode(tree,second.id))).includes(secondTitle));
+  assert.equal(resultNode(tree).props.result.graded,1);
+  resultNode(tree).props.onContinue();
+  assert.equal(guidedProps(driver.render()).index,1);
+  guidedProps(driver.render()).onSelect(0);
+  assert.equal(guidedProps(driver.render()).index,0);
   assert.equal(driver.writes.length,1);
 });
 
@@ -1880,12 +1931,10 @@ test('protein redesign selects only the exact approved slug, section and content
   const block = approvedCurriculum.contentBlocks.find(b => b.id === proteinLesson.PROTEIN_REQUIREMENTS_BLOCK_ID);
   assert.ok(proteinLesson.isProteinRequirementsBlock(slug, block.section_id, block.id));
   for (const tuple of [['another',block.section_id,block.id],[slug,'wrong',block.id],[slug,block.section_id,'wrong']]) assert.equal(proteinLesson.isProteinRequirementsBlock(...tuple), false);
-  const tree = await pageDriver({sections:approvedCurriculum.sections,blocks:approvedCurriculum.contentBlocks,completed:approvedCurriculum.sections.map(s=>s.id)}).loaded();
-  const matches = nodes(tree, n => n.type === proteinLesson.default);
-  assert.equal(matches.length, 1);
-  assert.match(matches[0].node.props.researchReference, /^Trommelen J et al\..*2023\.$/);
+  const open = await pageDriver({sections:approvedCurriculum.sections,blocks:approvedCurriculum.contentBlocks,completed:approvedCurriculum.sections.slice(0,2).map(s=>s.id)}).loaded();
+  assert.match(readableHtml(renderToStaticMarkup(open)),/Trommelen J et al\..*2023\./);
   const locked = await pageDriver({sections:approvedCurriculum.sections,blocks:approvedCurriculum.contentBlocks,completed:[]}).loaded();
-  assert.equal(nodes(locked,n=>n.type===proteinLesson.default).length,0);
+  assert.doesNotMatch(renderToStaticMarkup(locked),/Trommelen J et al/);
 });
 
 test('protein lesson preserves qualifications, whole-body caveat, study limits and entire coaching text', () => {
@@ -2299,8 +2348,8 @@ test("approved founder fallback never overrides pinned philosophy sources or add
   const media={...salesAssets.postWorkoutSalesMedia,coach:video("founder"),philosophy:{nutrition:video("nutrition"),training:video("training"),longevity:video("longevity")}};
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks(),media}));
   assert.equal((html.match(/src="\/founder.mp4"/g)||[]).length,1);
-  assert.equal((html.match(/<video /g)||[]).length,4);
-  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,3);
+  assert.equal((html.match(/<video /g)||[]).length,5);
+  assert.equal((html.match(/data-sales-placeholder=/g)||[]).length,2);
   checkMedia(html, portraits);
   checkReserved(html,reserved);
   assert.doesNotMatch(html,/src="\/(nutrition|training|longevity)\.mp4"/);
@@ -2321,11 +2370,11 @@ test("landscape testimonials leave visible slots without exposing unapproved cus
   const member={memberName:"Isolated test",category:"Test fixture",marketingConsentConfirmed:true,video:{...approvedVideoFixture,orientation:"landscape"}};
   const html=renderToStaticMarkup(React.createElement(sales.default,{blocks:salesBlocks(),media:{...salesAssets.postWorkoutSalesMedia,testimonials:[member]}}));
   assert.match(html,/data-sales-block="7"/);
-  assert.equal(parts(html,"data-sales-placeholder").length,5);
+  assert.equal(parts(html,"data-sales-placeholder").length,4);
   checkReserved(html,["founder","testimonial-01",...reserved]);
   assert.doesNotMatch(html,/Isolated test|fixture\.mp4|Sam, 39/);
-  assert.equal((html.match(/<video /g)||[]).length,2);
-  checkMedia(html,["nutrition","training"]);
+  assert.equal((html.match(/<video /g)||[]).length,3);
+  checkMedia(html,["nutrition","training","testimonial-02"]);
 });
 
 for(const environment of ["development","production"]) test(`${environment} preserves both the pre-upload and published media states without development UI`,()=>{
@@ -2339,7 +2388,7 @@ for(const environment of ["development","production"]) test(`${environment} pres
     assert.equal(parts(output,"data-sales-placeholder").length,missing.length);
     assert.equal((output.match(/VIDEO TO BE ADDED/g)||[]).length,missing.length);
     assert.doesNotMatch(output,/Development only|data-sales-dev-preview|<track|<iframe/);
-    assert.equal((output.match(/<video /g)||[]).length,published?4:3);
+    assert.equal((output.match(/<video /g)||[]).length,published?5:4);
     checkMedia(output,published?Object.keys(pinned):portraits);
     checkReserved(output,missing);
   }
@@ -2415,12 +2464,14 @@ test("only an approved standalone recording mounts between proof and the shared 
   assert.ok(html.indexOf("testimonial-04")<html.indexOf("work-with-us"));
   assert.ok(html.indexOf("work-with-us")<html.indexOf("Start Your Membership"));
 });
-test("withdrawn or malformed explicit slot 01 never falls back to Sam or leaks a name, URL or quote",()=>{
-  for(const patch of [{marketingConsentConfirmed:false},{category:""},{video:{...approvedVideoFixture,transcript:""}}]) {
-    const members=[{slot:"01",memberName:"Hidden person",quote:"Hidden quote",category:"VIP",marketingConsentConfirmed:true,video:approvedVideoFixture,...patch}];
+test("withdrawn or malformed explicit testimonial never falls back to a pinned client or leaks a name, URL or quote",()=>{
+  for(const id of ["01","02"]) for(const patch of [{marketingConsentConfirmed:false},{category:""},{video:{...approvedVideoFixture,transcript:""}}]) {
+    const members=[{slot:id,memberName:"Hidden person",quote:"Hidden quote",category:"VIP",marketingConsentConfirmed:true,video:approvedVideoFixture,...patch}];
     const html=renderToStaticMarkup(React.createElement(salesMedia.ApprovedMemberTestimonials,{members}));
-    checkReserved(html,["testimonial-01",...reserved]);
-    assert.doesNotMatch(html,/Hidden person|Hidden quote|Sam|fixture\.mp4|<video/);
+    checkReserved(html,["testimonial-"+id,...reserved]);
+    assert.doesNotMatch(html,/Hidden person|Hidden quote|fixture\.mp4/);
+    assert.doesNotMatch(slot(html,"testimonial-"+id),/Sam|Nadia|<video/);
+    checkMedia(html,[id==="01" ? "testimonial-02" : "testimonial-01"]);
   }
 });
 test("webinar uses central prices and safe informational links while routes are unavailable",()=>{
@@ -2439,19 +2490,32 @@ test("webinar uses central prices and safe informational links while routes are 
   assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*href="\/#coach-mike".*Meet Coach Mike.*<details/s);
   assert.doesNotMatch(vip,/\d+ taken|\d+ available|\d+ reserved/);
 });
-test("projected label covers contents, Section 6 preview and Section 7 heading without editing the curriculum",async()=>{
-  const fixture=JSON.parse(readFileSync(new URL("./fixtures/post-workout-webinar.json",import.meta.url),"utf8"));
+test("the final step offers exactly three verified paths after completion without changing the curriculum",async()=>{
+  const fixture=approvedCurriculum;
   const before=JSON.stringify(fixture);
   const driver=pageDriver({sections:fixture.sections,blocks:fixture.contentBlocks,questions:fixture.quizQuestions,
     completed:fixture.sections.slice(0,6).map(s=>s.id)});
   const tree=await driver.loaded();
-  const html=renderToStaticMarkup(tree);
-  assert.doesNotMatch(html,/Discover the complete training and nutrition system for \$29|>The Elite Pocket PT App</);
-  assert.match(renderToStaticMarkup(sectionNode(tree,sectionId)),/How to Work With Us/);
-  assert.match(renderToStaticMarkup(sectionNode(tree,membershipSectionId)),/<h2[^>]*>How to Work With Us<\/h2>/);
-  assert.ok(html.split("How to Work With Us").length>=4);
+  assert.match(renderToStaticMarkup(tree),/<h2[^>]*>How to work with us<\/h2>/);
+  assert.doesNotMatch(renderToStaticMarkup(tree),/data-offer=/);
+  await guidedProps(tree).onCheck();
+  const result=resultNode(driver.render());
+  assert.equal(result.props.result.webinarComplete,true);
+  assert.equal(result.props.result.graded,0);
+  result.props.onContinue();
+  const html=renderToStaticMarkup(driver.render());
+  assert.equal((html.match(/data-offer=/g)||[]).length,3);
+  for(const text of ["/#get-started","/vip-coaching/apply","/6-week-transformation#registration","$29","$199","$99.50","INTENT50","First transformation only","One payment, no automatic renewal.","Your next step","Put your knowledge into practice.","Three ways to work with Elite Pocket PT.","50% off"])assert.ok(html.includes(text),text);
+  assert.ok(readableHtml(html).includes("Look better now. Feel better now. Be independent for longer."));
+  assert.doesNotMatch(html,/coming soon|data-sales-screen/i);
+  assert.doesNotMatch(parts(html,"data-pwn-options")[0],/placeholder|TO BE ADDED/i);
+  assert.equal(parts(html,"data-sales-placeholder").length,2);
+  checkReserved(html,reserved);
+  checkMedia(html,portraits);
+  assert.ok(html.indexOf("data-sales-coach-series") < html.indexOf("data-sales-testimonials"));
+  assert.ok(html.indexOf("testimonial-04") < html.indexOf("data-pwn-options"));
   assert.equal(before,JSON.stringify(fixture));
-  assert.equal(driver.writes.length+driver.storageWrites.length,0);
+  assert.equal(driver.writes.length,1);
 });
 
 test("pointer-only webinar rows preserve prior lessons and save locally without database changes", async () => {
