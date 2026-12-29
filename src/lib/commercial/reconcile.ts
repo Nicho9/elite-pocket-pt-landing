@@ -12,18 +12,20 @@ export function verifySession(o:Order,s:Stripe.Checkout.Session) {
   const vip=o.offer==="vip";
   const guest=!vip && o.uid===null;
   const line=s.line_items?.data[0];
+  const discounted=vip && s.allow_promotion_codes===true && s.amount_total===14925;
   requireMatch(s.id===o.session && s.id.startsWith(liveMode() ? "cs_live_" : "cs_test_") && s.livemode===liveMode() &&
     s.customer===o.customer && s.metadata?.commercial_order===o.id && s.metadata.source===o.source_id &&
     (guest ? s.metadata.guest==="six-week-v1" && !s.metadata.user_id && s.customer===null &&
       s.customer_email?.trim().toLowerCase()===o.email : s.metadata.user_id===o.uid) &&
     s.metadata.offer===o.offer && s.client_reference_id===(o.uid ?? o.id) &&
     s.mode===(vip?"subscription":"payment") && s.currency==="usd" && s.amount_subtotal===19900 &&
-    s.amount_total===o.cents && o.cents===(vip?19900:9950) && !s.allow_promotion_codes &&
-    s.total_details?.amount_discount===(vip?0:9950) && s.total_details.amount_tax===0 &&
+    s.amount_total===(discounted?14925:o.cents) && o.cents===(vip?19900:9950) && (vip || !s.allow_promotion_codes) &&
+    s.total_details?.amount_discount===(discounted?4975:vip?0:9950) && s.total_details.amount_tax===0 &&
     !s.line_items?.has_more && s.line_items?.data.length===1 && line?.quantity===1 &&
     line.price?.id===priceId(o.offer) && line.price.product===productId(o.offer) &&
     s.expires_at===Math.floor(Date.parse(o.expires_at)/1000) &&
-    (vip ? !s.discounts?.length : !s.subscription && s.discounts?.length===1 &&
+    (discounted ? s.discounts?.length===1 && typeof s.discounts[0].promotion_code==="string"
+      : vip ? !s.discounts?.length : !s.subscription && s.discounts?.length===1 &&
       s.discounts[0].promotion_code===process.env.COMMERCIAL_CHALLENGE_PROMO));
 }
 type Result={state:string;payment?:string;subscription?:string;paid_at?:string;end_at?:string;cancel_at_end?:boolean};
@@ -42,6 +44,23 @@ async function charge(s:Stripe,o:Order,id:string) {
   if (c.refunded) return {state:"refunded"};
   return {state:"paid",paid_at:iso(c.created)};
 }
+// Intake stores the list price. Derive the contracted amount only from Stripe,
+// including on renewal callbacks. A later code deactivation must not undo a sale.
+async function vipReceipt(s:Stripe,o:Order,session:Stripe.Checkout.Session):Promise<Order> {
+  if (session.amount_total===o.cents) return o;
+  const code=session.discounts?.[0]?.promotion_code;
+  requireMatch(typeof code==="string" && session.amount_total===14925);
+  const promo=await checked(s,()=>s.promotionCodes.retrieve(code));
+  const couponId=promo.promotion.coupon;
+  requireMatch(promo.id===code && promo.livemode===liveMode() &&
+    promo.promotion.type==="coupon" && typeof couponId==="string");
+  const coupon=await checked(s,()=>s.coupons.retrieve(couponId,{expand:["applies_to"]}));
+  requireMatch(coupon.id===couponId && coupon.livemode===liveMode() &&
+    coupon.duration==="forever" && coupon.percent_off===25 &&
+    coupon.applies_to?.products.length===1 && coupon.applies_to.products[0]===productId("vip"));
+  return {...o,cents:session.amount_total};
+}
+
 async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   const sub=await checked(s,()=>s.subscriptions.retrieve(id,{expand:["latest_invoice"]}));
   const item=sub.items.data[0];
@@ -56,7 +75,7 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   if (sub.status!=="active" || sub.pause_collection || !inv || typeof inv==="string" || inv.status!=="paid")
     return {...base,state:"failed"};
   requireMatch(inv.livemode===liveMode() && inv.customer===o.customer && inv.parent?.subscription_details?.subscription===id &&
-    inv.amount_paid===19900 && inv.amount_due===19900 && inv.currency==="usd" && inv.status_transitions.paid_at);
+    inv.amount_paid===o.cents && inv.amount_due===o.cents && inv.currency==="usd" && inv.status_transitions.paid_at);
   const payments=await checked(s,()=>s.invoicePayments.list({invoice:inv.id,status:"paid",limit:2}));
   const pi=payments.data[0]?.payment.payment_intent;
   requireMatch(!payments.has_more && payments.data.length===1 && typeof pi==="string");
@@ -111,7 +130,7 @@ export async function reconcile(o:Order,event?:string,priorRefund=false,failed=f
       session.customer_details?.email?.trim().toLowerCase()===o.email);
     if (o.offer==="vip") {
       requireMatch(typeof session.subscription==="string");
-      result=await subscription(s,o,session.subscription);
+      result=await subscription(s,await vipReceipt(s,o,session),session.subscription);
       if (priorRefund && result.state==="paid") result.state="review";
     } else {
       requireMatch(typeof session.payment_intent==="string");

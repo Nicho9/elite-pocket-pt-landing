@@ -7,8 +7,6 @@ import { createBrowserSupabaseClient } from "../../../../lib/supabaseClient";
 
 type WebinarRecord = Record<string, unknown>;
 
-const PERFORMANCE_NUTRITION_WEBINAR_SLUG = "an-introduction-to-performance-nutrition";
-
 type RegistrationResponse = {
   success?: unknown;
   error?: unknown;
@@ -44,10 +42,9 @@ export default function FreeWebinarRegistrationPage() {
 
   const slug = params.slug;
   const isPostWorkout = slug === "post-workout-nutrition";
-  const isDevelopmentPreview =
-    process.env.NODE_ENV === "development" && slug === PERFORMANCE_NUTRITION_WEBINAR_SLUG;
 
   useEffect(() => {
+    if (!isPostWorkout) return;
     let isMounted = true;
 
     async function loadWebinar() {
@@ -55,9 +52,7 @@ export default function FreeWebinarRegistrationPage() {
       setIsUnavailable(false);
 
       const webinarQuery = supabase.from("vip_webinars").select("*").eq("slug", slug);
-      const { data, error } = isDevelopmentPreview
-        ? await webinarQuery.single()
-        : await webinarQuery.eq("is_published", true).single();
+      const { data, error } = await webinarQuery.eq("is_published", true).single();
 
       if (!isMounted) {
         return;
@@ -78,12 +73,12 @@ export default function FreeWebinarRegistrationPage() {
     return () => {
       isMounted = false;
     };
-  }, [isDevelopmentPreview, slug, supabase]);
+  }, [isPostWorkout, slug, supabase]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isSubmitting) {
+    if (!isPostWorkout || isSubmitting) {
       return;
     }
 
@@ -106,12 +101,10 @@ export default function FreeWebinarRegistrationPage() {
           else window.setTimeout(resolve, 1500);
         });
       }
-      const response = await fetch(isPostWorkout ? "/api/waitlist" : "/api/webinar-registration", {
+      const response = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isPostWorkout
-          ? { name, email, newsletterConsent, webinarSlug: slug, referralSource: "landing_newsletter_signup" }
-          : { name, email, newsletterConsent, slug }),
+        body: JSON.stringify({ name, email, newsletterConsent, webinarSlug: slug, referralSource: "landing_newsletter_signup" }),
       });
       let result: RegistrationResponse = {};
 
@@ -136,7 +129,7 @@ export default function FreeWebinarRegistrationPage() {
     }
   }
 
-  if (isLoading) {
+  if (isPostWorkout && isLoading) {
     return (
       <main className="min-h-screen bg-[#F5F7FB] px-5 py-10 text-[#111827] sm:py-14">
         <div className="mx-auto w-full max-w-xl rounded-[2rem] border border-[#E5E7EB] bg-white p-8 text-center shadow-[0_22px_64px_rgba(15,23,42,0.08)]">
@@ -146,7 +139,7 @@ export default function FreeWebinarRegistrationPage() {
     );
   }
 
-  if (isUnavailable || !webinar) {
+  if (!isPostWorkout || isUnavailable || !webinar) {
     return (
       <main className="min-h-screen bg-[#F5F7FB] px-5 py-10 text-[#111827] sm:py-14">
         <div className="mx-auto w-full max-w-xl rounded-[2rem] border border-[#E5E7EB] bg-white p-8 text-center shadow-[0_22px_64px_rgba(15,23,42,0.08)]">
@@ -182,9 +175,7 @@ export default function FreeWebinarRegistrationPage() {
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">Get free access</h1>
             <h2 className="mt-4 text-xl font-bold text-[#0B1220]">{title}</h2>
             <p className="mt-4 text-base font-medium leading-7 text-[#4B5563]">
-              {isPostWorkout
-                ? "Sign up for Elite Pocket PT education and updates to get free access to The Post-Workout Nutrition Blueprint."
-                : "Register for free access to this webinar and receive Elite Pocket PT education and updates by email."}
+              Newsletter signup is required for free access to this masterclass. You can unsubscribe at any time.
             </p>
             {description && <p className="mt-3 text-sm font-medium leading-6 text-[#64748B]">{description}</p>}
             <p className="mt-4 text-sm font-bold text-[#14532D]">No payment is required.</p>

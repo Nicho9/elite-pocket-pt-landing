@@ -44,13 +44,13 @@ export function Checkout({offer,registrationEmail,mode}:{offer:Offer;mode?:"live
   }
   return <div className="mt-6 grid gap-4 rounded-2xl border border-blue-200 bg-white p-5 text-slate-950">
     <strong className="text-sm text-blue-800">{mode==="live"?"Stripe · Live payments":mode==="sandbox"?"Stripe sandbox · Test payments only":"Stripe Checkout"}</strong>
-    <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly":"INTENT50 · $99.50 USD once"}</h2>
+    <h2 className="text-xl font-bold">{vip?"VIP Coaching · $199 USD monthly before discounts":"INTENT50 · $99.50 USD once"}</h2>
     {!vip && <ChallengeDates />}
-    <p>{vip?"Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
+    <p>{vip?"Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching. If you have a promotion code, apply it at Stripe Checkout before subscribing. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
       "Coach Mike manages onboarding and activates access manually. Open Checkout at least 31 minutes before midnight on 31 December and pay by 23:59 Dubai time. No early access or automatic renewal."}</p>
     <p>Use the verified account matching your {vip?"application":"registration"} email. {login} and return here.</p>
     <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} />{" "}
-      {vip?"I agree to pay $199 USD each month until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} {vip?"I understand that my VIP subscription activates automatically after successful payment.":"I understand that Coach Mike activates access manually."}</label>
+      {vip?"I agree to pay the monthly amount shown at Stripe Checkout after any promotion code, until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} {vip?"I understand that my VIP subscription activates automatically after successful payment.":"I understand that Coach Mike activates access manually."}</label>
     {vip && !token && <p>Open your approved invitation to continue.</p>}
     {message && <p role="alert">{message}</p>}
     <button className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
@@ -99,7 +99,7 @@ export function Confirmation() {
   return <main className="mx-auto my-20 grid max-w-xl gap-5 rounded-3xl bg-white p-8 text-slate-950 shadow-lg">
     <h1 className="text-3xl font-bold">{paid?"Payment verified":"Payment status"}</h1>
     {status && <div aria-live="polite" className="grid gap-3">
-      <strong>{status.offer==="vip"?"VIP Coaching · $199 USD monthly":"Six-Week Transformation · INTENT50 · $99.50 USD once"}</strong>
+      <strong>{status.offer==="vip"?"VIP Coaching · monthly · see Stripe for your final amount":"Six-Week Transformation · INTENT50 · $99.50 USD once"}</strong>
       {status.offer === "challenge" && <ChallengeDates />}
       {!paid && <p>Order status — {status.state}. Please check with Coach Mike before attempting another payment.</p>}
       {paid && status.start && status.end && <>

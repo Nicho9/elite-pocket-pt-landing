@@ -47,9 +47,9 @@ test("one published library preserves all three cards, original descriptions and
   assert.equal(cards.length,3);
   rows.forEach((row,index)=>{
     const card=cards[index];
-    assert.ok(card.includes('href="/vip-webinars/'+row.slug+(row.access_tier==="free"?"/register":"")+'"'));
+    assert.ok(card.includes('href="/vip-webinars/'+row.slug+(row.slug===blueprint?"/register":"")+'"'));
     for (const value of [row.thumbnail_url,row.title,row.short_description,row.duration_minutes+" min"]) assert.ok(card.includes(value),value);
-    assert.ok(card.includes(row.access_tier==="free"?"Register free":"VIP Members"));
+    assert.ok(card.includes(row.slug===intro?"Resume webinar":row.slug===blueprint?"Register free":"VIP Members"));
   });
   assert.doesNotMatch(cards[2],/register/i);
 });

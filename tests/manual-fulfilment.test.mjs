@@ -79,7 +79,7 @@ function fixture(offer="challenge",overrides={}) {
     assert.equal(params.mode,session.mode);
     assert.equal(params.payment_method_types.join(","),"card");
     assert.equal(params.wallet_options.link.display,"never");
-    if(vip) assert.equal(params.subscription_data.metadata.tier,"vip");
+    if(vip) { assert.equal(params.subscription_data.metadata.tier,"vip"); assert.equal(params.allow_promotion_codes,true); }
     else assert.equal(params.discounts[0].promotion_code,"promo_intent");
     return session;
   };
@@ -449,4 +449,30 @@ test("signed guest webhook retries delivery failures and rejects an unrelated se
   assert.deepEqual(mail.map(m=>m[0]),["mike@elitepocketpt.com",email,email]);
   assert.equal(mail[1][1],mail[2][1]);
   assert.equal(delivered.size,2);
+});
+
+test("VIP accepts a verified lifetime discount and requires matching monthly receipts",async()=>{
+  const {rec,o,stripe,session,sub,pi,charge}=fixture("vip");
+  session.allow_promotion_codes=true;
+  assert.equal((await rec.reconcile(o)).state,"paid");
+  session.amount_total=14925;
+  session.total_details.amount_discount=4975;
+  session.discounts=[{promotion_code:"promo_vip"}];
+  const coupon={id:"vip_coupon",livemode:false,duration:"forever",percent_off:25,applies_to:{products:["prod_vip"]}};
+  stripe.promotionCodes={retrieve:async id=>({id,livemode:false,promotion:{type:"coupon",coupon:coupon.id}})};
+  stripe.coupons={retrieve:async()=>coupon};
+  await assert.rejects(rec.reconcile(o));
+  sub.latest_invoice.amount_paid=sub.latest_invoice.amount_due=14925;
+  await assert.rejects(rec.reconcile(o));
+  pi.amount=pi.amount_received=charge.amount_captured=14925;
+  assert.equal((await rec.reconcile(o)).state,"paid");
+  assert.equal(o.cents,19900);
+  sub.latest_invoice.id="in_renewal";
+  sub.items.data[0].current_period_end+=2592000;
+  assert.equal((await rec.reconcile(o,"evt_renewal")).state,"paid");
+  for(const patch of [{duration:"once"},{percent_off:50},{applies_to:{products:["prod_challenge"]}},
+    {applies_to:{products:["prod_challenge","prod_vip"]}},{livemode:true}]) {
+    stripe.coupons.retrieve=async()=>({...coupon,...patch});
+    await assert.rejects(rec.reconcile(o));
+  }
 });

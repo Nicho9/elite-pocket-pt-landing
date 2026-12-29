@@ -123,7 +123,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
     timeZone:"Asia/Dubai", dateStyle:"long",
   }) : null;
   const terms = vip
-    ? "USD 199 monthly until cancelled. Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching."
+    ? "USD 199 monthly before discounts. The final monthly amount shown here recurs until cancelled. Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching."
     : "INTENT50 • USD 99.50 once. Coach Mike arranges 42 days of access from your selected start date"+
       (start ? " ("+start+")" : "")+", Dubai time. No renewal.";
   return {
@@ -133,7 +133,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
       // Stable per order so a retry sends identical Stripe parameters.
       integration_identifier:"eppt_transformation_"+o.id.slice(0,8).replace(/\d/g,d=>"ghijklmnop"[Number(d)]),
     } : {customer:o.customer!, payment_method_types:["card" as const]}),
-    ...(vip?{subscription_data:{metadata},allow_promotion_codes:false}:
+    ...(vip?{subscription_data:{metadata},allow_promotion_codes:true}:
       {payment_intent_data:{metadata},discounts:[{promotion_code:env.COMMERCIAL_CHALLENGE_PROMO!}]}),
     line_items:[{price:priceId(o.offer),quantity:1}],currency:"usd",
     wallet_options:{link:{display:"never"}},

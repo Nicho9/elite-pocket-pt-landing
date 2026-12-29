@@ -453,7 +453,22 @@ function elements(tree, predicate) {
   return [...(predicate(tree) ? [tree] : []), ...elements(tree.props.children, predicate)];
 }
 
-for (const currentSlug of [slug, introSlug]) {
+test("retired signup cannot write even with a complete legacy form", async () => {
+  const { POST } = load("src/app/api/webinar-registration/route.ts", {}, {});
+  const response = await POST(new Request("https://website.example.test/api/webinar-registration", {
+    method: "POST", body: JSON.stringify({ slug: introSlug, name: "QA", email: "qa@example.test", newsletterConsent: true }),
+  }));
+  assert.equal(response.status, 410);
+  assert.equal((await response.json()).success, false);
+  for (const closed of [introSlug, "another-free-webinar"]) {
+    const tree = await formDriver(closed).loaded();
+    assert.equal(elements(tree, (node) => node.type === "form").length, 0);
+    assert.match(renderToStaticMarkup(tree), /Registration is not available/);
+  }
+});
+
+{
+  const currentSlug = slug;
   test(`${currentSlug} registration screen submits to its intended endpoint and redirects`, async () => {
     const driver = formDriver(currentSlug);
     let tree = await driver.loaded();
@@ -470,9 +485,8 @@ for (const currentSlug of [slug, introSlug]) {
     elements(tree, (node) => node.type === "input" && node.props.type === "checkbox")[0].props.onChange({ target: { checked: true } });
     tree = driver.render();
     await elements(tree, (node) => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
-    assert.deepEqual(driver.requests, [{ url: currentSlug === slug ? "/api/waitlist" : "/api/webinar-registration", body: currentSlug === slug
-      ? { name: "Form Visitor", email: "form@example.test", newsletterConsent: true, webinarSlug: slug, referralSource: "landing_newsletter_signup" }
-      : { name: "Form Visitor", email: "form@example.test", newsletterConsent: true, slug: introSlug } }]);
+    assert.deepEqual(driver.requests, [{ url: "/api/waitlist", body:
+      { name: "Form Visitor", email: "form@example.test", newsletterConsent: true, webinarSlug: slug, referralSource: "landing_newsletter_signup" } }]);
     assert.deepEqual(driver.redirects, [`/vip-webinars/${currentSlug}`]);
   });
 }

@@ -233,7 +233,7 @@ export default function Applications() {
               <summary>{o.name} · {o.offer==="vip"?"VIP":"Six-Week Transformation"} · {o.state} · {status}</summary>
               <p>{o.email} · Account {o.uid}</p>
               <p>Order {o.id} · Stripe customer {o.customer}<br/>{o.subscription || o.payment || o.session || "Awaiting Checkout"}</p>
-              <p>{o.offer==="vip"?"$199 USD monthly":"$99.50 USD once"} · {o.paid_at?"First paid "+date(o.paid_at):"Awaiting verified payment"}
+              <p>{o.offer==="vip"?"$199 USD monthly before discounts · see Stripe invoice":"$99.50 USD once"} · {o.paid_at?"First paid "+date(o.paid_at):"Awaiting verified payment"}
                 {o.cancel_at_end && " · Cancellation scheduled"}</p>
               <p>Access from {o.start_at?date(o.start_at):"verified payment"} until {o.end_at?date(o.end_at):"the end of the paid period"}</p>
               {o.fulfilled_at && <p>Grant recorded {date(o.fulfilled_at)} by {o.fulfilled_by}</p>}

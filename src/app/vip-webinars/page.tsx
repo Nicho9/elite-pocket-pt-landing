@@ -106,10 +106,9 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
   const thumbnail = readString(webinar, ["thumbnail_url"]);
   const description = readString(webinar, ["short_description", "description", "summary", "intro", "full_description"]);
   const preview = process.env.NODE_ENV === "development" && slug === PERFORMANCE_NUTRITION_WEBINAR_SLUG;
-  // Only the two known free lessons have registration handlers. Other tiers
-  // never inherit a registration route, even when their slug looks familiar.
+  const registrationOpen = free && slug === POST_WORKOUT_SLUG;
   const actionable = !locked && slug && (free ? supported : tier === "vip");
-  const status = locked ? "Upcoming" : supported && free ? "On demand" : "Released";
+  const status = locked ? "Upcoming" : registrationOpen ? "On demand" : free ? "Registration closed" : "Released";
   const body = (
     <>
       <div className="relative aspect-video shrink-0 overflow-hidden bg-[#E8EEF7]">
@@ -135,7 +134,7 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
         {description && <p className="mt-3 mb-5 flex-1 leading-relaxed text-[#475569]">{description}</p>}
         {locked ? <p className="mt-auto flex min-h-12 items-center text-sm font-semibold">{validDate ? `Opens ${formatReleaseDate(releaseAt)} · ${formatCountdown(releaseAt, now)}` : "Coming soon"}</p>
           : actionable ? <span className={`mt-auto inline-flex min-h-12 items-center gap-3 rounded-full px-6 font-bold text-white ${free ? "bg-[#1157d8] group-hover:bg-[#0a3999]" : "bg-[#101b35]"}`}>
-            {free ? "Register free" : "View VIP webinar"} <span aria-hidden="true">→</span>
+            {registrationOpen ? "Register free" : free ? "Resume webinar" : "View VIP webinar"} <span aria-hidden="true">→</span>
           </span> : <p>Access unavailable</p>}
       </div>
     </>
@@ -143,7 +142,7 @@ function WebinarCard({ webinar, now }: { webinar: WebinarRecord; now: number }) 
   const card = "group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-[#E4EAF4] bg-white shadow-[0_24px_70px_rgba(15,23,42,0.12)] ring-1 ring-white/80 transition focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1157d8]";
   if (!actionable) return <div className={card} aria-disabled="true">{body}</div>;
   const path = `/vip-webinars/${encodeURIComponent(slug)}`;
-  return <Link className={card + " hover:-translate-y-1 hover:border-[#1157D8]/45 hover:shadow-[0_28px_80px_rgba(17,87,216,0.18)]"} href={free ? path + "/register" : path}>{body}</Link>;
+  return <Link className={card + " hover:-translate-y-1 hover:border-[#1157D8]/45 hover:shadow-[0_28px_80px_rgba(17,87,216,0.18)]"} href={registrationOpen ? path + "/register" : path}>{body}</Link>;
 }
 
 export default function VipWebinarsPage() {
