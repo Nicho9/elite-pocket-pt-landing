@@ -284,8 +284,8 @@ for (const interval of ["monthly", "annual"]) {
     ]);
     assert.ok(html.indexOf("Apple App Store") < html.indexOf("Google Play"));
     assert.ok(html.indexOf("Google Play") < html.indexOf("Stripe web checkout"));
-    assert.match(html, /Eligible new subscribers receive a 3-day free trial automatically when subscribing through the iOS app\./);
-    assert.doesNotMatch(html, /3DAYFREE|offercodes|Check eligibility/);
+    assert.match(html, /Apple shows any eligible introductory offer and the recurring price before you confirm your subscription\./);
+    assert.doesNotMatch(html, /3DAYFREE|offercodes|Check eligibility|3-day free trial/i);
     assert.match(html, /Monthly/);
     assert.match(html, /Annual/);
     assert.match(html, /\$29 USD\/month/);

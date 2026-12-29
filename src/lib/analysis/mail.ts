@@ -38,7 +38,7 @@ function message(job: Job) {
   };
 }
 export async function deliver(mail?: string) {
-  if (!process.env.RESEND_API_KEY || process.env.ANALYSIS48_MAIL_ENABLED !== "true") throw Error();
+  if (!process.env.RESEND_API_KEY || process.env.ANALYSIS48_MAIL_ENABLED?.trim() !== "true") throw Error();
   const job = await rpc<Job>("claim", { mail });
   if (!job.id) return false;
   const payload = message(job);

@@ -42,6 +42,8 @@ function application(data: z.infer<typeof questionnaire>) {
 }
 export const unavailable = "VIP coaching is temporarily unavailable.";
 export function origin() {
+  // Applications, invitations, review and checkout share the same production host.
+  if (process.env.VERCEL_ENV === "production") return "https://www.elitepocketpt.com";
   const url = new URL(process.env.NEXT_PUBLIC_SITE_URL!);
   if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
     throw Error();
@@ -149,10 +151,7 @@ export async function availability() {
   return result;
 }
 export async function submit(r: Request, wait = false) {
-  // The production application always loads on www, including after the apex redirect.
-  const site = !wait && process.env.VERCEL_ENV === "production"
-    ? "https://www.elitepocketpt.com"
-    : origin();
+  const site = origin();
   const raw = await body(r, site);
   const { name, email, answers } = wait
     ? { ...contact.parse(raw), answers: { consent: true } }

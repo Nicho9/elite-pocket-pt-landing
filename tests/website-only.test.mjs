@@ -44,7 +44,7 @@ function harness(env=settings,reply={received:true}) {
     return Response.json(url.endsWith("/api/waitlist")?{success:true}:reply);
   }});
   const route=name=>compile("app/api/vip-coaching/"+name+"/route.ts",{"@/lib/vipCoaching/intakeServer":server});
-  return {calls,emails,intake:{...intake,questionnaire:server.questionnaire},get:route("availability").GET,post(payload,name="applications",origin=site,type="application/json"){
+  return {calls,emails,intake:{...intake,questionnaire:server.questionnaire,origin:server.origin,body:server.body},get:route("availability").GET,post(payload,name="applications",origin=site,type="application/json"){
     return route(name).POST(new Request(site,{method:"POST",headers:{...(origin?{origin}:{}),"Content-Type":type},body:JSON.stringify(payload)}));
   }};
 }
@@ -252,4 +252,36 @@ test("management operations bind the operator server-side and reject payment or 
     await route.POST(data);
   assert.equal(calls.length,5);
   assert.ok(calls.every(([,p])=>p.actor==="operator-fixture"));
+});
+
+test("production waitlist, VIP review and payment links use the same exact origin",async()=>{
+  const h=harness({...settings,VERCEL_ENV:"production"});
+  assert.equal(h.intake.origin(),www);
+  for (const host of [site,"https://elitepocketpt.com",www+".invalid","null",""]) {
+    assert.equal((await h.post(contact,"waitlist",host)).status,403);
+    await assert.rejects(h.intake.body(new Request(www,{method:"POST",headers:{"Content-Type":"application/json",Origin:host},body:"{}"})),e=>e.status===403);
+  }
+  assert.equal(h.calls.length,0);
+  assert.equal((await h.post(contact,"waitlist",www)).status,200);
+  assert.equal(harness().intake.origin(),site);
+});
+
+test("diary validates production origin independently of stale site settings and fails closed",()=>{
+  const env={VERCEL_ENV:"production",VERCEL:"1",SB_URL:"https://bbxhhjyvzwkddazcioqr.supabase.co",ANALYSIS48_ENABLED:"true\n"};
+  const diary=compile("lib/analysis/server.ts",{"server-only":{},"node:crypto":{createHmac},zod:{z},"@/lib/newsletterDelivery/service":{}},{process:{env}});
+  assert.equal(diary.origin(),www);
+  env.NEXT_PUBLIC_SITE_URL=site;
+  assert.equal(diary.origin(),www);
+  for (const flag of ["false","1","TRUE","",undefined]) {
+    env.ANALYSIS48_ENABLED=flag;
+    assert.throws(()=>diary.origin());
+  }
+  env.ANALYSIS48_ENABLED="true";
+  env.SB_URL="https://elsewhere.invalid";
+  assert.throws(()=>diary.origin());
+  env.NEXT_PUBLIC_SITE_URL=env.SB_URL="http://127.0.0.1:1234";
+  assert.throws(()=>diary.origin());
+  delete env.VERCEL;
+  delete env.VERCEL_ENV;
+  assert.equal(diary.origin(),env.SB_URL);
 });

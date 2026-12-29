@@ -88,7 +88,7 @@ export async function POST(r: NextRequest) {
     if (op === "access") {
       const email = z.email().max(254).parse(String(body.email ?? "").trim().toLowerCase());
       if (body.consent !== true) throw new Problem("Please confirm you requested this email.");
-      if (process.env.ANALYSIS48_MAIL_ENABLED !== "true" || !process.env.RESEND_API_KEY) throw Error();
+      if (process.env.ANALYSIS48_MAIL_ENABLED?.trim() !== "true" || !process.env.RESEND_API_KEY) throw Error();
       const ip = getMarketingRequestIdentity(r) ?? (site.startsWith("http://127.0.0.1:") ? "local" : null);
       if (!ip) throw Error();
       const result = await rpc<{ mail?: string }>("access", { email, bucket: sign("ip/" + ip) });

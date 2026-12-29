@@ -15,7 +15,7 @@ export const appStores = [
   },
 ] as const;
 export const iosTrialNotice =
-  "Eligible new subscribers receive a 3-day free trial automatically when subscribing through the iOS app.";
+  "Apple shows any eligible introductory offer and the recurring price before you confirm your subscription.";
 
 export const billingOptions = {
   monthly: { label: "Monthly", price: "$29", period: "month" },

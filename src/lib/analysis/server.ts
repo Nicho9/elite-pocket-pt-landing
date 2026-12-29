@@ -19,13 +19,20 @@ export function failure(e: unknown) {
   return json({ error: "The diary is temporarily unavailable. Please try again." }, 503);
 }
 export function origin() {
-  const site = new URL(process.env.NEXT_PUBLIC_SITE_URL || "");
+  // Use the same fixed origin for form validation and signed email destinations.
+  const site = new URL(process.env.VERCEL_ENV === "production"
+    ? "https://www.elitepocketpt.com"
+    : process.env.NEXT_PUBLIC_SITE_URL || "");
   const db = new URL(process.env.SB_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "");
   const loopback = site.hostname === "127.0.0.1" && db.hostname === "127.0.0.1" && !process.env.VERCEL;
   if (
-    process.env.ANALYSIS48_ENABLED !== "true" ||
+    process.env.ANALYSIS48_ENABLED?.trim() !== "true" ||
     (!loopback && (site.protocol !== "https:" || db.origin !== "https://bbxhhjyvzwkddazcioqr.supabase.co"))
-  ) throw Error();
+  ) {
+    console.warn(process.env.ANALYSIS48_ENABLED?.trim() === "true"
+      ? "analysis48_origin_rejected" : "analysis48_disabled");
+    throw Error();
+  }
   return site.origin;
 }
 export function sign(value: string) {
