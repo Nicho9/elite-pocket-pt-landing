@@ -50,12 +50,7 @@ export default function Registration() {
       setPending(false);
     }
   }
-  if (!registration) return <div className="grid gap-4">
-    <h2 className="text-xl font-bold">Coming soon</h2>
-    <ChallengeDates />
-    <p>Standard price {usd(offer.standardCents)} USD once. {offer.code} promotional price {usd(offer.promotionCents)}. Payment is closed.</p>
-    <Link href="/vip-webinars" className="font-bold text-[#1157d8] underline">Explore Webinars</Link>
-  </div>;
+  if (!registration) return <p role="status">Checking registration availability…</p>;
   return (
     <form method="post" onSubmit={submit} className="grid gap-4 text-slate-950" aria-label="Six-week registration">
       <h2 className="text-xl font-bold">Challenge registration</h2>

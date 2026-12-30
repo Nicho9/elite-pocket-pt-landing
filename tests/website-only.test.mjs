@@ -191,7 +191,12 @@ function registrationFixture({open=true,code="INTENT50",min,max}={}) {
     calls.push({url,body:JSON.parse(options.body),redirect:options.redirect});
     return Response.json({code,min:min??window.min,max:max??window.max,private:"no"});
   }});
+  const availability=compile("lib/commercial/registration.ts",{
+    "server-only":{}, "./stripe":{enabled:()=>open}, "../vipCoaching/intakeServer":server,
+    "../commercialOffers":terms,"../transformationDates":dates,
+  });
   const route=compile("app/api/transformation/registration/route.ts",{
+    "@/lib/commercial/registration":availability,
     zod:{z}, "@/lib/vipCoaching/intakeServer":server, "@/lib/commercialOffers":terms,
     "@/lib/vipCoaching/server":{HttpError}, "@/lib/transformationDates":dates,
     "@/lib/commercial/stripe":{enabled:()=>open,challengeOrigin:()=>site}, "@/lib/commercial/reconcile":{},

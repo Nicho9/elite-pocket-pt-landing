@@ -49,7 +49,7 @@ for (const placement of ["home", "webinar", "promotion", "landing"]) test(placem
   assert.equal(html.match(/<details/g)?.length, 3);
   assert.equal(html.match(/<article/g)?.length, 3);
   assert.equal(html.match(/id="get-started"/g)?.length ?? 0, placement === "home" ? 1 : 0);
-  for (const term of ["$29", "$199", "Coming soon", "Explore Webinars", "Start Your Membership", "Meet Coach Mike", "Maximum 10 coaching places"])
+  for (const term of ["$29", "$199", "Checking registration…", "Start Your Membership", "Checking coaching places…", "Maximum 10 coaching places"])
     assert.ok(html.includes(term), term);
   assert.doesNotMatch(html, /Join the Transformation|Apply for VIP|Waiting List|8 available|2 taken|stripe|\/signup|\$99/);
 });
@@ -69,7 +69,7 @@ for (const [key,value] of Object.entries({ ownerApproved:false, enrolmentOpen:fa
   test("challenge closed for invalid " + key, () => {
     const a = resolve("challenge", {...challenge,[key]:value});
     assert.equal(a.enabled,false);
-    assert.equal(a.href,"/vip-webinars");
+    assert.equal(a.href,"");
   });
 }
 test("only reconciled VIP applications display 2 taken and 8 available", () => {
@@ -113,19 +113,20 @@ test("missing or unsafe destinations never enable restricted actions", () => {
 test("use all three approved coach photographs and preserve all other website media and six client accounts", () => {
   for (const path of ["src/app/page.tsx","src/app/elite-8-week-transformation/page.tsx","src/app/elite-band/page.tsx"]) {
     const before = execFileSync("git",["show","250fb1a4919bbc6724a6899846bdf8b6d9dfcf77:"+path],{encoding:"utf8"});
+    const current = path === "src/app/page.tsx" ? "src/app/Home.tsx" : path;
     const assets = s => s.match(/"\/[^"]+\.(?:jpg|png|mp4|webp)"/gi)?.sort();
     const original = assets(before);
     const expected = path === "src/app/page.tsx"
       ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"')
         .concat('"/hero/coach-mike-outside-gym.jpg"').sort() : original;
-    assert.deepEqual(assets(read(path)), expected);
+    assert.deepEqual(assets(read(current)), expected);
     if (path==="src/app/page.tsx") {
-      const biography = read(path).split('<section id="coach-mike"')[1].split("</section>")[0];
+      const biography = read(current).split('<section id="coach-mike"')[1].split("</section>")[0];
       assert.deepEqual(assets(biography), ['"/hero/coach-mike-athlete.png"', '"/hero/coach-mike-competitor.png"', '"/hero/coach-mike-outside-gym.jpg"']);
       assert.doesNotMatch(biography, /rotateCoach|translate-[xy]|border-|bg-linear/);
       const accounts=s=>s.match(/quote: "[^\n]+\n\s+label: "[^\n]+\n\s+tag: "[^\n]+\n\s+image: "[^\n]+/g);
       assert.equal(accounts(before).length,6);
-      assert.deepEqual(accounts(read(path)),accounts(before));
+      assert.deepEqual(accounts(read(current)),accounts(before));
     }
   }
 });
@@ -156,7 +157,7 @@ for (const [occupied, label] of [[2, "Apply for VIP Coaching"], [10, "Join the V
     assert.equal(html.match(/data-seat="occupied"/g)?.length, occupied);
     assert.ok(html.includes(occupied === 2 ? routes.apply : routes.wait));
     assert.ok(!html.includes(occupied === 2 ? routes.wait : routes.apply));
-    for (const term of ["$199", "Coming soon", "/vip-webinars", "/#get-started"]) {
+    for (const term of ["$199", "Checking registration…", "/#get-started"]) {
       assert.ok(html.includes(term), term);
     }
     assert.ok(!html.includes(routes.join+"#registration"));
@@ -220,5 +221,37 @@ test("each approved clip loads only on play and pauses when its offer closes", (
     details.open = false;
     toggle();
     assert.deepEqual(calls, ["play","pause"]);
+  }
+});
+
+test("server render uses the same open window for signup and the registration form before effects", () => {
+  const hooks = load("src/app/6-week-transformation/useChallengeWindow.tsx", {
+    react: React, "react/jsx-runtime": require("react/jsx-runtime"), "@/lib/commercialOffers": config,
+  });
+  const View = load("src/app/_components/OfferComparison.tsx", {
+    react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
+    "@/lib/commercialOffers": config, "@/lib/resolveCommercialAction": actions,
+    "./OfferComparison.module.css": {}, "./CoachingVideo": videoModule(), "../6-week-transformation/useChallengeWindow":hooks,
+    "./VipCapacity":{__esModule:true,default:capacityModule.default,useVipAvailability:()=>null},
+    "@/lib/vipCoaching/intake": {routes:{},validSnapshot:()=>false},
+  }).default;
+  const Form = load("src/app/6-week-transformation/Registration.tsx", {
+    react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
+    "@/lib/commercialOffers": config, "./useChallengeWindow":hooks, "./ChallengeDates":()=>null,
+    "@/lib/transformationDates":{},
+  }).default;
+  const render = initial => renderToStaticMarkup(React.createElement(hooks.ChallengeWindowProvider,
+    {initial, verifiedAt:Date.parse("2026-12-30T12:00:00+04:00")},
+    React.createElement(View,{placement:"landing",idPrefix:"offer"}), React.createElement(Form)));
+  const info = {registration:true,checkout:true,code:"INTENT50",min:"2027-01-01",max:"2027-01-13"};
+  const html = render(info);
+  for (const term of ["Registration open","Join the Six-Week Transformation", "/6-week-transformation#registration",
+    "Challenge registration", "$199", "$99.50", "INTENT50", 'min="2027-01-01"', 'max="2027-01-13"', "Continue to Stripe"])
+    assert.ok(html.includes(term),term);
+  assert.doesNotMatch(html, /Checking registration|Coming soon|Explore Webinars|Payment is closed/i);
+  for (const initial of [null, {...info, checkout:false}, {...info, code:"OLD"}]) {
+    const pending = render(initial);
+    assert.match(pending,/Checking registration availability/);
+    assert.doesNotMatch(pending,/Coming soon|Explore Webinars|Payment is closed|#registration|Continue to Stripe|<form/);
   }
 });

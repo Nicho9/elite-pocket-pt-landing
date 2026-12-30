@@ -157,7 +157,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
           <strong>Limited to {offer.capacity} coaching places</strong>
           {snapshot && snapshot.state !== "closed"
             ? <VipCapacity {...snapshot.vip} />
-            : <p>{snapshot ? "Applications closed" : "Availability temporarily unavailable"}</p>}
+            : <p>{snapshot ? "Applications closed" : "Checking availability…"}</p>}
         </div>
       </section>
       <section className={styles.panel}>
@@ -176,7 +176,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                 <div role="status">
                   <h2>
                     {!snapshot
-                      ? "Availability unconfirmed"
+                      ? "Checking availability…"
                       : snapshot.state === "closed"
                       ? "Applications closed"
                       : wait
@@ -184,7 +184,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
                       : "All places are taken or reserved"}
                   </h2>
                   {!snapshot
-                    ? <p>Please check back shortly.</p>
+                    ? <p>Confirming coaching places.</p>
                     : snapshot.state === "closed"
                     ? <p>Please check back when applications reopen.</p>
                     : (

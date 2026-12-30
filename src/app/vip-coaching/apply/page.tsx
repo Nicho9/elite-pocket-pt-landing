@@ -1,4 +1,5 @@
+import CommercialPage from "../../_components/CommercialPage";
 import IntakeForm from "../IntakeForm";
 export default function Page() {
-  return <IntakeForm />;
+  return <CommercialPage vipOnly><IntakeForm /></CommercialPage>;
 }

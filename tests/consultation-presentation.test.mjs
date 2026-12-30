@@ -35,7 +35,7 @@ test('recording duration and selected-window duration are independently presente
 });
 test('PDF uses the same standalone official wordmark as the existing main website',()=>{
   assert.equal(reportLogoPath,'/elite-pocket-pt-hero-overlay-cropped.png');assert.ok(fs.existsSync(new URL('../public'+reportLogoPath,import.meta.url)));
-  const page=fs.readFileSync(new URL('../src/app/page.tsx',import.meta.url),'utf8');assert.ok(page.includes(reportLogoPath));
+  const page=fs.readFileSync(new URL('../src/app/Home.tsx',import.meta.url),'utf8');assert.ok(page.includes(reportLogoPath));
 });
 test('showcase provenance points to the current final PDF and complete rendered pages',()=>{
   const manifest=JSON.parse(fs.readFileSync(new URL('../tests/fixtures/consultation-showcase/provenance.json',import.meta.url)));

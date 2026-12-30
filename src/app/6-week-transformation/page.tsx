@@ -1,3 +1,4 @@
+import CommercialPage from "../_components/CommercialPage";
 import Image from "next/image";
 import Registration from "./Registration";
 import { offers } from "@/lib/commercialOffers";
@@ -19,7 +20,7 @@ const questions = [
 const samples = [["workout-pageV2.png","Training plan"],["nutrition-pageV2.png","Nutrition tracking"],["workout-logV2.png","Workout log"],["workout-feedback.png","Workout feedback"]];
 const width = "mx-auto max-w-6xl px-5 sm:px-8";
 export default function Challenge() {
-  return <div className="bg-white text-[#0B1930] [&_a:focus-visible]:outline-4 [&_a:focus-visible]:outline-offset-4">
+  return <CommercialPage><div className="bg-white text-[#0B1930] [&_a:focus-visible]:outline-4 [&_a:focus-visible]:outline-offset-4">
     <PublicHeader/>
     <main className="pt-16 min-[480px]:pt-[72px]">
       <section className="bg-[radial-gradient(ellipse_at_top_left,#163f80,#0b1930_64%)] text-white">
@@ -27,7 +28,7 @@ export default function Challenge() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#9bc4ff]">Six-Week Transformation Challenge</p>
             <h1 className="mt-4 text-[2rem] leading-[1.09] font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] text-balance">{offers.challenge.promo}</h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Launching 1 January 2027. Choose your own start date when registering.</p>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Choose your own programme start date from 1 January 2027.</p>
           <div className="mt-6"><CoachingVideo id="challenge" /></div>
           </div>
           <div id="registration" className="scroll-mt-24 rounded-3xl border border-white bg-linear-to-b from-white to-[#f7faff] p-5 text-[#0B1930] shadow-[0_2px_0_#99baff,0_24px_60px_#020a1c80] sm:p-7" aria-live="polite">
@@ -51,5 +52,5 @@ export default function Challenge() {
       </section>
       <OfferComparison idPrefix="january" placement="landing" />
     </main>
-  </div>;
+  </div></CommercialPage>;
 }

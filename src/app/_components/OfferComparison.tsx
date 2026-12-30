@@ -59,10 +59,10 @@ function balanceCards(grid: HTMLDivElement | null) {
 }
 
 export default function OfferComparison({ placement, idPrefix, headingLevel = 2, availability: provided = {}, routes: paths = {}, onMembership }: Props) {
-  // Restrictive server render. Expire in open tabs and check again on any transactional click.
+  // Resolve the request snapshot identically on the server and during hydration.
   const [now, setNow] = useState(0);
   const live = useVipAvailability(!provided.vip);
-  const sale = useChallengeWindow(!provided.challenge);
+  const sale = useChallengeWindow();
   const availability: Availability = {
     challenge: provided.challenge ?? sale.challenge,
     vip: provided.vip ?? (live ? { ...live.vip, closed: live.state === "closed" } : undefined),
@@ -71,8 +71,8 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
     ...paths, ...(!provided.vip && live ? approvedRoutes : {}),
     ...(!provided.challenge && sale.challenge ? { join: offers.challenge.detailsPath } : {}),
   };
-  const challenge = resolveCommercialAction("challenge", availability, routes, now);
-  const vip = resolveCommercialAction("vip", availability, routes, now);
+  const challenge = resolveCommercialAction("challenge", availability, routes, Math.max(now, sale.challenge?.verifiedAt ?? 0));
+  const vip = resolveCommercialAction("vip", availability, routes, Math.max(now, live?.vip.verifiedAt ?? 0));
   const expiry = Math.min(challenge.expiresAt ?? Infinity, vip.expiresAt ?? Infinity);
   const hasStatus = Boolean(availability.vip || availability.challenge);
   useEffect(() => {
@@ -111,7 +111,7 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                     id === "challenge" ? challenge.enabled ?
                       <>{usd(offers.challenge.promotionCents)}<span> once</span>
                         <small><s>{usd(offers.challenge.standardCents)}</s> · 50% off with {offers.challenge.code}</small></> :
-                      <>{usd(offers.challenge.standardCents)}<span> once</span><small>Standard price · Coming soon</small></> :
+                      <>{usd(offers.challenge.standardCents)}<span> once</span><small>Standard price</small></> :
                     <>{usd(offers.vip.monthlyCents)}<span> / month</span><small>Maximum {offers.vip.capacity} coaching places</small></>}
                 </div>
                 <div className={styles.capacity}>
@@ -126,9 +126,11 @@ export default function OfferComparison({ placement, idPrefix, headingLevel = 2,
                 {!action ? (onMembership ?
                   <button type="button" className={styles.action} onClick={onMembership}><span>{offers.membership.action}</span></button>
                   : <Link className={styles.action} href="/#get-started"><span>{offers.membership.action}</span></Link>) :
+                  !action.enabled && !action.href ?
+                  <button type="button" disabled className={styles.action}><span>{action.label}</span></button> :
                   <a className={styles.action} data-alternative={!action.enabled} href={action.href} onClick={event => {
                     if (!action.enabled || id === "membership") return;
-                    const time = Date.now();
+                    const time = Math.max(Date.now(), id === "challenge" ? sale.challenge?.verifiedAt ?? 0 : 0);
                     const current = resolveCommercialAction(id, availability, routes, time);
                     if ((id==="vip" && live && !validSnapshot(live,time)) || !current.enabled || current.href !== action.href) {
                       event.preventDefault();

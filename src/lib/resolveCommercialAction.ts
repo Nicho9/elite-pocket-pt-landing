@@ -38,10 +38,10 @@ export function resolveCommercialAction(
       return { status: "Registration open", label: offer.action, href: offer.detailsPath + "#registration",
         enabled: true, expiresAt: Math.min(v.expiresAt, v.closesAt) };
     }
-    return { status: "Coming soon", label: "Explore Webinars", href: "/vip-webinars", enabled: false };
+    return { status: "Checking availability", label: "Checking registration…", href: "", enabled: false };
   }
   const v = availability.vip;
-  const fallback = { status: "Applications unavailable here", label: "Meet Coach Mike", href: "/#coach-mike", enabled: false };
+  const fallback = { status: "Checking availability", label: "Checking coaching places…", href: "", enabled: false };
   if (!v || !fresh(v, now) || v.reconciled !== true || !Number.isInteger(v.occupied) ||
       v.occupied < 0 || v.occupied > offers.vip.capacity) return fallback;
   const reserved = v.reserved;

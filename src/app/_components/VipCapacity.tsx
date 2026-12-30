@@ -1,13 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { type Snapshot, validSnapshot } from "@/lib/vipCoaching/intake";
 import { offers } from "@/lib/commercialOffers";
 import styles from "./VipCapacity.module.css";
 
-export function useVipAvailability(enabled = true) {
-  const [value, setValue] = useState<Snapshot | null>(null);
+const VipContext = createContext<Snapshot | null>(null);
+export function VipProvider({ initial, children }: { initial: Snapshot | null; children: React.ReactNode }) {
+  const [value, setValue] = useState<Snapshot | null>(initial);
   useEffect(() => {
-    if (!enabled) return;
     let stop = false, refreshTimer = 0, expiryTimer = 0, controller: AbortController | undefined;
     async function refresh() {
       controller?.abort();
@@ -15,7 +15,6 @@ export function useVipAvailability(enabled = true) {
       controller = current;
       window.clearTimeout(refreshTimer);
       if (document.hidden) {
-        setValue(null);
         return;
       }
       let delay = 15000;
@@ -33,23 +32,36 @@ export function useVipAvailability(enabled = true) {
         expiryTimer = window.setTimeout(() => setValue(null), remaining);
         delay = Math.max(1000, remaining - 5000);
       } catch {
-        if (!stop && !current.signal.aborted) setValue(null);
+        delay = 5000;
       }
       if (!stop && !current.signal.aborted) refreshTimer = window.setTimeout(refresh, delay);
     }
-    void refresh();
-    window.addEventListener("pageshow", refresh);
+    if (validSnapshot(initial)) {
+      const remaining = initial.vip.expiresAt - Date.now();
+      expiryTimer = window.setTimeout(() => setValue(null), remaining);
+      refreshTimer = window.setTimeout(refresh, Math.max(0, remaining - 5000));
+    } else {
+      if (initial) expiryTimer = window.setTimeout(() => setValue(null), 0);
+      void refresh();
+    }
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) void refresh(); };
+    window.addEventListener("pageshow", restore);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       stop = true;
       controller?.abort();
       clearTimeout(refreshTimer);
       clearTimeout(expiryTimer);
-      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("pageshow", restore);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [enabled]);
-  return value;
+  }, [initial]);
+  return <VipContext.Provider value={value}>{children}</VipContext.Provider>;
+}
+
+export function useVipAvailability(enabled = true) {
+  const value = useContext(VipContext);
+  return enabled ? value : null;
 }
 export default function VipCapacity({ occupied, reserved }: { occupied: number; reserved: number }) {
   const capacity = offers.vip.capacity;

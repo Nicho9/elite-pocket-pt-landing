@@ -21,7 +21,7 @@ test("existing newsletter System destination is retained", () => {
   assert.equal(navigation(false, "system").find(link => link.key === "system").href, "/#system");
 });
 test("every public navigation anchor exists on the homepage", () => {
-  const home = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../src/app/Home.tsx", import.meta.url), "utf8");
   for (const id of ["how-it-works", "integrated-system", "system", "pricing", "testimonials", "coach-mike", "corporate", "live-nutrition-score"]) {
     assert.ok(home.includes('id="' + id + '"'), "Missing destination #" + id);
   }
@@ -29,7 +29,7 @@ test("every public navigation anchor exists on the homepage", () => {
 });
 
 test("homepage webinar links all lead to the shared library", () => {
-  const home = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../src/app/Home.tsx", import.meta.url), "utf8");
   const destinations = [...home.matchAll(/href="(\/vip-webinars[^"]*)"/g)].map(match => match[1]);
   assert.ok(destinations.length > 0);
   assert.ok(destinations.every(href => href === "/vip-webinars"));

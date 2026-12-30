@@ -1,11 +1,12 @@
+import { registrationAvailability } from "@/lib/commercial/registration";
 import { z } from "zod";
 import { body, contact, handle, reply, rpc } from "@/lib/vipCoaching/intakeServer";
 import { HttpError } from "@/lib/vipCoaching/server";
 import { guestCheckout, guestHash } from "@/lib/commercial/checkout";
-import { challengeOrigin, checked, configured, enabled, provider, type Order } from "@/lib/commercial/stripe";
+import { challengeOrigin, checked, configured, provider, type Order } from "@/lib/commercial/stripe";
 import { reconcile, verifySession } from "@/lib/commercial/reconcile";
 import { offers } from "@/lib/commercialOffers";
-import { transformationDates, transformationWindow } from "@/lib/transformationDates";
+import { transformationDates } from "@/lib/transformationDates";
 
 export const dynamic = "force-dynamic";
 const attempt = z.string().regex(/^[a-f0-9]{64}$/);
@@ -16,18 +17,10 @@ const registration = contact.extend({
   attempt,
 });
 const returning = z.object({action:z.enum(["status","cancel"]),id:z.string().uuid(),attempt}).strict();
-const closed = () => reply({registration:false,checkout:false},410);
 
 export async function GET() {
-  if (!enabled("challenge")) return closed();
-  try {
-    const result = await rpc<{min:string;max:string;code:string}>("challenge_ready");
-    const {min,max} = transformationWindow();
-    if (min>max || result.min!==min || result.max!==max || result.code!==offers.challenge.code) return closed();
-    return reply({ registration:true, checkout:true, code:result.code, min, max });
-  } catch {
-    return reply({ registration:false, checkout:false },503);
-  }
+  const { data, status } = await registrationAvailability();
+  return reply(data, status);
 }
 
 export async function POST(request: Request) {

@@ -197,7 +197,7 @@ function homepageHarness() {
     useRef: () => ({ current: null }),
     useEffect: () => {},
   };
-  const Home = loadSource("src/app/page.tsx", {
+  const Home = loadSource("src/app/Home.tsx", {
     react: hooks,
     "react/jsx-runtime": require("react/jsx-runtime"),
     "next/image": ({ src, alt, width, height, className }) => React.createElement("img", { src, alt, width, height, className }),

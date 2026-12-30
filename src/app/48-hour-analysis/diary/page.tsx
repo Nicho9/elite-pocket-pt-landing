@@ -1,3 +1,4 @@
+import CommercialPage from "../../_components/CommercialPage";
 import Diary from "./Diary";
 import s from "./app.module.css";
 export const metadata = {
@@ -8,7 +9,7 @@ export const metadata = {
 export default function DiaryPage() {
   return (
     <main className={s.app}>
-      <Diary />
+      <CommercialPage><Diary /></CommercialPage>
     </main>
   );
 }

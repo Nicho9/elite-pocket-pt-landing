@@ -59,16 +59,7 @@ export function Checkout({offer,registrationEmail,mode}:{offer:Offer;mode?:"live
   </div>;
 }
 
-export function Invitation() {
-  const [open,setOpen]=useState<"live"|"sandbox">();
-  useEffect(()=>{
-    const controller=new AbortController();
-    void fetch(path,{cache:"no-store",signal:controller.signal})
-      .then(r=>r.ok?r.json():null)
-      .then(flags=>{if (!controller.signal.aborted && flags?.vip===true && (flags.vipMode==="live" || flags.vipMode==="sandbox")) setOpen(flags.vipMode);})
-      .catch(()=>{ /* Keep payment closed when the service cannot confirm readiness. */ });
-    return ()=>controller.abort();
-  },[]);
+export function Invitation({ open }: { open: "live" | "sandbox" | null }) {
   return <section className="mx-auto max-w-xl px-6 py-24">
     <h1 className="text-3xl font-bold">{open?"Your coaching invitation":"VIP payments are closed"}</h1>
     {open?<Checkout offer="vip" mode={open}/>:<p className="mt-4">No payment has been taken on this page. Please contact Coach Mike about your application.</p>}

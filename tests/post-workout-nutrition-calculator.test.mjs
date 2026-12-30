@@ -62,7 +62,7 @@ const actions = loadSource("src/lib/resolveCommercialAction.ts", { "./commercial
 const comparison = loadSource("src/app/_components/OfferComparison.tsx", {
   react: React, "react/jsx-runtime": jsx, "next/link": "a", "./OfferComparison.module.css": {},
   "@/lib/commercialOffers": terms, "@/lib/resolveCommercialAction": actions,
-  // SSR has no live admission decision. The browser test exercises D03's actual indicator.
+  // Simulate an unavailable admission service.
   "./CoachingVideo": { CoachingVideo: () => null },
   "../6-week-transformation/useChallengeWindow": { useChallengeWindow: () => ({registration:false}) },
   "./VipCapacity": { useVipAvailability: () => null },
@@ -2485,9 +2485,9 @@ test("webinar uses central prices and safe informational links while routes are 
     assert.ok(offer.indexOf("<summary")>offer.indexOf("</h4>"));
   }
   assert.match(app,/\$29.*month.*\$199.*year.*Start Your Membership.*<details/s);
-  assert.match(challenge,/Coming soon.*\$199.*once.*href="\/vip-webinars".*Explore Webinars.*<details/s);
+  assert.match(challenge,/Checking availability.*\$199.*once.*disabled.*Checking registration.*<details/s);
   assert.doesNotMatch(challenge,/\$99|signup/);
-  assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*href="\/#coach-mike".*Meet Coach Mike.*<details/s);
+  assert.match(vip,/\$199.*month.*Maximum 10 coaching places.*disabled.*Checking coaching places.*<details/s);
   assert.doesNotMatch(vip,/\d+ taken|\d+ available|\d+ reserved/);
 });
 test("the final step offers exactly three verified paths after completion without changing the curriculum",async()=>{
