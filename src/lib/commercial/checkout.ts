@@ -13,8 +13,12 @@ export async function identity(request: Request) {
   const db = serviceClient();
   const result = await db.auth.getUser(token);
   const user = result.data.user;
-  if (result.error || !user?.email_confirmed_at || !user.email || user.is_anonymous || user.new_email)
-    throw new HttpError(403,"A verified matching email address is required.");
+  if (result.error || !user || !user.email || user.is_anonymous)
+    throw new HttpError(403,"We couldn’t verify your session. Sign in again with your application email, then return to this tab.");
+  if (user.new_email)
+    throw new HttpError(403,"Your email change is pending. Finish verifying it, then sign in with the email you used to apply.");
+  if (!user.email_confirmed_at)
+    throw new HttpError(403,"Please confirm your email using the verification link in your inbox, then sign in again.");
   return {db,uid:user.id,email:user.email.trim().toLowerCase()};
 }
 

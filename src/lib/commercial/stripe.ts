@@ -79,10 +79,13 @@ export function verifyInvitation(value: string) {
     const deadline = Buffer.from(encoded,"base64url").toString();
     const expected = Buffer.from(invitation(source, deadline));
     const actual = Buffer.from(value);
-    if (Date.parse(deadline)>Date.now() && actual.length===expected.length && timingSafeEqual(actual,expected))
+    if (actual.length===expected.length && timingSafeEqual(actual,expected) && Number.isFinite(Date.parse(deadline))) {
+      if (Date.parse(deadline)<=Date.now())
+        throw new HttpError(403,"This VIP invitation has expired. Ask Coach Mike for a new invitation.");
       return { source, deadline };
+    }
   }
-  throw new HttpError(403,"This invitation is invalid or expired.");
+  throw new HttpError(403,"This VIP link is incomplete or invalid. Open the full link from Coach Mike or ask him to resend it.");
 }
 export const priceId = (offer: Offer) => offer==="vip" ? env.COMMERCIAL_VIP_PRICE! : env.COMMERCIAL_CHALLENGE_PRICE!;
 export const productId = (offer: Offer) => offer==="vip" ? env.COMMERCIAL_VIP_PRODUCT! : env.COMMERCIAL_CHALLENGE_PRODUCT!;

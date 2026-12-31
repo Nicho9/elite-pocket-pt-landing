@@ -10,7 +10,7 @@ const button="rounded-full bg-[#1157d8] px-6 py-3 font-bold text-white disabled:
 const date=(s:string)=>new Date(s).toLocaleString("en-GB",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"});
 async function request(payload:object) {
   const {data}=await createBrowserSupabaseClient().auth.getSession();
-  if (!data.session) throw new Error("Sign in to your verified account, then return to this tab.");
+  if (!data.session) throw new Error("Sign in with your verified email, then return to this tab and try again.");
   const response=await fetch(path,{method:"POST",cache:"no-store",headers:{
     Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json",
   },body:JSON.stringify(payload)});
@@ -48,10 +48,13 @@ export function Checkout({offer,registrationEmail,mode}:{offer:Offer;mode?:"live
     {!vip && <ChallengeDates />}
     <p>{vip?"Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching. If you have a promotion code, apply it at Stripe Checkout before subscribing. Your invitation lasts 48 hours from approval. Open Checkout at least 31 minutes before the deadline.":
       "Coach Mike manages onboarding and activates access manually. Open Checkout at least 31 minutes before midnight on 31 December and pay by 23:59 Dubai time. No early access or automatic renewal."}</p>
-    <p>Use the verified account matching your {vip?"application":"registration"} email. {login} and return here.</p>
+    {vip ? <>
+      <p>New to Elite Pocket PT? Create your account in the app with the email you used to apply. Confirm your email if prompted. Skip the in-app subscription and return here for VIP payment.</p>
+      <p>{login} with your VIP application email, then return to this tab. If you’re signed in to a different account, use the same link to switch accounts.</p>
+    </> : <p>Use the verified account matching your registration email. {login} and return here.</p>}
     <label><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} />{" "}
       {vip?"I agree to pay the monthly amount shown at Stripe Checkout after any promotion code, until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} {vip?"I understand that my VIP subscription activates automatically after successful payment.":"I understand that Coach Mike activates access manually."}</label>
-    {vip && !token && <p>Open your approved invitation to continue.</p>}
+    {vip && !token && <p>Open the full private link from Coach Mike, including everything after the #. If the link is missing, ask him to resend it.</p>}
     {message && <p role="alert">{message}</p>}
     <button className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
       {busy?"Checking your account…":"Continue to Stripe"}

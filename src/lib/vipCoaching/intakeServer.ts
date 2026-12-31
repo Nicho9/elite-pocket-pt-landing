@@ -97,6 +97,18 @@ export async function rpc<T = Record<string, string>>(
   const data = await response.json();
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("vip_unavailable");
   if (data.error) {
+    const vipCheckout = (op === "eligible" || op === "prepare") && p.offer === "vip";
+    // The same rejection covers a wrong account and a withdrawn or superseded
+    // reservation. Never reveal the applicant's address or look up other cases.
+    if (vipCheckout && data.error === "ineligible") {
+      throw new HttpError(409, "This account doesn’t match an active reservation for this invitation. Sign in with the email you used to apply for VIP Coaching. If you’re already using it, ask Coach Mike to check your reservation.");
+    }
+    if (vipCheckout && data.error === "closed") {
+      throw new HttpError(409, "VIP checkout is paused. Contact Coach Mike before your reservation expires.");
+    }
+    if (vipCheckout && data.error === "deadline") {
+      throw new HttpError(409, "Less than 31 minutes remain. It’s too late to open a new checkout. Ask Coach Mike for a new invitation.");
+    }
     const reasons: Record<string, string> = {
       date: "Choose a start date within the available booking window.",
       closed: challenge ? "Registration is closed." : "Applications are closed.",
@@ -107,7 +119,7 @@ export async function rpc<T = Record<string, string>>(
         "An order already exists. Check your payment status with Coach Mike.",
       overlap: "Your existing membership or checkout needs individual review by Coach Mike.",
       ineligible: challenge ? "Open the original checkout tab or contact Coach Mike." :
-        "Check the invitation, your verified account and the payment deadline.",
+        "We couldn’t find this order. Reopen the original payment confirmation or contact Coach Mike.",
       deadline: "Too little time remains to open a secure Stripe session.",
       retry: "Payment details changed. Refresh and try again.",
       limited: "Please try again later.",

@@ -23,13 +23,13 @@ const webhookPath="app/api/commercial/webhook/route";
 const customerPath="app/api/commercial/checkout/route";
 class HttpError extends Error { constructor(status,message){super(message);this.status=status;} }
 const sourceJs=new Map();
-function load(file,imports,settings=env) {
+function load(file,imports,settings=env,globals={}) {
   if (!sourceJs.has(file)) {
     const input=readFileSync(new URL("../src/"+file+".ts",import.meta.url),"utf8");
     sourceJs.set(file,ts.transpileModule(input,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText);
   }
   const exports={};
-  vm.runInNewContext(sourceJs.get(file),{URL,Buffer,Response,exports,process:{env:settings},
+  vm.runInNewContext(sourceJs.get(file),{URL,Buffer,Response,exports,process:{env:settings},...globals,
     require(name){assert.ok(Object.hasOwn(imports,name),name);return imports[name]}});
   return exports;
 }
@@ -121,6 +121,39 @@ test("owner-only invitation is signed and expires, paid app subscribers stop bef
   await assert.rejects(route(customerPath).POST(req({action:"checkout",offer:"vip",token,accepted:true})),/individual review/);
   assert.deepEqual(calls.map(x=>x.op),["list","eligible"]);
 });
+test("VIP explains signed expiry separately from a damaged link and blocks unverified accounts before intake",async()=>{
+  const {lib,route,calls,user}=fixture("vip");
+  const expired=lib.invitation(source,new Date(0).toISOString());
+  assert.throws(()=>lib.verifyInvitation(expired),/expired/);
+  assert.throws(()=>lib.verifyInvitation(expired+"x"),/incomplete or invalid/);
+  const token=lib.invitation(source,expires_at);
+  const post=()=>route(customerPath).POST(req({action:"checkout",offer:"vip",accepted:true,token}));
+  user.new_email="pending@example.test";
+  await assert.rejects(post(),/email change is pending/);
+  user.new_email=null;
+  user.email_confirmed_at=null;
+  await assert.rejects(post(),/confirm your email/);
+  assert.deepEqual(calls,[]);
+});
+test("VIP reservation errors give safe next steps without revealing an applicant address",async()=>{
+  let error="ineligible";
+  const {rpc}=load("lib/vipCoaching/intakeServer",{
+    "server-only":{},"node:crypto":crypto,zod:{z},resend:{},
+    "@/lib/newsletterDelivery/service":{},"./server":{HttpError},"./intake":{ratings:[]},
+  },{...env,WEBSITE_INTAKE_SECRET:"sb_secret_"+"x".repeat(32)},{
+    AbortSignal,fetch:async()=>Response.json({error}),
+  });
+  for (const op of ["eligible","prepare"]) {
+    for (const [reason,pattern] of [["ineligible",/Sign in with the email you used to apply/],
+      ["deadline",/31 minutes/],["closed",/checkout is paused/]]) {
+      error=reason;
+      await assert.rejects(rpc(op,{offer:"vip",email}),(e)=>
+        e.status===409 && pattern.test(e.message) && !e.message.includes(email));
+    }
+  }
+  error="ineligible";
+  await assert.rejects(rpc("challenge_prepare",{}),/original checkout tab/);
+});
 test("VIP approved identity opens the correct hosted Checkout",async()=>{
   const offer="vip";
   const {lib,session,route,calls}=fixture(offer);
@@ -151,7 +184,7 @@ test("an account cannot confirm another purchase or substitute a client payment 
   user.id=crypto.randomUUID();
   await assert.rejects(post(req({action:"status",id})),/signed-in/);
   user.email_confirmed_at=null;
-  await assert.rejects(post(req({action:"status",id})),/verified matching/);
+  await assert.rejects(post(req({action:"status",id})),/confirm your email/);
   assert.ok(!calls.some(x=>x.op==="settle"));
 });
 test("same-account confirmation retrieves the canonical payment, cancellation redirects never grant access",async()=>{
