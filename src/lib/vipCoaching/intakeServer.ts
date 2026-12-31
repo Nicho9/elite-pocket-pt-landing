@@ -73,6 +73,7 @@ export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
     | "approve" | "revoke" | "roster" | "challenge_ready" | "challenge_prepare" | "challenge_status"
     | "challenge_bind" | "challenge_settle" | "challenge_claim" | "challenge_sent" | "challenge_purchases"
+    | "vip_reservation" | "vip_prepare" | "vip_link" | "vip_sent"
     | "member_hold" | "eligible" | "prepare" | "order" | "bind" | "settle" | "fulfil" | "remove",
   p: Record<string, unknown> = {},
 ): Promise<T> {
@@ -86,21 +87,25 @@ export async function rpc<T = Record<string, string>>(
     throw Error("Commercial intake is not configured");
   }
   const challenge = op.startsWith("challenge_");
-  if (challenge && ref !== "xihextvkmyznsunuyquy") throw Error("Unexpected commercial project");
-  const fn = challenge ? "website_transformation_intake" : "website_vip_intake";
+  const guestVip = op.startsWith("vip_");
+  if ((guestVip || challenge) && ref !== "xihextvkmyznsunuyquy") throw Error("Unexpected commercial project");
+  const fn = guestVip ? "website_vip_guest" : challenge ? "website_transformation_intake" : "website_vip_intake";
   const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/" + fn, {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
     headers: { apikey: key, "Content-Type": "application/json", ...(legacy ? { Authorization: "Bearer " + key } : {}) },
-    body: JSON.stringify({ op, p: challenge ? {...p, live:process.env.COMMERCIAL_MODE === "production"} : p, target: ref }),
+    body: JSON.stringify({ op, p: (guestVip || challenge) ? {...p, live:process.env.COMMERCIAL_MODE === "production"} : p, target: ref }),
   });
   if (!response.ok) throw Error("vip_unavailable");
   const data = await response.json();
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("vip_unavailable");
   if (data.error) {
-    const vipCheckout = (op === "eligible" || op === "prepare") && p.offer === "vip";
+    const vipCheckout = op === "vip_reservation" || op === "vip_prepare";
+    if (vipCheckout && data.error === "ineligible") {
+      throw new HttpError(409, "This invitation no longer has an active reservation. Use your latest link or contact Coach Mike.");
+    }
     // The same rejection covers a wrong account and a withdrawn or superseded
     // reservation. Never reveal the applicant's address or look up other cases.
-    if (vipCheckout && data.error === "ineligible") {
+    if ((op === "eligible" || op === "prepare") && data.error === "ineligible") {
       throw new HttpError(409, "This account doesn’t match an active reservation for this invitation. Sign in with the email you used to apply for VIP Coaching. If you’re already using it, ask Coach Mike to check your reservation.");
     }
     if (vipCheckout && data.error === "closed") {

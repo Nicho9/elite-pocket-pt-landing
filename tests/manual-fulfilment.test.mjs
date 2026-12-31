@@ -61,7 +61,11 @@ function fixture(offer="challenge",overrides={}) {
     rpc:async(op,data)=>{
       calls.push({op,...data});
       if(op==="list")return {counts:{enabled:true},items:[{id:source,state:"approved",deadline:expires_at}]};
-      if(op==="eligible")return {source};
+      if(op==="vip_reservation")return {source,email};
+      if(op==="vip_prepare"){
+        Object.assign(o,{uid:null,vip_candidate:data.candidate,vip_live:false});
+        return {...o,session:null,state:"creating"};
+      }
       if(op==="prepare")return {...o,session:null,state:"creating"};
       if(op==="bind"){o.session=data.session;return {...o};}
       if(op==="order")return {...o};
@@ -69,7 +73,7 @@ function fixture(offer="challenge",overrides={}) {
       if(op==="fulfil")return {...o};
       throw Error("Unexpected action "+op);
     }};
-  stripe.customers={list:async()=>({data:[{id:o.customer,email,metadata:{user_id:uid},balance:0,livemode:false}]})};
+  stripe.customers={list:async()=>({data:[{id:o.customer,email,metadata:{vip_application:source},balance:0,livemode:false}]}),listPaymentMethods:async()=>({data:[]})};
   stripe.subscriptions.list=async()=>({data:[]});
   stripe.checkout.sessions.list=async()=>({data:[]});
   stripe.checkout.sessions.create=async(params,options)=>{
@@ -79,7 +83,16 @@ function fixture(offer="challenge",overrides={}) {
     assert.equal(params.mode,session.mode);
     assert.equal(params.payment_method_types.join(","),"card");
     assert.equal(params.wallet_options.link.display,"never");
-    if(vip) { assert.equal(params.subscription_data.metadata.tier,"vip"); assert.equal(params.allow_promotion_codes,true); }
+    if(vip) {
+      assert.equal(params.subscription_data.metadata.tier,"vip");
+      assert.equal(params.subscription_data.metadata.guest,"vip-v1");
+      assert.equal(params.subscription_data.metadata.user_id,undefined);
+      assert.equal(params.metadata.user_id,undefined);
+      assert.equal(params.client_reference_id,id);
+      assert.equal(params.allow_promotion_codes,true);
+      assert.ok(params.success_url.startsWith(site+"/commercial/confirmation#"+id+"."));
+      Object.assign(session,{metadata:params.metadata,allow_promotion_codes:true,client_reference_id:id});
+    }
     else assert.equal(params.discounts[0].promotion_code,"promo_intent");
     return session;
   };
@@ -96,6 +109,11 @@ function fixture(offer="challenge",overrides={}) {
   deps["./stripe"]=deps["@/lib/commercial/stripe"]={...lib,provider:()=>stripe,validateCatalog:async()=>{}};
   const rec=load("lib/commercial/reconcile",deps);
   deps["./reconcile"]=deps["@/lib/commercial/reconcile"]=rec;
+  deps["./vipAccount"]={accountCheck:async addr=>{
+    assert.equal(addr,email);
+    if(overrides.active)lib.conflict();
+    return {uid:null,customer:null};
+  }};
   const checkout=load("lib/commercial/checkout",deps);
   deps["@/lib/commercial/checkout"]=checkout;
   return {lib,rec,stripe,o,calls,charge,session,sub,user,pi,store,checkout,route:path=>load(path,deps)};
@@ -119,15 +137,14 @@ test("owner-only invitation is signed and expires, paid app subscribers stop bef
   assert.throws(()=>lib.verifyInvitation(token+"x"));
   assert.throws(()=>lib.verifyInvitation(lib.invitation(source,new Date(0).toISOString())));
   await assert.rejects(route(customerPath).POST(req({action:"checkout",offer:"vip",token,accepted:true})),/individual review/);
-  assert.deepEqual(calls.map(x=>x.op),["list","eligible"]);
+  assert.deepEqual(calls.map(x=>x.op),["list","vip_reservation"]);
 });
-test("VIP explains signed expiry separately from a damaged link and blocks unverified accounts before intake",async()=>{
-  const {lib,route,calls,user}=fixture("vip");
+test("Signed expiry differs from damage and legacy status still requires verification",async()=>{
+  const {lib,checkout,calls,user}=fixture("vip");
   const expired=lib.invitation(source,new Date(0).toISOString());
   assert.throws(()=>lib.verifyInvitation(expired),/expired/);
   assert.throws(()=>lib.verifyInvitation(expired+"x"),/incomplete or invalid/);
-  const token=lib.invitation(source,expires_at);
-  const post=()=>route(customerPath).POST(req({action:"checkout",offer:"vip",accepted:true,token}));
+  const post=()=>checkout.identity(req({}));
   user.new_email="pending@example.test";
   await assert.rejects(post(),/email change is pending/);
   user.new_email=null;
@@ -143,8 +160,8 @@ test("VIP reservation errors give safe next steps without revealing an applicant
   },{...env,WEBSITE_INTAKE_SECRET:"sb_secret_"+"x".repeat(32)},{
     AbortSignal,fetch:async()=>Response.json({error}),
   });
-  for (const op of ["eligible","prepare"]) {
-    for (const [reason,pattern] of [["ineligible",/Sign in with the email you used to apply/],
+  for (const op of ["vip_reservation","vip_prepare"]) {
+    for (const [reason,pattern] of [["ineligible",/active reservation/],
       ["deadline",/31 minutes/],["closed",/checkout is paused/]]) {
       error=reason;
       await assert.rejects(rpc(op,{offer:"vip",email}),(e)=>
@@ -154,7 +171,7 @@ test("VIP reservation errors give safe next steps without revealing an applicant
   error="ineligible";
   await assert.rejects(rpc("challenge_prepare",{}),/original checkout tab/);
 });
-test("VIP approved identity opens the correct hosted Checkout",async()=>{
+test("VIP invitation alone opens hosted Checkout and binds the application address",async()=>{
   const offer="vip";
   const {lib,session,route,calls}=fixture(offer);
   session.status="open";session.payment_status="unpaid";session.url="https://checkout.stripe.com/c/pay/cs_test_1";
@@ -164,10 +181,34 @@ test("VIP approved identity opens the correct hosted Checkout",async()=>{
   await assert.rejects(post(req({...payload,amount:1})));
   await assert.rejects(post(req({...payload,accepted:false})));
   assert.equal(calls.length,0);
-  assert.equal((await post(req(payload))).url,session.url);
-  assert.deepEqual(calls.map(x=>x.op),["eligible","prepare","bind"]);
+  await assert.rejects(post(req({...payload,email:"other@example.test"})));
+  await assert.rejects(post(req({...payload,uid})));
+  assert.equal((await post(new Request(site,{method:"POST",body:JSON.stringify(payload)}))).url,session.url);
+  assert.deepEqual(calls.map(x=>x.op),["vip_reservation","vip_prepare","bind"]);
   assert.equal(calls[1].email,email);
-  assert.equal(calls[1].uid,uid);
+  assert.equal(calls[1].candidate,null);
+  assert.equal(calls[1].uid,undefined);
+});
+test("Guest VIP never exposes a previously saved card or accepts a changed customer",async()=>{
+  for(const saved of [false,true]){
+    const {stripe,lib,route,calls}=fixture("vip");
+    if(saved) stripe.customers.listPaymentMethods=async()=>({data:[{id:"pm_saved"}]});
+    else stripe.customers.list=async()=>({data:[{id:"cus_2",email,metadata:{user_id:actor},balance:0,livemode:false}]});
+    await assert.rejects(route(customerPath).POST(req({action:"checkout",offer:"vip",accepted:true,
+      token:lib.invitation(source,expires_at)})),/individual review/);
+    assert.deepEqual(calls.map(x=>x.op),["vip_reservation"]);
+  }
+});
+test("Guest VIP status is a signed read-only receipt without identity or payment authority",async()=>{
+  const {o,lib,route,calls}=fixture("vip");
+  Object.assign(o,{vip_live:false,uid:null});
+  const post=key=>route(customerPath).POST(req({action:"vip_status",key}));
+  await assert.rejects(post(actor+"."+lib.vipReturn(id).split(".")[1]),/original Stripe/);
+  const key=lib.vipReturn(id);
+  assert.deepEqual({...await post(key)},{state:"open",active:false,sent:false});
+  Object.assign(o,{state:"paid",end_at:expires_at,uid,vip_activated_at:expires_at,vip_sent_at:expires_at});
+  assert.deepEqual({...await post(key)},{state:"paid",active:true,sent:true});
+  assert.deepEqual(calls.map(x=>x.op),["order","order"]);
 });
 test("an ambiguous bind is recovered only from an exact Stripe session match",async()=>{
   const {o,rec,stripe,calls,session}=fixture();
@@ -507,5 +548,72 @@ test("VIP accepts a verified lifetime discount and requires matching monthly rec
     {applies_to:{products:["prod_challenge","prod_vip"]}},{livemode:true}]) {
     stripe.coupons.retrieve=async()=>({...coupon,...patch});
     await assert.rejects(rec.reconcile(o));
+  }
+});
+
+test("Guest VIP activation rejects bad evidence and waits for a committed paid place",async()=>{
+  function guestVip() {
+    const h=fixture("vip");
+    Object.assign(h.o,{uid:null,vip_live:false,vip_candidate:null});
+    delete h.session.metadata.user_id;
+    h.session.metadata.guest="vip-v1";
+    Object.assign(h.session,{client_reference_id:id,allow_promotion_codes:true});
+    return h;
+  }
+  for(const change of [
+    h=>h.sub.metadata.user_id=uid,h=>h.session.customer_details.email="other@example.test",
+    h=>h.session.client_reference_id=actor,h=>h.session.metadata.source=actor,
+    h=>h.session.payment_status="unpaid",h=>h.sub.latest_invoice.amount_paid--,
+    h=>h.charge.captured=false,h=>h.pi.amount_received--,h=>h.o.vip_live=true,
+  ]){
+    const h=guestVip();
+    change(h);
+    await assert.rejects(h.rec.reconcile(h.o),/evidence mismatch/);
+    assert.equal(h.calls.length,0);
+  }
+  const {o,rec,store,session}=guestVip();
+  session.status="open";session.payment_status="unpaid";
+  assert.equal((await rec.reconcile(o)).state,"open");
+  session.status="complete";session.payment_status="paid";
+  store.rpc=async op=>{assert.equal(op,"settle");return {...o,state:"review"}};
+  assert.equal((await rec.reconcile(o)).state,"review");
+});
+
+test("VIP accounts are created only for a new paid buyer and onboarding is retry-safe",async()=>{
+  for(const existing of [true,false]){
+    const o={id,offer:"vip",vip_live:false,vip_candidate:existing?uid:null,email,source_id:source,
+      session:"cs_test_fixture",customer:"cus_1",subscription:"sub_1",state:"paid",paid_at:new Date().toISOString(),end_at:expires_at};
+    const calls=[];
+    let created=false,mail;
+    const db={rpc:async(op,{op:action,p})=>{
+      assert.equal(op,"vip_paid_account_v1");assert.equal(action,"activate");assert.equal(p.email,email);
+      assert.equal(p.amount,14925);assert.equal(p.candidate,o.vip_candidate);
+      calls.push("resolve");
+      return {data:created||existing?{uid,created}:{missing:true}};
+    },auth:{admin:{createUser:async args=>{
+      assert.equal(existing,false);assert.equal(args.email,email);assert.equal(args.app_metadata.vip_order,id);
+      assert.equal(args.user_metadata.skip_automatic_newsletter,true);
+      assert.ok(args.password.length>45);created=true;calls.push("create");return {};
+    }}}};
+    const store={origin:()=>site,rpc:async(op,key)=>{
+      calls.push(op);assert.equal(key.uid,uid);assert.equal(key.email,email);
+      return {...o,uid,vip_activated_at:expires_at,vip_sent_at:op==="vip_sent"?expires_at:null};
+    }};
+    const {activateVip}=load("lib/commercial/vipAccount",{
+      "server-only":{},"node:crypto":crypto,"./stripe":fixture("vip").lib,
+      "@/lib/newsletterDelivery/service":{serviceClient:()=>db},"@/lib/vipCoaching/intakeServer":store,
+      resend:{Resend:class {emails={send:async(msg,options)=>{
+        calls.push("mail");assert.equal(options.idempotencyKey,"vip-onboarding/"+id);mail=msg;return {data:{id:"sent"}};
+      }}}}
+    },{...env,RESEND_API_KEY:"fixture"});
+    for(const patch of [{state:"open"},{state:"review"},{vip_live:true},{paid_at:null},{end_at:new Date(0).toISOString()}])
+      await assert.rejects(activateVip({...o,...patch},14925));
+    await assert.rejects(activateVip(o,1));
+    assert.deepEqual(calls,[]);
+    const sent=await activateVip(o,14925);
+    await activateVip(sent,14925);
+    assert.deepEqual(calls,["resolve",...(existing?[]:["create","resolve"]),"vip_link","mail","vip_sent"]);
+    assert.equal(mail.to,email);assert.ok(!mail.text.includes(o.session));
+    assert.match(mail.text,existing?/existing/:/Forgot password/);
   }
 });

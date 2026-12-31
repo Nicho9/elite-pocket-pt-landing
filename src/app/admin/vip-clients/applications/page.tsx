@@ -221,17 +221,20 @@ export default function Applications() {
           {tab === "payments" && (
             <section className={dashboard.section}>
           <h2 id="payments-title">Payments and coaching onboarding</h2>
-          <p>Check Stripe, the account ID and access dates. Grant or remove access in the authorised controls first. These records do not change app access.</p>
+          <p>Guest purchases activate automatically after verified payment. Check Stripe to retry a pending activation or email. Older manual records still require individual review.</p>
           {!queue.orders?.some(o => o.offer === "vip") && <p>No website orders yet.</p>}
           {queue.orders?.filter(o => o.offer === "vip").map(o=>{
             const ended=!!o.end_at && Date.parse(o.end_at)<=Date.parse(queue.asOf);
             const eligible=o.state==="paid" && !!o.start_at && Date.parse(o.start_at)<=Date.parse(queue.asOf) && !ended;
             const removal=ended || ["refunded","ended"].includes(o.state);
-            const status=o.removed_at?"Removal recorded":o.fulfilled_at?(removal?"Removal due":"Grant recorded"):
+            const automatic=o.vip_live!=null;
+            const status=automatic ? (removal?"Access period ended":o.state!=="paid"?o.state:
+              o.vip_sent_at?"VIP active · onboarding sent":o.vip_activated_at?"VIP active · email pending":"Activation pending") :
+              o.removed_at?"Removal recorded":o.fulfilled_at?(removal?"Removal due":"Grant recorded"):
               eligible?"Grant due":o.state==="paid" && !ended?"Scheduled":"No grant recorded";
             return <details key={o.id}>
               <summary>{o.name} · {o.offer==="vip"?"VIP":"Six-Week Transformation"} · {o.state} · {status}</summary>
-              <p>{o.email} · Account {o.uid}</p>
+              <p>{o.email} · Account {o.uid||"pending verified payment"}</p>
               <p>Order {o.id} · Stripe customer {o.customer}<br/>{o.subscription || o.payment || o.session || "Awaiting Checkout"}</p>
               <p>{o.offer==="vip"?"$199 USD monthly before discounts · see Stripe invoice":"$99.50 USD once"} · {o.paid_at?"First paid "+date(o.paid_at):"Awaiting verified payment"}
                 {o.cancel_at_end && " · Cancellation scheduled"}</p>
@@ -240,7 +243,7 @@ export default function Applications() {
               {o.removed_at && <p>Removal recorded {date(o.removed_at)} by {o.removed_by}</p>}
               {["review","failed"].includes(o.state) && <strong>Review the payment and any existing access before taking action.</strong>}
               {purchase("refresh",o.id,"Check Stripe")}
-              {eligible && !o.fulfilled_at && purchase("fulfil",o.id,"Record access granted",o.revision)}
+              {!automatic && eligible && !o.fulfilled_at && purchase("fulfil",o.id,"Record access granted",o.revision)}
               {removal && o.fulfilled_at && !o.removed_at && purchase("remove",o.id,"Record access removed",o.revision)}
             </details>;
           })}

@@ -11,6 +11,8 @@ export type Order = {
   expires_at: string; revision: number; state: string; cents: number; start_at: string | null;
   end_at: string | null; paid_at: string | null; fulfilled_at: string | null; removed_at: string | null;
   cancel_at_end: boolean;
+  vip_live?: boolean | null; vip_candidate?: string | null;
+  vip_activated_at?: string | null; vip_sent_at?: string | null;
 };
 
 const account = "acct_1Up0vaLnxHPzqcwq";
@@ -114,14 +116,20 @@ export async function validateCatalog(s: Stripe, offer: Offer) {
       coupon.duration!=="once" || coupon.max_redemptions!=null || coupon.applies_to?.products.length!==1 ||
       coupon.applies_to.products[0]!==p.product.id) throw Error("Invalid INTENT50 terms");
 }
+export function vipReturn(id:string) {
+  return id+"."+sign("vip-status:"+id);
+}
 export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionCreateParams {
   const vip = o.offer==="vip";
   const guest = !vip && o.uid===null;
   const metadata: Stripe.MetadataParam = { commercial_order:o.id, source:o.source_id, offer:o.offer };
-  if (o.uid) metadata.user_id=o.uid;
+  const invited = vip && o.vip_live!=null;
+  if (invited) metadata.guest="vip-v1";
+  else if (o.uid) metadata.user_id=o.uid;
   if (guest) metadata.guest="six-week-v1";
   if (vip) Object.assign(metadata,{plan:"vip",tier:"vip"});
-  const redirect = guest ? site+"/6-week-transformation/confirmation" : site+"/commercial/confirmation?order="+o.id;
+  const redirect = invited ? site+"/commercial/confirmation#"+vipReturn(o.id)
+    : guest ? site+"/6-week-transformation/confirmation" : site+"/commercial/confirmation?order="+o.id;
   const start = guest ? new Date(o.start_at!).toLocaleDateString("en-GB",{
     timeZone:"Asia/Dubai", dateStyle:"long",
   }) : null;
@@ -130,7 +138,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
     : "INTENT50 • USD 99.50 once. Coach Mike arranges 42 days of access from your selected start date"+
       (start ? " ("+start+")" : "")+", Dubai time. No renewal.";
   return {
-    mode:vip?"subscription":"payment", client_reference_id:o.uid ?? o.id, metadata,
+    mode:vip?"subscription":"payment", client_reference_id:invited ? o.id : o.uid ?? o.id, metadata,
     ...(guest ? {
       customer_email:o.email, customer_creation:"if_required" as const,
       // Stable per order so a retry sends identical Stripe parameters.
@@ -142,7 +150,7 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
     wallet_options:{link:{display:"never"}},
     adaptive_pricing:{enabled:false}, expires_at:Math.floor(Date.parse(o.expires_at)/1000),
     success_url:guest ? redirect+"#"+o.id : redirect,
-    cancel_url:guest ? redirect+"?cancelled=1#"+o.id : redirect,custom_text:{submit:{message:terms}},
+    cancel_url:invited ? site+"/commercial/confirmation?cancelled=1#"+vipReturn(o.id) : guest ? redirect+"?cancelled=1#"+o.id : redirect,custom_text:{submit:{message:terms}},
   };
 }
 

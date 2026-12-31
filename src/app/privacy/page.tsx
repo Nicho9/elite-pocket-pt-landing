@@ -13,7 +13,7 @@ const sections = [
     body: [
       "Coach Mike and authorised staff use your contact details, age, ratings and written answers to review and respond to your application. You can skip the health question. We store any health information you choose to share with your application for this review. We do not score or rank your answers. No account is needed.",
       "If you join the waiting list, we use your name and email to contact you about a place. Neither form signs you up to a newsletter. Contact mike@elitepocketpt.com to withdraw or request deletion.",
-      "After approval, we use account verification, invitation and payment records to reserve your place, verify billing and provide coaching. Stripe processes card payments.",
+      "After approval, we use your private invitation to reserve your place. After verified payment, we use your application email to create or link your account, activate VIP access and send onboarding instructions. Stripe processes card payments.",
     ],
   },
   {

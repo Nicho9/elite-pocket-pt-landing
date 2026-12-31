@@ -11,7 +11,7 @@ const sections = [
   {
     title: "VIP coaching",
     body: [
-      "Applications are free for adults aged 18 or over. An approved invitation reserves a place for 48 hours. Your subscription begins after payment and renews at $199 USD per month until cancelled. Coach Mike activates access manually after payment is verified.",
+      "Applications are free for adults aged 18 or over. An approved invitation reserves a place for 48 hours. No account is required to pay. Your subscription renews at $199 USD per month before discounts until cancelled. After verified payment we create or link your account using the application email, activate VIP access and send onboarding instructions.",
       "VIP includes individual training programming and nutrition planning by Coach Mike, two private coaching calls per month and full Elite Pocket PT app membership. Existing paid members need an individual review before subscribing.",
       "Contact mike@elitepocketpt.com about cancellation or an existing membership. Applying or joining the waiting list does not authorise a charge.",
     ],

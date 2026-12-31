@@ -11,13 +11,16 @@ function requireMatch(ok:unknown): asserts ok {
 export function verifySession(o:Order,s:Stripe.Checkout.Session) {
   const vip=o.offer==="vip";
   const guest=!vip && o.uid===null;
+  const invited=vip && o.vip_live!=null;
   const line=s.line_items?.data[0];
   const discounted=vip && s.allow_promotion_codes===true && s.amount_total===14925;
   requireMatch(s.id===o.session && s.id.startsWith(liveMode() ? "cs_live_" : "cs_test_") && s.livemode===liveMode() &&
     s.customer===o.customer && s.metadata?.commercial_order===o.id && s.metadata.source===o.source_id &&
-    (guest ? s.metadata.guest==="six-week-v1" && !s.metadata.user_id && s.customer===null &&
+    (invited ? o.vip_live===liveMode() && !!o.customer && s.metadata.guest==="vip-v1" &&
+      !s.metadata.user_id && s.metadata.plan==="vip" && s.metadata.tier==="vip" && s.allow_promotion_codes===true
+      : guest ? s.metadata.guest==="six-week-v1" && !s.metadata.user_id && s.customer===null &&
       s.customer_email?.trim().toLowerCase()===o.email : s.metadata.user_id===o.uid) &&
-    s.metadata.offer===o.offer && s.client_reference_id===(o.uid ?? o.id) &&
+    s.metadata.offer===o.offer && s.client_reference_id===(invited ? o.id : o.uid ?? o.id) &&
     s.mode===(vip?"subscription":"payment") && s.currency==="usd" && s.amount_subtotal===19900 &&
     s.amount_total===(discounted?14925:o.cents) && o.cents===(vip?19900:9950) && (vip || !s.allow_promotion_codes) &&
     s.total_details?.amount_discount===(discounted?4975:vip?0:9950) && s.total_details.amount_tax===0 &&
@@ -65,7 +68,8 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   const sub=await checked(s,()=>s.subscriptions.retrieve(id,{expand:["latest_invoice"]}));
   const item=sub.items.data[0];
   const inv=sub.latest_invoice;
-  requireMatch(sub.id===id && sub.livemode===liveMode() && sub.customer===o.customer && sub.metadata.user_id===o.uid &&
+  requireMatch(sub.id===id && sub.livemode===liveMode() && sub.customer===o.customer && (o.vip_live!=null ? sub.metadata.guest==="vip-v1" && !sub.metadata.user_id &&
+      sub.metadata.source===o.source_id && sub.metadata.offer==="vip" : sub.metadata.user_id===o.uid) &&
     sub.metadata.commercial_order===o.id && sub.metadata.plan==="vip" && sub.metadata.tier==="vip" &&
     sub.items.data.length===1 && !sub.items.has_more && item.quantity===1 && item.price.id===priceId("vip") &&
     item.price.product===productId("vip") && item.price.recurring?.interval==="month" &&
@@ -86,7 +90,7 @@ async function subscription(s:Stripe,o:Order,id:string):Promise<Result> {
   return {...base,state:"paid",paid_at:iso(inv.status_transitions.paid_at),end_at:iso(end)};
 }
 
-// A verified callback and a signed-in status request both read the current Stripe objects.
+// Recheck Stripe on callbacks and authorised reconciliation. Guest receipts are read-only.
 // Neither redirect parameters nor event payloads can mark a purchase paid.
 export async function reconcile(o:Order,event?:string,priorRefund=false,failed=false,eventSession?:string):Promise<Order> {
   const guest=o.offer==="challenge" && o.uid===null;
@@ -138,11 +142,21 @@ export async function reconcile(o:Order,event?:string,priorRefund=false,failed=f
     }
   }
   if (o.state==="review" && !["refunded","ended"].includes(result.state)) return o;
-  if (o.state===result.state && !event && !!result.cancel_at_end===o.cancel_at_end &&
+  if (!(o.vip_live!=null && !o.vip_sent_at) && o.state===result.state && !event && !!result.cancel_at_end===o.cancel_at_end &&
       (!result.end_at || Date.parse(result.end_at)===Date.parse(o.end_at!))) return o;
   const settlement={...result,id:o.id,customer:o.customer,session:o.session,
     revision:o.revision,event:event??("read-"+randomUUID())};
-  if (!guest || result.state!=="expired") return rpc<Order>(guest?"challenge_settle":"settle",settlement);
+  if (!guest || result.state!=="expired") {
+    const saved=await rpc<Order>(guest?"challenge_settle":"settle",settlement);
+    if (o.offer==="vip" && o.vip_live!=null && result.state==="paid" && saved.state==="paid" && !saved.vip_sent_at) {
+      requireMatch(saved.id===o.id && saved.source_id===o.source_id && saved.email===o.email &&
+        saved.session===session.id && saved.subscription===session.subscription && saved.customer===session.customer &&
+        saved.vip_live===liveMode() && saved.vip_candidate===o.vip_candidate && session.amount_total!=null);
+      const {activateVip}=await import("./vipAccount");
+      return activateVip(saved,session.amount_total);
+    }
+    return saved;
+  }
   try {
     return await rpc<Order>("challenge_settle",settlement);
   } catch (error) {
@@ -192,7 +206,7 @@ export async function consume(s:Stripe,e:Stripe.Event) {
   if (!id) return;
   const o=await rpc<Order>("order",{id});
   const eventSession=e.type.startsWith("checkout.session.") ? (e.data.object as Stripe.Checkout.Session).id : undefined;
-  if (o.uid===null && eventSession && o.session) requireMatch(eventSession===o.session);
+  if ((o.uid===null || o.vip_live!=null) && eventSession && o.session) requireMatch(eventSession===o.session);
   const settled=await reconcile(o,e.id,priorRefund && o.offer==="vip",e.type==="checkout.session.async_payment_failed",eventSession);
   if (settled.offer==="challenge" && settled.uid===null && settled.state==="paid" && liveMode()) {
     const { notifyGuestPurchase }=await import("./guestNotification");

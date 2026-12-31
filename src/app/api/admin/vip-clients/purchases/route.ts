@@ -24,6 +24,7 @@ export const POST=(r:Request)=>handle(async()=>{
   const before=await rpc<Order>("order",{id:op.id});
   const current=await reconcile(before);
   if (op.action==="refresh") return {state:current.state};
+  if (current.vip_live!=null) throw new HttpError(409,"Guest VIP access is managed automatically after verified payment.");
   if (current.revision!==op.revision) throw new HttpError(409,"The order changed. Check the latest status first.");
   const recorded=await rpc<Order>(op.action,{id:op.id,actor:actorId,confirmed:true,revision:op.revision});
   return {state:recorded.state};
