@@ -81,13 +81,17 @@ export default function Access() {
         <h2>Check your inbox</h2>
         <p>
           {resume && "This browser needs verification for that email. "}
-          Open the latest private link in the browser you’ll use for your diary, then tap “Open my diary”.
+          Open the newest unused diary email and tap “Open my diary” in your usual browser.
+          Check the message time if your inbox groups emails together.
           Each link works once and expires in 30 minutes.
         </p>
         <p>Use “Exit Diary” to keep this browser authorised until your diary expires.</p>
-        <p>Check spam if the email hasn’t arrived. Wait a minute before requesting another link.</p>
+        <p>
+          No new email? Check spam and earlier messages. For privacy, requests are limited to
+          one email per minute and six per address in 24 hours. Repeated requests may send nothing.
+        </p>
         {continuation}
-        <button className={s.link} onClick={() => setSent(false)}>Request another link</button>
+        <button className={s.link} onClick={() => setSent(false)}>Back to diary access</button>
       </div>
     );
   }

@@ -54,7 +54,10 @@ export function verify(value: string, purpose: "link" | "diary" | "device") {
     !proof || !/^[\w-]{43}$/.test(proof) ||
     !timingSafeEqual(Buffer.from(proof), Buffer.from(sign(purpose + "/" + parts.join("."))))
   ) {
-    throw new Problem("This link or session has expired. Request a new email to resume.", 401);
+    if (purpose === "link") {
+      throw new Problem("This link is invalid or expired. Open your newest unused diary email. Links last 30 minutes.", 401);
+    }
+    throw new Problem("This session has expired. Select Resume My Diary.", 401);
   }
   return id;
 }
@@ -71,7 +74,12 @@ export async function rpc<T = Record<string, unknown>>(
     AbortSignal.timeout(8000),
   );
   if (error || !data) throw Error();
-  if (data.error === "expired") throw new Problem("Request a new access email to resume your diary.", 401);
+  if (data.error === "expired") {
+    if (op === "redeem") {
+      throw new Problem("This single-use link is no longer available. Open the newest unused message in your inbox, or resume below on a remembered browser.", 401);
+    }
+    throw new Problem("This diary session is no longer available. Select Resume My Diary.", 401);
+  }
   if (data.error === "limit") {
     throw new Problem("Analysis limit reached. You can still enter items manually.", 429);
   }

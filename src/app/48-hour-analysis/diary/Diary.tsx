@@ -57,9 +57,16 @@ export default function Diary() {
     const refresh = (e: PageTransitionEvent) => {
       if (e.persisted) location.reload();
     };
+    // A mail app can open the second link in the same diary tab. Fragment
+    // navigation does not remount React. Read the fresh link before showing it.
+    const refreshLink = () => {
+      if (new URLSearchParams(location.hash.slice(1)).has("access")) location.reload();
+    };
+    window.addEventListener("hashchange", refreshLink);
     window.addEventListener("pageshow", refresh);
     return () => {
       mounted = false;
+      window.removeEventListener("hashchange", refreshLink);
       window.removeEventListener("pageshow", refresh);
     };
   }, []);

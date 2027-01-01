@@ -306,6 +306,8 @@ async function run() {
     assert.deepEqual(await retry.json(), { ok: true });
     assert.equal(emails.length, 1);
     assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "1");
+    assert.match(emails[0].subject, /^Your private 48-hour diary link · [0-9-]+ [0-9:]+ UTC$/);
+    await page.getByText(/six per address in 24 hours/).waitFor();
     const accessHtml = emails[0].html;
     const url = accessHtml.match(/href="([^"]+)"/)[1];
     assert.equal(accessHtml.match(/href="/g).length, 1);
@@ -831,13 +833,21 @@ async function run() {
     const replacement = emails.at(-1).html.match(/href="([^"]+)"/)[1];
     assert.ok(replacement !== url && replacement.startsWith(confirmationUrl + "#access="));
     assert.ok(emails.at(-1).html.replace(replacement, url) === accessHtml);
-    // Open the link from an inbox, not as a same-document fragment change.
-    await phone.goto("about:blank");
+    assert.notEqual(emails.at(-1).subject, emails[0].subject);
+    // Reproduce the phone's original red error in the same diary tab. Only
+    // the newest unused fragment can be redeemed. A replay must issue nothing.
+    await phone.goto(url);
+    await phone.getByRole("button", { name: "Open my diary" }).click();
+    await phone.getByText(/This single-use link is no longer available/).waitFor();
+    assert.equal((await phone.request.get(base + "/api/analysis")).status(), 401);
+    const mailAfterReplay = emails.length;
     await phone.goto(replacement);
     await phone.getByText(/to verify this browser/).waitFor();
     await phone.getByRole("button", { name: "Open my diary" }).click();
     await phone.getByRole("heading", { name: "Executive summary" }).waitFor();
     assert.equal(phone.url(), confirmationUrl);
+    assert.equal(emails.length,mailAfterReplay);
+    console.log("PASS separate email subjects, stale link refused, same-tab replacement opens the saved diary");
     assert.equal((await post("redeem", { token: replacement.split("#access=")[1] })).status, 401);
     assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "1");
     await click("Exit Diary");

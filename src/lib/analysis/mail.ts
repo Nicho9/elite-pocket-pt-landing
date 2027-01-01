@@ -20,7 +20,10 @@ function message(job: Job) {
   let subject: string, body: string;
   if (job.kind === "access") {
     const secret = token("link", job.id, job.created + 1800000);
-    subject = "Your private 48-hour diary link";
+    // Identical subjects grouped single-use links in the same inbox thread.
+    // Keep the time stable on delivery retries and independent of the secret.
+    const issued = new Date(job.created).toISOString().slice(0, 19).replace("T", " ");
+    subject = "Your private 48-hour diary link · " + issued + " UTC";
     body = renderDiaryEmail(site, secret);
   } else if (job.kind === "confirmation") {
     subject = "We’ve received your two-day diary";
