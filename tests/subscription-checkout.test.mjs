@@ -326,3 +326,95 @@ test("annual checkout can be cancelled without offering a VIP purchase", () => {
   assert.equal(findAll(h.render(), node => node.type === "button" && /VIP/i.test(textOf(node))).length, 0);
   assert.equal(h.requests.length, 0);
 });
+
+const sessionId = "cs_live_isolatedfixture123";
+const membershipItem = { quantity: 1, price: { id: fakeEnv.STRIPE_FULL_APP_PRICE_ID } };
+const paidMembership = {
+  id: sessionId, livemode: true, mode: "subscription", status: "complete",
+  payment_status: "paid", subscription: "sub_private", amount_total: 2900,
+  metadata: { plan: "full_app", user_id: "private-user" }, client_reference_id: "private-user",
+  customer_details: { email: validBody.email, name: validBody.name },
+  line_items: { data: [membershipItem], has_more: false },
+};
+
+async function renderReturn({ query = { session_id: sessionId }, session = {}, env = {}, fail = false } = {}) {
+  const calls = [];
+  class FakeStripe {
+    constructor(key) {
+      this.checkout = { sessions: {
+        async retrieve(id, options) {
+          calls.push({ key, id, expand: [...options.expand] });
+          if (fail) throw new Error("Private Stripe error: " + key + validBody.email);
+          return { ...paidMembership, ...session };
+        },
+      } };
+    }
+  }
+  const page = loadSource("src/app/checkout/success/page.tsx", {
+    stripe: FakeStripe,
+    "next/link": "a",
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "@/lib/commercialOffers": loadSource("src/lib/commercialOffers.ts", {}),
+  }, { process: { env: { ...fakeEnv, VERCEL_ENV: "production", ...env } } });
+  assert.equal(page.dynamic, "force-dynamic");
+  const html = renderToStaticMarkup(await page.default({ searchParams: Promise.resolve(query) }));
+  assert.doesNotMatch(html, /member@example\.test|Example Member|private-user|sub_private|isolated-test-key|Private Stripe error|cs_live_|price_test_|has been created|being activated/);
+  assert.ok(html.includes('href="https://apps.apple.com/ae/app/elite-pocket-pt/id6761879840"'));
+  assert.ok(html.includes('href="https://play.google.com/store/apps/details?id=com.elitepocketpt.app"'));
+  assert.doesNotMatch(html, /href="#"/);
+  return { heading: html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1], calls };
+}
+
+test("only a verified paid monthly or annual membership confirms payment, including discounts", async () => {
+  for (const price of [fakeEnv.STRIPE_FULL_APP_PRICE_ID, fakeEnv.STRIPE_FULL_APP_ANNUAL_PRICE_ID]) {
+    const { heading, calls } = await renderReturn({ session: {
+      amount_total: 1500, line_items: { data: [{ quantity: 1, price: { id: price } }], has_more: false },
+    } });
+    assert.equal(heading, "Payment confirmed");
+    assert.deepEqual(calls, [{ key: fakeEnv.STRIPE_SECRET_KEY, id: sessionId, expand: ["line_items"] }]);
+  }
+});
+
+test("a completed membership awaiting payment stays pending", async () => {
+  const { heading } = await renderReturn({ session: { payment_status: "unpaid" } });
+  assert.equal(heading, "Payment pending");
+});
+
+test("missing, malformed, repeated or test IDs in production never reach Stripe", async () => {
+  for (const query of [{}, { paid: "true" }, ...["", "invalid", "cs_live_invalid/path", [sessionId, sessionId], "cs_test_isolatedfixture"].map(session_id => ({ session_id }))]) {
+    assert.deepEqual(await renderReturn({ query }), { heading: "Payment unconfirmed", calls: [] });
+  }
+});
+
+test("unverified, unpaid, unrelated or inconsistent sessions cannot confirm membership", async () => {
+  for (const session of [
+    { id: "cs_live_otherreceipt" }, { livemode: false }, { status: "open" }, { status: "expired" },
+    { payment_status: "no_payment_required" }, { amount_total: 0 }, { subscription: null },
+    { mode: "payment" }, { metadata: null }, { metadata: { ...paidMembership.metadata, plan: "vip" } },
+    { client_reference_id: "another-user" }, { line_items: undefined }, { line_items: { data: [] } },
+    { line_items: { data: [membershipItem], has_more: true } },
+    { line_items: { data: [membershipItem, membershipItem] } },
+    { line_items: { data: [{ ...membershipItem, quantity: 2 }] } },
+    { line_items: { data: [{ quantity: 1, price: { id: fakeEnv.STRIPE_VIP_PRICE_ID } }] } },
+    { line_items: { data: [{ quantity: 1, price: { id: "price_other" } }] } },
+  ]) {
+    assert.equal((await renderReturn({ session })).heading, "Payment unconfirmed", JSON.stringify(session));
+  }
+});
+
+test("configuration and lookup failures return safe unconfirmed copy", async () => {
+  for (const options of [
+    { fail: true }, { env: { STRIPE_SECRET_KEY: "" } }, { env: { STRIPE_FULL_APP_PRICE_ID: "" } },
+    { env: { STRIPE_VIP_PRICE_ID: fakeEnv.STRIPE_FULL_APP_PRICE_ID } },
+  ]) assert.equal((await renderReturn(options)).heading, "Payment unconfirmed");
+});
+
+test("leaving checkout makes no claim about the payment outcome", () => {
+  const page = loadSource("src/app/checkout/cancelled/page.tsx", {
+    "next/link": "a", "react/jsx-runtime": require("react/jsx-runtime"),
+  });
+  const html = renderToStaticMarkup(page.default());
+  assert.match(html, /You left checkout/);
+  assert.match(html, /check your email for a receipt/);
+  assert.doesNotMatch(html, /no payment|not charged|payment (complete|confirmed|failed)|checkout (cancelled|not completed)/i);
+});

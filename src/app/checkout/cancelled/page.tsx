@@ -16,13 +16,13 @@ export default function CheckoutCancelledPage() {
         <section className="flex flex-1 items-center py-10">
           <div className="w-full rounded-[2rem] border border-white/10 border-t-[#1157D8]/70 bg-[#0E1319] p-6 shadow-[0_32px_100px_rgba(0,0,0,0.48)] ring-1 ring-[#1157D8]/15 sm:p-10 lg:p-12">
             <p className="inline-flex rounded-full border border-[#1157D8]/30 bg-[#1157D8]/12 px-4 py-2 text-xs font-bold uppercase tracking-[0.22em] text-[#6EA8FF]">
-              Checkout not completed
+              App membership
             </p>
             <h1 className="mt-6 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Checkout cancelled
+              You left checkout
             </h1>
             <p className="mt-5 max-w-2xl text-lg font-semibold leading-8 text-[#D7E4FF]">
-              No payment was completed. If you created an account before checkout, you can restart checkout from the pricing section.
+              You can return to pricing at any time. If you’re unsure whether a payment went through, check your email for a receipt or contact support before trying again.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
