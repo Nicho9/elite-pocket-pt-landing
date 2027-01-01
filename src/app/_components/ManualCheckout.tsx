@@ -141,7 +141,8 @@ function AccountConfirmation() {
     <h1 className="text-3xl font-bold">{paid?"Payment verified":"Payment status"}</h1>
     {status && <div aria-live="polite" className="grid gap-3">
       <strong>{status.offer==="vip"?"VIP Coaching · monthly · see Stripe for your final amount":"Six-Week Transformation · INTENT50 · $99.50 USD once"}</strong>
-      {status.offer === "challenge" && <ChallengeDates />}
+      {status.offer === "challenge" && status.start && status.end &&
+        <p>Your agreed dates remain in place. Access ends at {date(status.end)} Dubai time.</p>}
       {!paid && <p>Order status — {status.state}. Please check with Coach Mike before attempting another payment.</p>}
       {paid && status.start && status.end && <>
         {status.offer === "vip" && <p>Access period in Dubai time<br/>{date(status.start)} – {date(status.end)}</p>}

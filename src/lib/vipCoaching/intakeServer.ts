@@ -71,7 +71,7 @@ function stagingCredential(key: string | undefined, ref: string | undefined) {
 }
 export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
-    | "approve" | "revoke" | "roster" | "challenge_ready" | "challenge_prepare" | "challenge_status"
+    | "approve" | "revoke" | "roster" | "challenge_setup" | "challenge_ready" | "challenge_prepare" | "challenge_status"
     | "challenge_bind" | "challenge_settle" | "challenge_claim" | "challenge_sent" | "challenge_purchases"
     | "vip_mail_approve" | "vip_mail_status" | "vip_mail_claim" | "vip_mail_finish" | "vip_mail_receipt"
     | "vip_reservation" | "vip_prepare" | "vip_link" | "vip_sent"

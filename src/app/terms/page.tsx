@@ -20,7 +20,7 @@ const sections = [
     title: "Six-Week Transformation",
     body: [
       "The standard price is $199 USD once. INTENT50 reduces the price of your first Six-Week Transformation Challenge to $99.50 USD. There is no automatic renewal.",
-      "Choose a start date up to 14 days ahead, beginning 1 January 2027. Coach Mike manages onboarding and manually activates your access for 42 calendar days including your chosen start date, Dubai time.",
+      "Use the secure account setup link in your payment email and sign in to the app within 7 days (168 hours) of payment. The Dubai date of that sign-in counts as day 1. Access ends at midnight Dubai time after 42 consecutive calendar days. Contact mike@elitepocketpt.com if the window expires. Previously agreed start dates remain unchanged.",
     ],
   },
   {

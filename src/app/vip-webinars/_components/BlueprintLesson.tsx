@@ -183,7 +183,7 @@ function CoachingOptions() {
         {promo && <span className={styles.discount}>{Math.round(100 * (1 - promotionCents / standardCents))}% off</span>}
         <header><OfferIcon kind="challenge" /><span>Structured transformation</span><h3>Six-Week Transformation</h3></header>
         <p><strong>{usd(promo ? promotionCents : standardCents)}</strong> once {promo && <s>{usd(standardCents)}</s>}</p>
-        <ul><li>Six weeks of structured training</li><li>Full Elite Pocket PT app access</li><li>Choose your start date</li><li>One payment, no automatic renewal.</li></ul>
+        <ul><li>Six weeks of structured training</li><li>Full Elite Pocket PT app access</li><li>Sign in within 7 days of payment to begin 42 days of access</li><li>One payment, no automatic renewal.</li></ul>
         {promo && <small>First transformation only · Code <b>{code}</b></small>}
         <a href={detailsPath + (promo ? "#registration" : "")} onClick={event => {
           if (challenge && Date.now() >= challenge.expiresAt) event.currentTarget.href = detailsPath;

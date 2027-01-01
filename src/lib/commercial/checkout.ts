@@ -69,18 +69,17 @@ export async function checkout(_request:Request,offer:"vip",proofValue:string) {
   return openSession(stripe,order);
 }
 
-type Registration = {name:string; email:string; startOn:string; consent:true; code:string; attempt:string};
+type Registration = {name:string; email:string; consent:true; code:string; attempt:string};
 export const guestHash = (attempt:string) => sign("six-week-attempt:"+attempt);
 
 export async function guestCheckout(request:Request,{attempt,...details}:Registration) {
   const stripe=provider("challenge");
   const bucket=sign("six-week-ip:"+(request.headers.get("x-vercel-forwarded-for") ||
     request.headers.get("x-real-ip") || "local"));
-  const order=await rpc<Order>("challenge_prepare",{...details,bucket,guest:guestHash(attempt)});
+  const order=await rpc<Order>("challenge_prepare",{...details,terms:"six-week-v2",bucket,guest:guestHash(attempt)});
   if (order.uid!==null || order.customer!==null || order.offer!=="challenge" ||
       order.email!==details.email || order.name!==details.name || order.cents!==9950 ||
-      Date.parse(order.start_at!)!==Date.parse(details.startOn+"T00:00:00+04:00") ||
-      Date.parse(order.end_at!)-Date.parse(order.start_at!)!==42*86400000) conflict();
+      !order.activate_on_login || order.start_at!==null || order.end_at!==null) conflict();
   await validateCatalog(stripe,"challenge");
   const checkout = await openSession(stripe,order);
   if (liveMode()) {

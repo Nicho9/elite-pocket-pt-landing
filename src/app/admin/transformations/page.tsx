@@ -11,12 +11,30 @@ type ChallengePurchase = {
   email: string;
   state: string;
   cents: number;
-  start_at: string;
-  end_at: string;
+  start_at: string | null;
+  end_at: string | null;
+  activate_on_login: boolean;
+  paid_at: string | null;
   owner_sent: boolean;
   buyer_sent: boolean;
   fulfilled_at: string | null;
 };
+
+function PurchaseAccess({purchase:p}:{purchase:ChallengePurchase}) {
+  if (p.state!=="paid") return <p>Payment requires review</p>;
+  const date=(s:string)=>new Date(s).toLocaleDateString("en-GB",{timeZone:"Asia/Dubai"});
+  if (p.activate_on_login) {
+    if (!p.paid_at) return <p>Payment date unavailable</p>;
+    const until=new Date(Date.parse(p.paid_at)+168*3600000);
+    return <p>Automatic activation on first app sign-in. Sign-in deadline{" "}
+      {until.toLocaleString("en-GB",{timeZone:"Asia/Dubai"})} Dubai time.</p>;
+  }
+  return <>
+    {p.start_at && <p>Start date {date(p.start_at)}</p>}
+    {p.end_at && <p>Access expires at midnight Dubai time on {date(p.end_at)}</p>}
+    <p>{p.fulfilled_at ? "Fulfilled" : "Previously agreed start date"}</p>
+  </>;
+}
 
 type TransformationSignup = {
   id: string;
@@ -226,13 +244,10 @@ export default function AdminTransformationsPage() {
               <p className="font-bold">{p.name} — {p.email}</p>
               <p>USD {(p.cents / 100).toFixed(2)} · {p.state}</p>
               <p className="text-sm text-slate-600">Order {p.id}</p>
-              <p>Start: {new Date(p.start_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai"})}</p>
-              <p>Access expires at midnight Dubai time on {new Date(p.end_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai"})}</p>
+              <PurchaseAccess purchase={p} />
               {p.state === "paid" && (!p.owner_sent || !p.buyer_sent) && <p>
                 Email confirmation pending for {(!p.owner_sent && !p.buyer_sent) ? "Mike and buyer" : p.owner_sent ? "buyer" : "Mike"}.
               </p>}
-              <p>{p.state !== "paid" ? "Payment requires review" :
-                p.fulfilled_at ? "Fulfilled" : "Coach Mike manages app access manually."}</p>
             </div>
           ))}
         </section>

@@ -14,8 +14,8 @@ const benefits = [
   ["Get guidance","Review your progress with weekly coaching feedback and get direct support from Coach Mike."],
 ];
 const questions = [
-  ["Already a member?", "Your current membership and billing are unchanged. Coach Mike activates challenge access manually on the start date."],
-  ["When does access end?", "Your access lasts 42 days from your chosen start date. Your account and training history stay with you."],
+  ["Already a member?", "Pay with your app email. Use Set Up My Account in your receipt and sign in with your existing password. Your membership and training history stay unchanged."],
+  ["When does access end?", "The day you sign in counts as day 1. Access ends at midnight in Dubai after day 42. If you miss the seven-day sign-in window, email mike@elitepocketpt.com."],
   ["What happens next?", "There’s no automatic renewal. You can continue with App Membership or explore individual VIP Coaching below."],
 ];
 const samples = [["workout-pageV2.png","Training plan"],["nutrition-pageV2.png","Nutrition tracking"],["workout-logV2.png","Workout log"],["workout-feedback.png","Workout feedback"]];
@@ -29,7 +29,7 @@ export default function Challenge() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#9bc4ff]">Six-Week Transformation Challenge</p>
             <h1 className="mt-4 text-[2rem] leading-[1.09] font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] text-balance">{offers.challenge.promo}</h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Choose your own programme start date from 1 January 2027.</p>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Sign in to the app within 7 days of payment to start your 42 days.</p>
           <div className="mt-6"><CoachingVideo id="challenge" /></div>
           </div>
           <div id="registration" className="scroll-mt-24 rounded-3xl border border-white bg-linear-to-b from-white to-[#f7faff] p-5 text-[#0B1930] shadow-[0_2px_0_#99baff,0_24px_60px_#020a1c80] sm:p-7" aria-live="polite">

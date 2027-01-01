@@ -6,16 +6,15 @@ import type { Availability } from "@/lib/resolveCommercialAction";
 
 export const registrationPath = "/api/transformation/registration";
 const offer = offers.challenge;
-type WindowState = { registration: boolean; min?: string; max?: string; challenge?: Availability["challenge"] };
+type WindowState = { registration: boolean; challenge?: Availability["challenge"] };
 const checking: WindowState = { registration: false };
 const ChallengeContext = createContext(checking);
 
 function windowState(info: RegistrationInfo | null, now: number): WindowState {
   if (info?.registration !== true || info.code !== offer.code || info.checkout !== true ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(info.min) || !/^\d{4}-\d{2}-\d{2}$/.test(info.max) ||
-      info.max < info.min) return checking;
+      info.activationHours !== 168) return checking;
   const expiresAt = now + 30000;
-  return { registration: true, min: info.min, max: info.max, challenge: {
+  return { registration: true, challenge: {
     ownerApproved: true, enrolmentOpen: true, seatsAvailable: true, revision: displayRevision,
     verifiedAt: now, expiresAt, opensAt: now, closesAt: expiresAt, currency: "USD",
     amountCents: offer.promotionCents, accessDays: offer.accessDays,

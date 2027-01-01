@@ -6,14 +6,12 @@ import { guestCheckout, guestHash } from "@/lib/commercial/checkout";
 import { challengeOrigin, checked, configured, provider, type Order } from "@/lib/commercial/stripe";
 import { reconcile, verifySession } from "@/lib/commercial/reconcile";
 import { offers } from "@/lib/commercialOffers";
-import { transformationDates } from "@/lib/transformationDates";
 
 export const dynamic = "force-dynamic";
 const attempt = z.string().regex(/^[a-f0-9]{64}$/);
 const registration = contact.extend({
   name: contact.shape.name.refine(name => !/\p{Cc}/u.test(name)),
   code: z.literal(offers.challenge.code),
-  startOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   attempt,
 });
 const returning = z.object({action:z.enum(["status","cancel"]),id:z.string().uuid(),attempt}).strict();
@@ -40,10 +38,10 @@ export async function POST(request: Request) {
         order=await reconcile(order);
       }
       // Only signed events or reconciliation against Stripe can establish payment.
-      return {state:order.state,...(order.state==="paid" ? {start:order.start_at,end:order.end_at} : {})};
+      return {state:order.state,...(order.state==="paid" ?
+        order.activate_on_login ? {activateBy:new Date(Date.parse(order.paid_at!)+168*3600000).toISOString()}
+          : {start:order.start_at,end:order.end_at} : {})};
     }
-    try { transformationDates(data.startOn); }
-    catch { throw new HttpError(400,"Choose a valid start date within the booking window."); }
     return guestCheckout(request,data);
   }, "We couldn’t verify this checkout. Please try again or contact Coach Mike.");
 }

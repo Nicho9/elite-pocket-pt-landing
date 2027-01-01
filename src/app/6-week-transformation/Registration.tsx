@@ -5,19 +5,16 @@ import { offers, usd } from "@/lib/commercialOffers";
 
 import { registrationPath as path, useChallengeWindow } from "./useChallengeWindow";
 import ChallengeDates from "./ChallengeDates";
-import { addCalendarDays } from "@/lib/transformationDates";
 
 const offer = offers.challenge;
 const field = "block mt-1 w-full rounded-lg border border-slate-400 bg-white p-3 text-base font-normal";
 export default function Registration() {
-  const { registration, min, max } = useChallengeWindow();
+  const { registration } = useChallengeWindow();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const selected = min && max && startDate>=min && startDate<=max;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || !registration || !selected) return;
+    if (pending || !registration) return;
     const fields = new FormData(event.currentTarget);
     setPending(true);
     setError("");
@@ -33,7 +30,7 @@ export default function Registration() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: fields.get("name"), email: fields.get("email"), consent: fields.has("consent"),
-          code: offer.code, startOn: startDate, attempt,
+          code: offer.code, attempt,
         }),
       });
       const result = await response.json();
@@ -58,7 +55,7 @@ export default function Registration() {
       <div>
         <p className="text-sm font-semibold text-slate-600">Standard price <s>{usd(offer.standardCents)}</s> · {offer.code} applied</p>
         <p className="mt-1 text-3xl font-bold tracking-tight">{usd(offer.promotionCents)} <span className="text-base">USD once</span></p>
-        <p className="mt-1 text-sm text-slate-700">No app account needed to pay. Coach Mike will arrange access manually. No automatic renewal.</p>
+        <p className="mt-1 text-sm text-slate-700">Pay once. No subscription or automatic renewal. Use the email you’ll use in the app.</p>
       </div>
       <label className="font-semibold">Full name
         <input className={field} name="name" required minLength={2} maxLength={100} autoComplete="name" />
@@ -66,15 +63,10 @@ export default function Registration() {
       <label className="font-semibold">Email
         <input className={field} name="email" type="email" autoComplete="email" required maxLength={254} />
       </label>
-      <label className="font-semibold">Choose your start date (Dubai time)
-        <input className={field} name="startDate" type="date" required min={min} max={max}
-          value={startDate} onChange={event => setStartDate(event.target.value)} />
-      </label>
-      {selected && <p role="status" className="text-sm text-slate-700">Your 42 days run from {startDate} to {addCalendarDays(startDate,41)} inclusive.</p>}
-      <label><input type="checkbox" required name="consent" /> I agree to pay $99.50 USD once and to Elite Pocket PT using my details for this purchase. This does not sign me up for the newsletter.</label>
+      <label><input type="checkbox" required name="consent" /> I agree to pay $99.50 USD once, to the 7-day activation window and to Elite Pocket PT using my details for this purchase. This does not sign me up for the newsletter.</label>
       <Link className="underline" href="/privacy">Privacy policy</Link>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending || !selected} className="rounded-full bg-[#1157D8] p-3 font-bold text-white">
+      <button type="submit" disabled={pending} className="rounded-full bg-[#1157D8] p-3 font-bold text-white">
         {pending ? "Submitting…" : "Continue to Stripe"}
       </button>
     </form>

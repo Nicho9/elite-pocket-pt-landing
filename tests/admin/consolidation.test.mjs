@@ -610,3 +610,18 @@ test("Cancelled VIP membership needs confirmed expiry, and a later paid return c
   assert.equal(members(d).counts[6], 0);
   assert.equal(members(d).counts[m.vipCard], 1);
 });
+
+test("Six-week guest activation uses only the matching app order and retains the exclusive expiry", () => {
+  const d = sample();
+  d.data.people[19].order = null;
+  const {start, end} = d.orders[0];
+  Object.assign(d.orders[0], {guest:true, uid:null, start:null, end:null, fulfilled:null});
+  assert.equal(members(d).counts[5], 0);
+  assert.equal(members(d, {card:5, scope:"orders",tag:"Activation expired"}).matched, 1);
+  d.data.asOf = d.orders[0].paid;
+  assert.equal(members(d, {card:5, scope:"orders",tag:"Awaiting activation"}).matched, 1);
+  Object.assign(d.data.people[19], {access:true, order:d.orders[0].id, start, end});
+  assert.equal(members(d).counts[5], 1);
+  d.data.asOf = end;
+  assert.equal(members(d).counts[5], 0);
+});

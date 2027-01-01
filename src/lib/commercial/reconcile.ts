@@ -18,7 +18,7 @@ export function verifySession(o:Order,s:Stripe.Checkout.Session) {
     s.customer===o.customer && s.metadata?.commercial_order===o.id && s.metadata.source===o.source_id &&
     (invited ? o.vip_live===liveMode() && !!o.customer && s.metadata.guest==="vip-v1" &&
       !s.metadata.user_id && s.metadata.plan==="vip" && s.metadata.tier==="vip" && s.allow_promotion_codes===true
-      : guest ? s.metadata.guest==="six-week-v1" && !s.metadata.user_id && s.customer===null &&
+      : guest ? s.metadata.guest===(o.activate_on_login?"six-week-v2":"six-week-v1") && !s.metadata.user_id && s.customer===null &&
       s.customer_email?.trim().toLowerCase()===o.email : s.metadata.user_id===o.uid) &&
     s.metadata.offer===o.offer && s.client_reference_id===(invited ? o.id : o.uid ?? o.id) &&
     s.mode===(vip?"subscription":"payment") && s.currency==="usd" && s.amount_subtotal===19900 &&
@@ -41,12 +41,29 @@ async function charge(s:Stripe,o:Order,id:string) {
     c && typeof c!=="string" && c.customer===o.customer && c.payment_intent===id && c.livemode===liveMode() &&
     c.paid && c.captured && c.amount_captured===o.cents && c.currency==="usd" && c.status==="succeeded");
   if (o.offer==="challenge") requireMatch(pi.metadata.commercial_order===o.id &&
-    (o.uid===null ? pi.metadata.guest==="six-week-v1" && pi.metadata.source===o.source_id &&
+    (o.uid===null ? pi.metadata.guest===(o.activate_on_login?"six-week-v2":"six-week-v1") && pi.metadata.source===o.source_id &&
       pi.metadata.offer==="challenge" && !pi.metadata.user_id : pi.metadata.user_id===o.uid));
   if (c.disputed || (c.amount_refunded>0 && !c.refunded)) return {state:"review"};
   if (c.refunded) return {state:"refunded"};
   return {state:"paid",paid_at:iso(c.created)};
 }
+// Read only. No settlement, email or account creation on an app access check.
+export async function verifyLoginPayment(o: Order) {
+  requireMatch(o.activate_on_login && o.offer==="challenge" && o.uid===null && o.customer===null &&
+    o.cents===9950 && o.state==="paid" && o.paid_at && o.session && o.payment &&
+    !o.subscription && !o.removed_at && !o.fulfilled_at && !o.start_at && !o.end_at);
+  const stripe=provider("challenge",true);
+  const [session,receipt,refunds]=await Promise.all([
+    checked(stripe,()=>stripe.checkout.sessions.retrieve(o.session!,{expand:["line_items"]})),
+    charge(stripe,o,o.payment),
+    checked(stripe,()=>stripe.refunds.list({payment_intent:o.payment!,limit:1})),
+  ]);
+  verifySession(o,session);
+  requireMatch(session.status==="complete" && session.payment_status==="paid" && session.payment_intent===o.payment &&
+    session.customer_details?.email?.trim().toLowerCase()===o.email && receipt.state==="paid" &&
+    Date.parse(receipt.paid_at!)===Date.parse(o.paid_at) && !refunds.data.length && !refunds.has_more);
+}
+
 // Intake stores the list price. Derive the contracted amount only from Stripe,
 // including on renewal callbacks. A later code deactivation must not undo a sale.
 async function vipReceipt(s:Stripe,o:Order,session:Stripe.Checkout.Session):Promise<Order> {

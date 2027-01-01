@@ -240,19 +240,19 @@ test("server render uses the same open window for signup and the registration fo
   }).default;
   const Form = load("src/app/6-week-transformation/Registration.tsx", {
     react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
-    "@/lib/commercialOffers": config, "./useChallengeWindow":hooks, "./ChallengeDates":()=>null,
+    "@/lib/commercialOffers": config, "./useChallengeWindow":hooks, "./ChallengeDates":load("src/app/6-week-transformation/ChallengeDates.tsx", {"react/jsx-runtime": require("react/jsx-runtime")}),
     "@/lib/transformationDates":{},
   }).default;
   const render = initial => renderToStaticMarkup(React.createElement(hooks.ChallengeWindowProvider,
     {initial, verifiedAt:Date.parse("2026-12-30T12:00:00+04:00")},
     React.createElement(View,{placement:"landing",idPrefix:"offer"}), React.createElement(Form)));
-  const info = {registration:true,checkout:true,code:"INTENT50",min:"2027-01-01",max:"2027-01-13"};
+  const info = {registration:true,checkout:true,code:"INTENT50",activationHours:168};
   const html = render(info);
   for (const term of ["Registration open","Join the Six-Week Transformation", "/6-week-transformation#registration",
-    "Challenge registration", "$199", "$99.50", "INTENT50", 'min="2027-01-01"', 'max="2027-01-13"', "Continue to Stripe"])
+    "Challenge registration", "$199", "$99.50", "INTENT50", "Sign in within 7 days of payment", "42 consecutive days", "midnight Dubai time after day 42", "Set Up My Account", "Continue to Stripe"])
     assert.ok(html.includes(term),term);
-  assert.doesNotMatch(html, /Checking registration|Coming soon|Explore Webinars|Payment is closed/i);
-  for (const initial of [null, {...info, checkout:false}, {...info, code:"OLD"}]) {
+  assert.doesNotMatch(html, /type="date"|name="startOn"|Checking registration|Coming soon|Explore Webinars|Payment is closed/i);
+  for (const initial of [null, {...info, checkout:false}, {...info, code:"OLD"}, {...info, activationHours:24}]) {
     const pending = render(initial);
     assert.match(pending,/Checking registration availability/);
     assert.doesNotMatch(pending,/Coming soon|Explore Webinars|Payment is closed|#registration|Continue to Stripe|<form/);

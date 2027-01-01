@@ -10,7 +10,7 @@ export type Order = {
   customer: string | null; session: string | null; subscription: string | null; payment: string | null;
   expires_at: string; revision: number; state: string; cents: number; start_at: string | null;
   end_at: string | null; paid_at: string | null; fulfilled_at: string | null; removed_at: string | null;
-  cancel_at_end: boolean;
+  cancel_at_end: boolean; activate_on_login?: boolean;
   vip_live?: boolean | null; vip_candidate?: string | null;
   vip_activated_at?: string | null; vip_sent_at?: string | null;
 };
@@ -126,15 +126,17 @@ export function checkoutParams(o: Order, site: string): Stripe.Checkout.SessionC
   const invited = vip && o.vip_live!=null;
   if (invited) metadata.guest="vip-v1";
   else if (o.uid) metadata.user_id=o.uid;
-  if (guest) metadata.guest="six-week-v1";
+  if (guest) metadata.guest=o.activate_on_login?"six-week-v2":"six-week-v1";
   if (vip) Object.assign(metadata,{plan:"vip",tier:"vip"});
   const redirect = invited ? site+"/commercial/confirmation#"+vipReturn(o.id)
     : guest ? site+"/6-week-transformation/confirmation" : site+"/commercial/confirmation?order="+o.id;
-  const start = guest ? new Date(o.start_at!).toLocaleDateString("en-GB",{
+  const start = guest && !o.activate_on_login ? new Date(o.start_at!).toLocaleDateString("en-GB",{
     timeZone:"Asia/Dubai", dateStyle:"long",
   }) : null;
   const terms = vip
     ? "USD 199 monthly before discounts. The final monthly amount shown here recurs until cancelled. Your VIP app subscription activates automatically after successful payment. Coach Mike then personalises your coaching."
+    : o.activate_on_login
+    ? "INTENT50 • USD 99.50 once. Use your setup email and sign in to the app within 7 days of payment. Sign-in day is day 1 of 42 consecutive days, ending at midnight Dubai time after day 42. No renewal."
     : "INTENT50 • USD 99.50 once. Coach Mike arranges 42 days of access from your selected start date"+
       (start ? " ("+start+")" : "")+", Dubai time. No renewal.";
   return {

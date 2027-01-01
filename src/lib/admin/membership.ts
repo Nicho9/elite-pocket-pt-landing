@@ -220,6 +220,8 @@ export const facets = [
   [
     "Active",
     "Awaiting start",
+    "Awaiting activation",
+    "Activation expired",
     "Guest",
     "Linked",
     "Unmatched",
@@ -431,7 +433,8 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
   const roster: Member[] = [], unique = new Set<string>();
   // Intake may include guests. Purchases are orders, active participants are distinct accounts.
   const bookings = new Map(orders?.filter((o) => o.offer === "challenge").map((o) => [o.id, o]));
-  for (const o of bookings.values()) {
+  for (const booking of bookings.values()) {
+    let o = booking;
     const links = linked.get(o.id) ?? [], id = o.uid || links[0]?.id || "", p = peopleById.get(id);
     const match = !!p && links.length <= 1 && (!links.length || links[0].id === id);
     const tags = new Set<string>([match ? "Linked" : "Unmatched"]);
@@ -439,6 +442,9 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     const paidOrder = o.verified && o.state === "paid" && !o.removed && ms(o.paid) <= now;
     if (paidOrder) paidOrders++;
     const revoked = p?.order === o.id && p.revoked;
+    // Paid guest orders without dates use the window on the exact linked app order.
+    const onLogin = o.guest && !o.uid && o.start === null && o.end === null;
+    if (onLogin && match && p?.order === o.id) o = { ...booking, start: p.start, end: p.end };
     const validWindow = ms(o.end) - ms(o.start) === 42 * 86400000;
     const granted = match && p?.order === o.id && !revoked &&
       ms(p.start) === ms(o.start) && ms(p.end) === ms(o.end);
@@ -447,7 +453,9 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     if (paidOrder) tags.add("Paid");
     if (o.state === "refunded") tags.add("Refunded");
     else if (o.removed || revoked || ["cancelled", "ended"].includes(o.state)) tags.add("Cancelled");
-    else if (o.state === "review" || o.state === "paid" && (!paidOrder || !validWindow)) {
+    else if (onLogin && paidOrder && !links.length) {
+      tags.add(now < ms(o.paid) + 168 * 3600000 ? "Awaiting activation" : "Activation expired");
+    } else if (o.state === "review" || o.state === "paid" && (!paidOrder || !validWindow)) {
       tags.add("Payment review");
       if (o.state === "paid") unresolved = true;
     } else if (!paidOrder) tags.add("Unpaid");
