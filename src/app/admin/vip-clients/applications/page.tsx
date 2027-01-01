@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVipCoachingAccess } from "@/lib/vipCoaching/access";
 import { coachingRequest } from "@/lib/vipCoaching/client";
 import { type Counts, reviewAnswers } from "@/lib/vipCoaching/intake";
@@ -9,7 +9,13 @@ import VipCapacity from "@/app/_components/VipCapacity";
 import styles from "@/app/vip-coaching/vip.module.css";
 import dashboard from "./dashboard.module.css";
 
+const mailLabels = {
+  pending:"Invitation pending", accepted:"Invitation accepted for delivery", delivered:"Invitation delivered",
+  failed:"Invitation failed", unknown:"Invitation outcome unknown",
+};
+type MailState = keyof typeof mailLabels;
 type Item = {
+  invitation?: {state:MailState;revision:number;retry:boolean};
   id: string;
   name: string;
   email: string;
@@ -21,7 +27,7 @@ type Item = {
 };
 type Contact = Pick<Item, "name" | "email" | "created_at">;
 type Order = import("@/lib/commercial/stripe").Order & {fulfilled_by?:string;removed_by?:string};
-type Queue = { asOf:string; orders:Order[]; revision: number; reconciledUntil?: string; registrations: Contact[]; counts: Counts; items: Item[]; waiting: Pick<Item, "email" | "name" | "created_at">[] };
+type Queue = { mailUnavailable?:boolean; asOf:string; orders:Order[]; revision: number; reconciledUntil?: string; registrations: Contact[]; counts: Counts; items: Item[]; waiting: Pick<Item, "email" | "name" | "created_at">[] };
 const date = (s: string) => new Date(s).toLocaleString("en-GB",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"})+" Dubai";
 export default function Applications() {
   const access = useVipCoachingAccess();
@@ -32,6 +38,8 @@ export default function Applications() {
   const [tab, setTab] = useState(()=>typeof window!=="undefined"&&window.location.hash==="#payments"?"payments":"applications");
   const [filter, setFilter] = useState("all");
 
+  const acting = useRef(false);
+  const [processing,setProcessing]=useState("");
   const client = access.client;
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!client || access.status !== "authorized") return;
@@ -75,43 +83,56 @@ export default function Applications() {
       finally {setBusy(false);}
     }}>{label}</button>
   );
-  const action = (label: string, op: string, id?: string) => (
+  const action = (label: string, op: string, id?: string, item?:Item) => (
     <button
       type="button"
       key={op}
       disabled={busy || (op === "roster" && !/^(?:[0-9]|10)$/.test(occupied))}
       onClick={async () => {
+        if (acting.current) return;
         const confirmation = op === "roster"
           ? "I verified " + occupied + " existing paid clients. This excludes all applicants, administrators and unpaid holds."
           : op === "approve"
-          ? "I checked this applicant’s existing membership and onboarding needs. Reserve a place for 48 hours? Copy the private invitation separately."
+          ? "I have reviewed this applicant’s existing membership and onboarding requirements. Approving this application will reserve a coaching place for 48 hours and automatically email their private VIP payment invitation. Continue?"
+          : op==="retryInvitation" ? "Retry this invitation using its original link and deadline? Check the sending status first."
           : label + "?";
-        if (!window.confirm(confirmation)) return;
+        if (op!=="checkInvitation" && !window.confirm(confirmation)) return;
+        acting.current=true;
+        setProcessing(op);
         setBusy(true);
         setMessage("");
         try {
-          const r = await coachingRequest<{ state?: string }>(client, "/applications", {
+          const r = await coachingRequest<{ state?: string; invitation?:MailState }>(client, "/applications", {
             method: "POST",
             body: JSON.stringify({
               id, action: op,
+              ...(item ? {deadline:item.deadline,revision:item.invitation?.revision} : {}),
               ...(op === "approve" ? {reviewed: true} : {}),
               ...(op === "roster" ? {verified: true, occupied: Number(occupied), revision: queue?.revision} : {}),
             }),
           });
           setMessage(
-            r.state === "approved" ? "Place reserved for 48 hours. No message was sent." :
+            r.state === "approved" ? r.invitation==="accepted"
+              ? "Application approved. Coaching place reserved for 48 hours. VIP payment invitation accepted for delivery."
+              : "Application approved and place reserved. We couldn’t confirm that the invitation email was sent. Check the delivery status before resending or sharing the private link." :
+            r.invitation ? mailLabels[r.invitation]+"." :
             r.state === "review" ? "Marked for review." : "Updated.",
           );
           if (op === "roster") setOccupied("");
-          await load();
+          await load().catch(()=>setMessage(previous=>previous+" Refresh the list for the latest status."));
         } catch (e) {
-          setMessage(e instanceof Error ? e.message : "Could not update the application.");
+          setMessage(op==="approve"
+            ? "Approval was not confirmed. Check the reservation and email status before trying again."
+            : e instanceof Error ? e.message : "Could not update the application.");
+          await load().catch(()=>{});
         } finally {
+          acting.current=false;
+          setProcessing("");
           setBusy(false);
         }
       }}
     >
-      {label}
+      {processing===op && op==="approve" ? "Approving and emailing…" : label}
     </button>
   );
   return (
@@ -179,6 +200,12 @@ export default function Applications() {
               <p><a href={"mailto:" + item.email}>{item.email}</a></p>
                 <p>Applied {date(item.created_at)}</p>
               {item.deadline && <p>Reservation deadline — {date(item.deadline)}</p>}
+              {item.state==="approved" && queue.mailUnavailable && <p>Invitation status unavailable. Check before sharing.</p>}
+              {item.state==="approved" && item.invitation && <>
+                <p><strong>{mailLabels[item.invitation.state]}</strong></p>
+                {item.invitation.retry && action("Retry invitation email","retryInvitation",item.id,item)}
+                {item.invitation.state==="accepted" && action("Check delivery status","checkInvitation",item.id,item)}
+              </>}
               {item.state === "approved" && purchase("invite",item.id,"Copy private payment invitation")}
               {item.state === "approved" && action("Revoke reservation", "revoke", item.id)}
               {item.answers && (
@@ -204,7 +231,7 @@ export default function Applications() {
                 <>
                   {item.state === "submitted" && action("Mark for review", "review", item.id)}
                   {item.state === "review" && Number(item.answers?.age) <= 100 && queue.counts.reconciled && queue.counts.enabled &&
-                    queue.counts.occupied + queue.counts.reserved < 10 && action("Approve and reserve place", "approve", item.id)}
+                    queue.counts.occupied + queue.counts.reserved < 10 && action("Approve and email invitation", "approve", item.id)}
                   {action("Decline", "decline", item.id)}
                 </>
               )}

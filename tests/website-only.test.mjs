@@ -244,6 +244,7 @@ test("management operations bind the operator server-side and reject payment or 
   const calls=[];
   const route=compile("app/api/admin/vip-clients/applications/route.ts",{
     zod:{z},"@/lib/vipCoaching/server":{authorize:async()=>({actorId:"operator-fixture"})},
+    "@/lib/vipCoaching/approvalMail":{approveAndInvite:async(actor,id)=>calls.push(["approve",{actor,id}])},
     "@/lib/vipCoaching/intakeServer":{handle:fn=>fn(),body:r=>r,rpc:async(op,p)=>calls.push([op,{...p}])},
   });
   const id="cccccccc-cccc-4ccc-8ccc-cccccccccccc";

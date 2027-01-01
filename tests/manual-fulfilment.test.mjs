@@ -102,7 +102,7 @@ function fixture(offer="challenge",overrides={}) {
     single:async()=>({data:{email,subscription_status:"inactive"}}),
     limit:async()=>{assert.equal(table,"Subscription");return {data:overrides.active?[{status:"active"}]:[]}}
   })};
-  const deps={"node:crypto":crypto,"server-only":{},zod:{z},stripe:Stripe,
+  const deps={"@/lib/commercial/band":{bandEvent:async()=>false},"node:crypto":crypto,"server-only":{},zod:{z},stripe:Stripe,
     "@/lib/vipCoaching/server":{HttpError,authorize:async()=>({actorId:actor})},
     "@/lib/newsletterDelivery/service":{serviceClient:()=>db},"@/lib/vipCoaching/intakeServer":store};
   const lib=load("lib/commercial/stripe",deps,{...env,...overrides});
@@ -475,7 +475,7 @@ test("signed guest webhook retries delivery failures and rejects an unrelated se
   for(const object of [session,pi,charge])object.livemode=true;
   session.id=o.session="cs_live_fixture";
   stripe.accounts.retrieve=async()=>({id:"acct_1L4aAoLuPG1NFWds"});
-  const deps={"server-only":{},"node:crypto":crypto,stripe:Stripe,
+  const deps={"@/lib/commercial/band":{bandEvent:async()=>false},"server-only":{},"node:crypto":crypto,stripe:Stripe,
     "@/lib/vipCoaching/intakeServer":store,"@/lib/vipCoaching/server":{HttpError}};
   const lib=load("lib/commercial/stripe",deps,live);
   deps["./stripe"]=deps["@/lib/commercial/stripe"]={...lib,provider:()=>stripe};
@@ -615,5 +615,7 @@ test("VIP accounts are created only for a new paid buyer and onboarding is retry
     assert.deepEqual(calls,["resolve",...(existing?[]:["create","resolve"]),"vip_link","mail","vip_sent"]);
     assert.equal(mail.to,email);assert.ok(!mail.text.includes(o.session));
     assert.match(mail.text,existing?/existing/:/Forgot password/);
+    assert.ok(mail.text.includes("Coach Mike will personally send you a link to book your first one-to-one Zoom call within 24 hours of payment. You’ll discuss your goals, training history and daily routine before he prepares your personalised plan."));
+    assert.ok(!mail.text.includes("Reply to this email with your coaching goals"));
   }
 });

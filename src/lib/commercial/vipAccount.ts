@@ -73,7 +73,7 @@ export async function activateVip(order:Order,amount:number):Promise<Order> {
           ", enter this email address and select “Forgot password?”. Open the secure link in your inbox and choose a password."
         : "Your existing Elite Pocket PT account now has VIP access. Sign in with your usual password. If needed, use “Forgot password?” at "+login+".",
       "Open Elite Pocket PT and sign in with this email. Complete your profile if prompted. You do not need to buy another subscription.",
-      "Reply to this email with your coaching goals and availability for your first call. Coach Mike will personalise your plan.",
+      "Coach Mike will personally send you a link to book your first one-to-one Zoom call within 24 hours of payment. You’ll discuss your goals, training history and daily routine before he prepares your personalised plan.",
       "Your subscription renews monthly at the amount shown by Stripe until cancelled. For help or cancellation contact mike@elitepocketpt.com.",
     ].join("\n\n"),
     replyTo:"mike@elitepocketpt.com",

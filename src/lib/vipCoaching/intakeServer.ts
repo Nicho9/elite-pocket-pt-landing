@@ -73,6 +73,7 @@ export async function rpc<T = Record<string, string>>(
   op: "availability" | "application" | "wait" | "list" | "review" | "decline" | "pause" | "open"
     | "approve" | "revoke" | "roster" | "challenge_ready" | "challenge_prepare" | "challenge_status"
     | "challenge_bind" | "challenge_settle" | "challenge_claim" | "challenge_sent" | "challenge_purchases"
+    | "vip_mail_approve" | "vip_mail_status" | "vip_mail_claim" | "vip_mail_finish" | "vip_mail_receipt"
     | "vip_reservation" | "vip_prepare" | "vip_link" | "vip_sent"
     | "member_hold" | "eligible" | "prepare" | "order" | "bind" | "settle" | "fulfil" | "remove",
   p: Record<string, unknown> = {},
@@ -89,7 +90,7 @@ export async function rpc<T = Record<string, string>>(
   const challenge = op.startsWith("challenge_");
   const guestVip = op.startsWith("vip_");
   if ((guestVip || challenge) && ref !== "xihextvkmyznsunuyquy") throw Error("Unexpected commercial project");
-  const fn = guestVip ? "website_vip_guest" : challenge ? "website_transformation_intake" : "website_vip_intake";
+  const fn = op.startsWith("vip_mail_") ? "website_vip_approval_mail" : guestVip ? "website_vip_guest" : challenge ? "website_transformation_intake" : "website_vip_intake";
   const response = await fetch("https://" + ref + ".supabase.co/rest/v1/rpc/" + fn, {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000),
     headers: { apikey: key, "Content-Type": "application/json", ...(legacy ? { Authorization: "Bearer " + key } : {}) },
