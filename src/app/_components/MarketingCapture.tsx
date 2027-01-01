@@ -7,22 +7,12 @@ import {
   type AcquisitionCandidate,
 } from "../../lib/marketing/browserCapture";
 
-const PUBLIC_PATHS = new Set([
-  "/",
-  "/newsletter",
-  "/48-hour-analysis",
-  "/consultations",
-  "/vip-webinars",
-  "/vip-webinars/post-workout-nutrition",
-  "/vip-webinars/post-workout-nutrition/register",
-  "/elite-band",
-  "/how-to",
-]);
+import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
 const pending: AcquisitionCandidate[] = [];
 let lastAcquisitionUrl = "";
 let initialAcquisitionObserved = false;
-let submitting = false;
+let revision = 0;
 
 function MarketingCaptureInner({
   acquisitionEnabled
@@ -33,7 +23,12 @@ function MarketingCaptureInner({
   const search = useSearchParams().toString();
 
   useEffect(() => {
+    let active = true;
+    let optedIn = false;
+    let submitting = false;
+    const cancel = new AbortController();
     function observeNavigation() {
+      if (!active || !optedIn) return;
       const currentUrl =
         window.location.pathname + window.location.search;
 
@@ -49,7 +44,7 @@ function MarketingCaptureInner({
           if (
             next &&
             pending.length < 50 &&
-            (!initialAcquisitionObserved || next.linkCode || next.utm)
+            (!initialAcquisitionObserved || next.linkCode || next.utm || next.advertising?.fbclid)
           ) {
             pending.push(next);
           }
@@ -63,7 +58,7 @@ function MarketingCaptureInner({
 
     const waiting = new Set<() => void>();
     function beforeWebinar(event: Event) {
-      if (!acquisitionEnabled || !pending.length) return;
+      if (!optedIn || !acquisitionEnabled || !pending.length) return;
       const finish = (event as CustomEvent<() => void>).detail;
       if (typeof finish !== "function") return;
       event.preventDefault();
@@ -76,37 +71,21 @@ function MarketingCaptureInner({
       if (!pending.length) return;
       if (!PUBLIC_PATHS.has(window.location.pathname)) return;
 
+      const started = revision;
       submitting = true;
-
       try {
-        while (pending.length) {
-          const status = await fetch("/api/marketing/status", {
-            cache: "no-store",
-            signal: AbortSignal.timeout(5000)
-          });
-
-          if (!status.ok) return;
-
-          const preference = await status.json();
-
-          if (preference.consent === "declined") {
-            pending.length = 0;
-            return;
-          }
-
+        while (active && optedIn && started === revision && pending.length) {
+          const current = pending[0];
           const renewal = await fetch("/api/marketing/consent", {
             method: "POST",
             headers: {
-              "x-marketing-consent": preference.consent === "accepted"
-                ? "renew" : "automatic"
+              "x-marketing-consent": "renew"
             },
             cache: "no-store",
-            signal: AbortSignal.timeout(5000)
+            signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)])
           });
 
-          if (!renewal.ok) return;
-
-          const current = pending[0];
+          if (!renewal.ok || !active || started !== revision || current !== pending[0]) return;
 
           const response = await fetch("/api/marketing/touch", {
             method: "POST",
@@ -115,7 +94,7 @@ function MarketingCaptureInner({
             },
             body: JSON.stringify(current),
             cache: "no-store",
-            signal: AbortSignal.timeout(5000)
+            signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)])
           });
 
           if (!response.ok) return;
@@ -132,35 +111,44 @@ function MarketingCaptureInner({
         submitting = false;
         waiting.forEach(resolve => resolve());
         waiting.clear();
+        if (active && optedIn && started !== revision) void capture();
       }
     }
 
-    async function recoverWithdrawal() {
+    let check = 0;
+    async function refreshConsent() {
+      const requested = ++check;
       try {
         const response = await fetch("/api/marketing/status", {
           cache: "no-store",
-          signal: AbortSignal.timeout(5000)
+          signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)])
         });
 
-        if (!response.ok) return;
+        if (!response.ok) throw new Error();
 
         const status = await response.json();
-
+        if (!active || requested !== check) return;
+        optedIn = acquisitionEnabled && status.consent === "accepted";
+        if (optedIn) {
+          observeNavigation();
+        } else {
+          clearPending();
+        }
         if (status.withdrawalPending === true) {
           await fetch("/api/marketing/consent", {
             method: "POST",
             headers: { "x-marketing-consent": "declined" },
             cache: "no-store",
-            signal: AbortSignal.timeout(5000)
+            signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)])
           });
         }
       } catch {
-        // Retain pending withdrawal for the next recovery attempt.
+        if (active && requested === check) optedIn = false;
       }
     }
 
     function recordStoreClick(event: MouseEvent) {
-      if (!acquisitionEnabled || !event.isTrusted) return;
+      if (!optedIn || !acquisitionEnabled || !event.isTrusted) return;
       if (!PUBLIC_PATHS.has(window.location.pathname)) return;
       if (!(event.target instanceof Element)) return;
 
@@ -214,6 +202,23 @@ function MarketingCaptureInner({
       }
     }
 
+    function clearPending() {
+      revision++;
+      optedIn = false;
+      pending.length = 0;
+      lastAcquisitionUrl = "";
+      initialAcquisitionObserved = false;
+    }
+
+    function changedConsent() {
+      clearPending();
+      void refreshConsent();
+    }
+
+    function otherTab(event: StorageEvent) {
+      if (event.key === "eppt-marketing-consent-revision") changedConsent();
+    }
+
     const originalPushState = window.history.pushState;
     const originalReplaceState = window.history.replaceState;
 
@@ -232,24 +237,25 @@ function MarketingCaptureInner({
 
     window.addEventListener("popstate", observeNavigation);
 
-    observeNavigation();
-
     document.addEventListener("click", recordStoreClick);
 
-    void recoverWithdrawal();
+    void refreshConsent();
 
-    window.addEventListener("online", recoverWithdrawal);
+    window.addEventListener("online", refreshConsent);
     window.addEventListener("eppt-webinar-ready", beforeWebinar);
-    window.addEventListener("focus", recoverWithdrawal);
+    window.addEventListener("focus", refreshConsent);
 
-    if (acquisitionEnabled) void capture();
+    window.addEventListener("storage", otherTab);
 
     window.addEventListener(
       "eppt-marketing-consent",
-      capture
+      changedConsent
     );
 
     return () => {
+      active = false;
+      cancel.abort();
+      window.removeEventListener("storage", otherTab);
       if (window.history.pushState === pushState) {
         window.history.pushState = originalPushState;
       }
@@ -263,11 +269,11 @@ function MarketingCaptureInner({
       document.removeEventListener("click", recordStoreClick);
 
       window.removeEventListener("eppt-webinar-ready", beforeWebinar);
-      window.removeEventListener("online", recoverWithdrawal);
-      window.removeEventListener("focus", recoverWithdrawal);
+      window.removeEventListener("online", refreshConsent);
+      window.removeEventListener("focus", refreshConsent);
       window.removeEventListener(
         "eppt-marketing-consent",
-        capture
+        changedConsent
       );
     };
   }, [pathname, search, acquisitionEnabled]);

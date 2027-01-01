@@ -82,7 +82,14 @@ export async function guestCheckout(request:Request,{attempt,...details}:Registr
       Date.parse(order.start_at!)!==Date.parse(details.startOn+"T00:00:00+04:00") ||
       Date.parse(order.end_at!)-Date.parse(order.start_at!)!==42*86400000) conflict();
   await validateCatalog(stripe,"challenge");
-  return openSession(stripe,order);
+  const checkout = await openSession(stripe,order);
+  if (liveMode()) {
+    try {
+      const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
+      await recordMeasurement(request, "checkout", order.id);
+    } catch { console.error("measurement_challenge_unavailable"); }
+  }
+  return checkout;
 }
 
 async function openSession(stripe:Stripe,o:Order) {

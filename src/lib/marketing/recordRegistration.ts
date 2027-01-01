@@ -47,7 +47,7 @@ export function registrationMarketingSession(request: Request) {
     incoming.cookies.get(MARKETING_CONSENT_COOKIE)?.value
   );
 
-  return consent !== "declined"
+  return consent === "accepted"
     ? verifyMarketingSessionToken(
         incoming.cookies.get(MARKETING_SESSION_COOKIE)?.value
       )

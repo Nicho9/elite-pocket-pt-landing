@@ -3,28 +3,24 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MarketingConsent as Consent } from "../../lib/marketing/consent";
-
-const PUBLIC_PATHS = new Set([
-  "/privacy",
-]);
+import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
 export default function MarketingConsent() {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<Consent>("undecided");
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [share, setShare] = useState(false);
   const [error, setError] = useState("");
 
-  const eligible = PUBLIC_PATHS.has(pathname);
+  const eligible = pathname === "/privacy" || PUBLIC_PATHS.has(pathname);
 
   useEffect(() => {
     if (!eligible) return;
 
     let active = true;
 
-    fetch("/api/marketing/status", { cache: "no-store" })
+    fetch("/api/marketing/status?preferences=1", { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error();
         return response.json();
@@ -36,9 +32,9 @@ export default function MarketingConsent() {
           ? data.consent
           : "undecided";
 
-        setConsent(value);
-        setOpen(false);
-        setLoaded(true);
+        setShare(data.sharing === true);
+        setOpen(value === "undecided" && data.enabled !== false);
+        setLoaded(data.enabled !== false || value === "accepted");
       })
       .catch(() => {
         if (active) setLoaded(false);
@@ -54,13 +50,15 @@ export default function MarketingConsent() {
     try {
       const response = await fetch("/api/marketing/consent", {
         method: "POST",
-        headers: { "x-marketing-consent": choice },
+        headers: {
+          "x-marketing-consent": choice,
+          ...(choice === "accepted" && share ? { "x-meta-measurement": "meta-ads-v1" } : {}),
+        },
         cache: "no-store",
       });
 
       if (!response.ok) throw new Error();
 
-      setConsent(choice);
       try {
         localStorage.setItem(
           "eppt-marketing-consent-revision",
@@ -74,6 +72,7 @@ export default function MarketingConsent() {
         new Event("eppt-marketing-consent")
       );
 
+      if (choice === "declined") setShare(false);
       setOpen(false);
     } catch {
       setError("Unable to save your preference. Please try again.");
@@ -106,10 +105,20 @@ export default function MarketingConsent() {
       </h2>
 
       <p className="mt-2 text-sm text-slate-300">
-        Marketing attribution helps us understand how people
-        discover Elite Pocket PT. It is enabled by default.
-        You can disable it here at any time.
+        With your permission, we use a browser cookie and campaign identifiers
+        to understand which ads lead to registrations and purchases. You can
+        decline and still use the site, or change your choice at any time.
       </p>
+
+      <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
+        <input type="checkbox" checked={share} disabled={busy}
+          onChange={(event) => setShare(event.target.checked)}
+          className="mt-1 h-4 w-4 shrink-0" />
+        Also allow Meta ad measurement for this browser for up to 30 days.
+        We share the ad click ID, browser type, time and type of signup,
+        application or purchase, including purchase amount and currency.
+        We never send your contact details, answers or diary.
+      </label>
 
       <Link href="/privacy" className="mt-2 inline-block text-sm underline">
         Privacy policy
@@ -122,7 +131,7 @@ export default function MarketingConsent() {
           onClick={() => choose("declined")}
           className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
         >
-          Disable tracking
+          Decline optional
         </button>
 
         <button
@@ -131,7 +140,7 @@ export default function MarketingConsent() {
           onClick={() => choose("accepted")}
           className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
         >
-          Enable tracking
+          Accept selected
         </button>
       </div>
 

@@ -30,3 +30,17 @@ export function parseMarketingConsent(
 
   return "undecided";
 }
+
+export const PUBLIC_PATHS = new Set([
+  "/",
+  "/vip-coaching/apply",
+  "/6-week-transformation",
+  "/newsletter",
+  "/48-hour-analysis",
+  "/consultations",
+  "/vip-webinars",
+  "/vip-webinars/post-workout-nutrition",
+  "/vip-webinars/post-workout-nutrition/register",
+  "/elite-band",
+  "/how-to",
+]);

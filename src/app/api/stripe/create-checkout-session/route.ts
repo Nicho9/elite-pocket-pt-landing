@@ -266,6 +266,12 @@ export async function POST(request: Request) {
       );
     }
 
+    if (session.livemode && session.id.startsWith("cs_live_")) {
+      try {
+        const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
+        await recordMeasurement(request, "checkout", session.id, { member: userId, price: priceId });
+      } catch { console.error("measurement_membership_unavailable"); }
+    }
     return jsonResponse({ success: true, url: session.url }, 200);
   } catch {
     return jsonResponse(

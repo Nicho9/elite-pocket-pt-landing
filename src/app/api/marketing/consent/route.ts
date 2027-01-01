@@ -25,21 +25,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-
   const requestedChoice = request.headers.get("x-marketing-consent");
   const renewal = requestedChoice === "renew";
-  const automatic = requestedChoice === "automatic";
-  const existingPreference = parseMarketingConsent(
-    request.cookies.get(MARKETING_CONSENT_COOKIE)?.value
-  );
-
-  if (automatic && existingPreference === "declined") {
-    return NextResponse.json(
-      { consent: "declined" },
-      { status: 403 }
-    );
+  if (requestedChoice === "automatic") {
+    return NextResponse.json({ error: "Consent required" }, { status: 403 });
   }
-
 
   if (
     renewal &&
@@ -53,8 +43,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const choice = renewal || automatic ? "accepted" : requestedChoice;
-
+  const choice = renewal ? "accepted" : requestedChoice;
 
   if (choice !== "accepted" && choice !== "declined") {
     return NextResponse.json(
@@ -84,7 +73,7 @@ export async function POST(request: NextRequest) {
   };
 
   const response = NextResponse.json(
-    { consent: automatic ? existingPreference : choice },
+    { consent: choice },
     { headers: { "Cache-Control": "no-store" } }
   );
 
@@ -95,13 +84,8 @@ export async function POST(request: NextRequest) {
 
     const client = createMarketingClient();
 
-    if (
-      previous &&
-      choice === "accepted" &&
-      parseMarketingConsent(
-        request.cookies.get(MARKETING_CONSENT_COOKIE)?.value
-      ) === "declined"
-    ) {
+    // A fresh choice invalidates every grant for the previous session.
+    if (previous && choice === "accepted" && !renewal) {
       const { error } = await client.rpc(
         "marketing_revoke_session_v1",
         { p_session_id: previous }
@@ -127,7 +111,6 @@ export async function POST(request: NextRequest) {
         previous = null;
       }
     }
-
 
     if (previous && choice === "declined") {
       const { error } = await client.rpc(
@@ -159,16 +142,17 @@ export async function POST(request: NextRequest) {
       }
 
       const { data, error } = await client.rpc(
-        automatic && existingPreference !== "accepted"
-          ? "marketing_create_default_session_v1"
-          : "marketing_create_session_v1",
-        automatic && existingPreference !== "accepted"
-          ? {}
-          : { p_consent_version: MARKETING_CONSENT_VERSION }
+        "marketing_create_session_v1",
+        { p_consent_version: MARKETING_CONSENT_VERSION }
       );
 
       if (error || typeof data !== "string") {
         throw new Error("Session creation failed");
+      }
+
+      if (!renewal && request.headers.get("x-meta-measurement") === "meta-ads-v1") {
+        const { grantMeasurement } = await import("@/lib/marketing/metaConversions");
+        await grantMeasurement(request, data);
       }
 
       response.cookies.set(
@@ -186,7 +170,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!renewal && !automatic) {
+    if (!renewal) {
       response.cookies.set(
         MARKETING_CONSENT_COOKIE,
         `${MARKETING_CONSENT_VERSION}:${choice}`,

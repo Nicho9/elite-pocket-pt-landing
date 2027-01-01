@@ -206,7 +206,7 @@ export async function POST(r: NextRequest) {
       const fields = profileSchema.parse(body.profile);
       const profile = { ...fields, start: localDate(fields.zone) };
       const allowed = process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true" &&
-        parseMarketingConsent(r.cookies.get(MARKETING_CONSENT_COOKIE)?.value) !== "declined";
+        parseMarketingConsent(r.cookies.get(MARKETING_CONSENT_COOKIE)?.value) === "accepted";
       let session = null;
       if (allowed) {
         try {

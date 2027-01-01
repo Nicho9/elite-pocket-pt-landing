@@ -181,6 +181,12 @@ export async function submit(r: Request, wait = false) {
     name, email, bucket, answers, version: "vip-1",
   });
   if (result.received !== true) throw Error("intake unavailable");
+  if (!wait && result.created === true && result.id && process.env.COMMERCIAL_MODE === "production") {
+    try {
+      const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
+      await recordMeasurement(r, "vip", result.id);
+    } catch { console.error("measurement_vip_unavailable"); }
+  }
   if (!wait && result.created === true && raw.newsletterConsent === true &&
       process.env.COMMERCIAL_MODE === "production") {
     try {

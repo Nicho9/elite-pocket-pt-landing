@@ -36,7 +36,9 @@ export async function POST(request: NextRequest) {
     request.cookies.get(MARKETING_CONSENT_COOKIE)?.value
   );
 
-  if (consent === "declined") return result(403);
+  if (consent !== "accepted" || process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true") {
+    return result(403);
+  }
 
   try {
     const sessionId = verifyMarketingSessionToken(
