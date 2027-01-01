@@ -20,7 +20,24 @@ export default function Purchase({children}:{children:ReactNode}){
     window.addEventListener("pageshow",refresh);
     const status=new URLSearchParams(window.location.search).get("checkout");
     if(status==="returned") Promise.resolve().then(()=>setInfo("We’ll email your order details once Stripe confirms payment. If you paid, please don’t pay again."));
-    if(status==="cancelled") Promise.resolve().then(()=>setInfo("You left checkout. Unpaid reservations expire after 31 minutes."));
+    if(status==="cancelled"){
+      const hold=new URLSearchParams(window.location.search).get("hold");
+      const key="band-hold:"+hold;
+      const fallback="You left checkout. Unpaid reservations expire after 31 minutes.";
+      const cancel=async()=>{
+        try {
+          const release=sessionStorage.getItem(key);
+          if(!release || !hold){setInfo(fallback);return;}
+          const r=await fetch("/api/elite-band",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({hold,release})});
+          if(!(await r.json()).released){setInfo(fallback);return;}
+          sessionStorage.removeItem(key);
+          setInfo("Checkout cancelled. You haven’t been charged.");
+          await load();
+        } catch {setInfo(fallback);}
+      };
+      void Promise.resolve().then(cancel);
+    }
     return ()=>window.removeEventListener("pageshow",refresh);
   },[]);
   async function start(sku:Product){
@@ -38,6 +55,8 @@ export default function Purchase({children}:{children:ReactNode}){
       if(!response.ok || !result.url) {
         setError({sku,text:result.error||"Please try again shortly."});setPending(undefined);return;
       }
+      try {sessionStorage.setItem("band-hold:"+result.hold,result.release);}
+      catch { /* Stripe’s expiry webhook still releases the hold. */ }
       window.location.assign(result.url);
     } catch {setError({sku,text:"We couldn’t open checkout. Check your connection and try again."});setPending(undefined);}
   }

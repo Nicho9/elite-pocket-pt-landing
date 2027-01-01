@@ -58,19 +58,35 @@ export async function openCheckout(request:Request,sku:Product){
       shipping_address_collection:{allowed_countries:countries as NonNullable<Stripe.Checkout.SessionCreateParams["shipping_address_collection"]>["allowed_countries"]},
       line_items:[{price:item.price,quantity:1}],metadata,payment_intent_data:{metadata},
       adaptive_pricing:{enabled:false},expires_at:Math.floor(Date.now()/1000)+1860,
-      success_url:site+"?checkout=returned#buy",cancel_url:site+"?checkout=cancelled#buy",
+      success_url:site+"?checkout=returned#buy",cancel_url:site+"?checkout=cancelled&hold="+id+"#buy",
       integration_identifier:"eppt_band_"+id.slice(0,8).replace(/\d/g,d=>"ghijklmnop"[Number(d)]),
     },{idempotencyKey:"band/"+id}));
     match(session.livemode===liveMode() && session.mode==="payment" && session.currency==="usd" &&
       session.amount_total===bandOptions[sku].cents && session.url?.startsWith("https://checkout.stripe.com/"));
     await band("attach",{id,session:session.id});
-    return {url:session.url};
+    return {url:session.url,hold:id,release:sign("band-release:"+id)};
   } catch(error){
     // Never expose a URL until it is attached. Avoid releasing a potentially payable session.
     if (!session) await band("release",{id});
     else await stripe.checkout.sessions.expire(session.id).catch(()=>null);
     throw error;
   }
+}
+
+// Stripe’s Back link returns to the issuing tab. A URL alone cannot release
+// stock. Expire the exact open session before releasing its reservation.
+export async function cancelBand(id:string,release:string){
+  if(release!==sign("band-release:"+id)) return false;
+  const o=await band("read",{id});
+  if(o.state==="released") return true;
+  if(o.state!=="held" || !o.session_id) return false;
+  const stripe=provider(offer(),true);
+  const session=await checked(stripe,()=>stripe.checkout.sessions.retrieve(o.session_id));
+  match(session.livemode===liveMode() && session.metadata?.elite_band_order===id);
+  if(session.payment_status!=="unpaid" || session.status==="complete") return false;
+  const result=session.status==="open"?await stripe.checkout.sessions.expire(session.id):session;
+  if(result.status!=="expired" || result.payment_status!=="unpaid") return false;
+  return (await band("release",{id,session:session.id})).state==="released";
 }
 
 type Mail="customer"|"owner"|"dispatch";

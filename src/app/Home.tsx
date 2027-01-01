@@ -435,7 +435,7 @@ export default function Home() {
 
       <div id="pricing" className="scroll-mt-[72px]">
         <OfferComparison placement="home" idPrefix="home-offers" onMembership={() => showPlatforms ? focusOptions() : setShowPlatforms(true)} />
-        <div className="bg-[#080A0D] px-5 pb-10 text-white">
+        <div className="bg-[#080A0D] px-5 py-9 text-white">
           <Link href="/elite-band#buy" className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 rounded-3xl border border-blue-400/30 bg-[#0B1526] p-5 hover:border-blue-400 sm:px-8">
             <Image width={88} height={88} className="rounded-2xl" src={bandProductImage} alt="Elite Band" />
             <div className="flex-1 basis-60"><h3 className="text-2xl font-bold">Add an Elite Band</h3>
