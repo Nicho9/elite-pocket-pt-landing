@@ -248,6 +248,38 @@
   max-width: 455px;
   margin-top: 26px;
 }
+.accessModes {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  border: 1px solid #c1d3ee;
+  border-radius: 13px;
+  background: white;
+  padding: 4px;
+}
+.accessModes button {
+  min-height: 48px;
+  border-radius: 9px;
+  color: #114da9;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 680;
+  padding: 6px 8px;
+  text-wrap: balance;
+}
+.accessModes button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
+.page a.continueDiary {
+  display: block;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  color: #114da9;
+  background: #e2eeff;
+  font-weight: 680;
+  text-align: center;
+}
 .page .access p {
   font-size: 13px;
 }

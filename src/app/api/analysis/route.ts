@@ -19,6 +19,7 @@ import {
 import { personalise } from "@/lib/analysis/coaching";
 import { buildReport } from "@/lib/analysis/report";
 import { aiCap, analyze } from "@/lib/analysis/analyze";
+import { transcribe } from "@/lib/analysis/transcribe";
 import { deliver } from "@/lib/analysis/mail";
 import { failure, origin, Problem, rpc, sign, token, verify } from "@/lib/analysis/server";
 
@@ -53,6 +54,11 @@ function state(id: string, d: Diary) {
 }
 export async function GET(r: NextRequest) {
   try {
+    if (r.nextUrl.searchParams.has("session")) {
+      if (!r.cookies.has(cookie)) return json({ active: false });
+      await rpc("read", { id: owner(r) });
+      return json({ active: true });
+    }
     const id = owner(r);
     return state(id, await rpc<Diary>("read", { id }));
   } catch (e) {
@@ -76,7 +82,7 @@ export async function POST(r: NextRequest) {
     ) throw new Problem("Please use the EPPT website.", 403);
     const op = r.nextUrl.searchParams.get("action");
     const id = op === "access" || op === "redeem" || op === "logout" ? "" : owner(r);
-    const body = await readObject(r, op === "analyze" ? 3000000 : 32000).catch(() => {
+    const body = await readObject(r, op === "analyze" || op === "transcribe" ? 3000000 : 32000).catch(() => {
       throw new Problem("Invalid request or file too large.");
     });
     if (op === "logout") return setSession();
@@ -99,6 +105,7 @@ export async function POST(r: NextRequest) {
       const result = await rpc<{ id: string }>("redeem", { link });
       return setSession(result.id);
     }
+    if (op === "transcribe") return json(await transcribe(id, body.audio));
     if (op === "analyze") return json(await analyze(id, body));
     const revision = z.number().int().nonnegative().parse(body.revision);
     if (op === "register") {

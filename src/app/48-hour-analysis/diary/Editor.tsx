@@ -7,21 +7,13 @@ import {
   meals,
   type Workout,
 } from "@/lib/analysis/diary";
+import { startVoice } from "./voice";
 import { request } from "../Access";
 import Image from "next/image";
 import { Icon, Masthead, type Glyph } from "./Brand";
 import { blank, Ingredients, WorkoutReview } from "./Review";
 import s from "./app.module.css";
 
-type Speech = {
-  lang: string;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onerror: () => void;
-  onend: () => void;
-  onresult: (event: { results: ArrayLike<{ 0: { transcript: string } }> }) => void;
-};
 type Result = {
   items?: Food[];
   mealName?:string;
@@ -71,49 +63,24 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
   );
   const [text, setText] = useState(""), [photo, setPhoto] = useState("");
   const [error, setError] = useState(""), [waiting, setWaiting] = useState(false);
-  const [listening, setListening] = useState(false);
-  const speech = useRef<Speech | null>(null);
+  const [phase, setPhase] = useState<"idle" | "starting" | "listening" | "transcribing">("idle");
+  const listening = phase === "listening";
+  const voice = useRef<ReturnType<typeof startVoice> | null>(null);
   const camera=useRef<HTMLInputElement>(null), library=useRef<HTMLInputElement>(null);
   const [id] = useState(() => existing?.id ?? crypto.randomUUID());
   const reviewing = !adding && (items.length > 0 || draft !== null || mode==="manual");
   useEffect(()=>{window.scrollTo(0,0)},[mode,reviewing]);
-  useEffect(() => {
-    return () => {
-      speech.current?.abort();
-    };
-  }, []);
+  useEffect(() => () => voice.current?.cancel(), []);
   function dictate() {
-    if (listening) {
-      speech.current?.stop();
-      return;
-    }
-    const w = window as Window & {
-      SpeechRecognition?: new () => Speech;
-      webkitSpeechRecognition?: new () => Speech;
-    };
-    const Rec = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Rec) {
-      setError("This browser doesn’t offer dictation. Use the microphone on your keyboard or type below.");
-      return;
-    }
-    const rec = speech.current = new Rec();
-    rec.lang = navigator.language || "en-GB";
-    rec.onresult = (e) =>
-      setText((old) =>
-        (old + " " + Array.from(e.results, (r) => r[0].transcript).join(" ")).trim().slice(0, 2500)
-      );
-    rec.onend = () => setListening(false);
-    rec.onerror = () => {
-      setError("Check microphone permissions, or type your description.");
-      setListening(false);
-    };
-    try {
-      setError("");
-      setListening(true);
-      rec.start();
-    } catch {
-      rec.onerror();
-    }
+    if (listening) return voice.current?.stop();
+    if (phase !== "idle") return;
+    voice.current?.cancel();
+    voice.current = startVoice(scope, available, {
+      phase: setPhase,
+      error: setError,
+      spent,
+      append: transcript => setText(old => (old + " " + transcript).trim().slice(0, 2500)),
+    });
   }
   function review(rows: Food[]) {
     setAdding(false);
@@ -124,9 +91,8 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
     setText("");
   }
   function choose(method: Method|null) {
-    speech.current?.abort();
-    speech.current=null;
-    setListening(false);
+    voice.current?.cancel();
+    setPhase("idle");
     setMode(method);
     setMealName("");
     review(food && method === "manual" ? [blank()] : []);
@@ -243,16 +209,18 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
           </>:<section className={s.voice}>
             <div className={s.line}><i><Icon name="mic_none"/></i><div><h2>{food?"Tell Me Your Meal":"Voice input"}</h2>
               <p>{food?"Say what you ate, rough portions and anything important like sauces, oils or drinks.":"Speak naturally, then make any edits."}</p></div></div>
-            <button className={s.primary} type="button" data-recording={listening} onClick={dictate}>
-              <Icon name={listening?"stop":"mic_none"}/>{listening?"Stop Listening":food?"Start Listening":"Speak Workout"}
+            <small>Speak for up to 60 seconds. Recordings are sent to OpenAI for transcription. You can also type below.</small>
+            <button className={s.primary} type="button" data-recording={listening} onClick={dictate} disabled={phase !== "idle" && !listening}>
+              <Icon name={listening?"stop":"mic_none"}/>{listening?"Stop Listening":phase==="starting"?"Starting microphone…":phase==="transcribing"?"Transcribing…":food?"Start Listening":"Speak Workout"}
             </button>
+            {error && <p role="alert">{error}</p>}
             <label>{food?"Transcript":"Workout Description"}
               <textarea aria-label={food?"Describe your meal":"Describe your workout"} rows={6} value={text} maxLength={2500} onChange={e=>setText(e.target.value)}
                 placeholder={food?"Example: grilled chicken wrap, medium fries and a diet coke":"Example: 3 sets of 5 back squats at 100 kg, followed by a 500 m row"}/>
             </label>
-            <div className={s.line}><small>{listening?"Listening…":"Review and edit before analysis."}</small>
+            <div className={s.line}><small role="status">{listening?"Listening… Tap Stop Listening when you’re done.":phase==="starting"?"Waiting for microphone…":phase==="transcribing"?"Transcribing…":"Review and edit before analysis."}</small>
               {text&&<button className={s.link} onClick={()=>setText("")}>Clear</button>}</div>
-            <button className={s.secondary} disabled={!canAnalyze||!text.trim()||listening} onClick={()=>analyze("voice")}>{waiting?<>{spinner}{!food&&"Analyzing Workout…"}</>:food?"Analyze Meal":"Analyze Workout"}</button>
+            <button className={s.secondary} disabled={!canAnalyze||!text.trim()||phase!=="idle"} onClick={()=>analyze("voice")}>{waiting?<>{spinner}{!food&&"Analyzing Workout…"}</>:food?"Analyze Meal":"Analyze Workout"}</button>
           </section>}
           {search&&<>
             {results?.map((f,i)=><button key={i} className={s.method} type="button" onClick={()=>review([...items,f])}>
@@ -287,7 +255,7 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
           <button className={s.primary} disabled={food&&!items.length}>{food?"Log Food":"Save Workout"}</button>
         </form>}
       </fieldset>
-      {error&&<p role="alert">{error}</p>}
+      {error&&(mode!=="voice"||reviewing||search)&&<p role="alert">{error}</p>}
     </div>
   </div>;
 }

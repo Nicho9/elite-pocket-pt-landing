@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import s from "./analysis.module.css";
 
@@ -18,14 +18,39 @@ export default function Access() {
   const [sent, setSent] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [resume, setResume] = useState(false);
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const res = await fetch("/api/analysis?session=1", { cache: "no-store", signal: controller.signal });
+        setActive(res.ok && (await res.json()).active === true);
+      } catch {
+        if (!controller.signal.aborted) setActive(false);
+      }
+    }
+    void check();
+    window.addEventListener("pageshow", check);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", check);
+    };
+  }, []);
+  const continuation = active && (
+    <Link className={s.continueDiary} href="/48-hour-analysis/diary" prefetch={false}>
+      Continue on this device →
+    </Link>
+  );
   if (sent) {
     return (
       <div role="status" className={s.panel}>
         <h2>Check your inbox</h2>
         <p>
-          Use the link within 30 minutes. If you recently requested one, check your existing email and spam
-          folder first.
+          Select “Open my diary” in your email. Each link works once and expires in 30 minutes.
+          Check spam too. If you just requested a link, wait a minute before requesting another.
         </p>
+        {continuation}
         <button className={s.link} onClick={() => setSent(false)}>Request another link</button>
       </div>
     );
@@ -47,6 +72,18 @@ export default function Access() {
         }
       }}
     >
+      {continuation}
+      <div className={s.accessModes} role="group" aria-label="Diary access">
+        <button type="button" aria-pressed={!resume} disabled={busy} onClick={() => setResume(false)}>
+          Start Your Free Analysis
+        </button>
+        <button type="button" aria-pressed={resume} disabled={busy} onClick={() => setResume(true)}>
+          Resume Your Diary
+        </button>
+      </div>
+      <p aria-live="polite">{resume
+        ? "Use the email you registered with. We’ll send a new link to your saved diary or report."
+        : "We’ll email you a secure link to start your two-day diary. No password or app needed."}</p>
       <label>
         Email address<input
           type="email"
@@ -62,12 +99,9 @@ export default function Access() {
       </button>
       {error && <p role="alert" className={s.error}>{error}</p>}
       <p>
-        Start or resume for free. No app account required. By requesting a link you agree to receive access
+        By requesting a link you agree to receive access
         emails. <Link href="/privacy">Privacy and marketing preferences</Link>
       </p>
-      <Link className={s.link} href="/48-hour-analysis/diary" prefetch={false}>
-        Continue on this device →
-      </Link>
     </form>
   );
 }

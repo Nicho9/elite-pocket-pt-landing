@@ -27,6 +27,14 @@ global.fetch = async (input, options) => {
     return real(url, { ...options, redirect: "error" });
   }
   if (url.hostname !== "api.openai.com") throw Error("External request blocked");
+  if (!ownerHash && url.pathname === "/v1/audio/transcriptions") {
+    const form = options.body;
+    const wav = Buffer.from(await form.get("file").arrayBuffer());
+    if (form.get("model") !== "gpt-4o-mini-transcribe" || wav.toString("ascii", 0, 4) !== "RIFF" ||
+      wav.readUInt32LE(24) !== 16000 || wav.readUInt32LE(40) !== wav.length - 44 ||
+      wav.length > 1920044 || wav.readUInt16LE(22) !== 1) throw Error("Unexpected recording");
+    return Response.json({ text: "two eggs" });
+  }
   const req = JSON.parse(options?.body || await input.text());
   if (req.store !== false) throw Error("Missing privacy setting");
   const format = req.text?.format;

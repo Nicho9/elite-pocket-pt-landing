@@ -238,6 +238,7 @@ async function run() {
   console.log("PASS schema, private RPC, guest and admin guards");
   browser = await chromium.launch({
     headless: true,
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
     executablePath: process.env.CHROME_EXECUTABLE ||
       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   });
@@ -280,10 +281,18 @@ async function run() {
     await pic("landing");
     await page.setViewportSize({ width: 390, height: 850 });
     await pic("mobile");
+    await click("Resume Your Diary");
+    assert.equal(await page.locator("form input[type=email]").count(), 1);
+    assert.equal(await page.getByText(/Continue on this device/).count(), 0);
+    await click("Start Your Free Analysis");
     await field("email").fill("Diary@example.test");
     await click("Email my private diary link →");
     await text("Check your inbox");
     assert.equal(emails.length, 1);
+    const retry = await post("access", { email: " DIARY@example.test ", consent: true });
+    assert.deepEqual(await retry.json(), { ok: true });
+    assert.equal(emails.length, 1);
+    assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "1");
     const accessHtml = emails[0].html;
     const url = accessHtml.match(/href="([^"]+)"/)[1];
     assert.equal(accessHtml.match(/href="/g).length, 1);
@@ -307,6 +316,9 @@ async function run() {
     await click("Open my diary");
     await text("Let's personalise your assessment");
     assert.equal((await post("redeem", { token: access })).status, 401);
+    const sessionUrl = base + "/api/analysis?session=1";
+    assert.deepEqual(await (await fetch(sessionUrl)).json(), { active: false });
+    assert.deepEqual(await (await page.request.get(sessionUrl)).json(), { active: true });
     const cookie = (await page.context().cookies()).find((c) => c.name === "eppt_analysis48");
     assert.ok(cookie.httpOnly && cookie.sameSite === "Lax");
     const auth = cookie.name + "=" + cookie.value;
@@ -391,11 +403,53 @@ async function run() {
     );
     await click("Log Food");
     await page.getByRole("button",{name:/Tell Me Your Meal/}).click();
+    const audio = Buffer.alloc(32000, 20).toString("base64");
+    assert.equal((await post("transcribe", { audio })).status, 401);
+    assert.equal((await post("transcribe", { audio }, auth, "https://other.invalid")).status, 403);
+    assert.equal((await post("transcribe", { audio, scope: "wrong" }, auth)).status, 409);
+    for (const invalid of ["bad", Buffer.alloc(32000).toString("base64"), "A".repeat(2560004)]) {
+      assert.equal((await post("transcribe", { audio: invalid }, auth)).status, 400);
+    }
+    const draft = page.getByLabel("Describe your meal");
+    await fill("Describe your meal", "breakfast");
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotAllowedError"));
+    });
+    await click("Start Listening");
+    await page.getByText(/Microphone access was blocked/).waitFor();
+    assert.equal(await draft.inputValue(), "breakfast");
+    await page.evaluate(() => { delete navigator.mediaDevices.getUserMedia; });
+    const transcription = "**/api/analysis?action=transcribe";
+    await page.route(transcription, route => route.fulfill({ status: 502, json: { error: "Transcription failed. Try again." } }), { times: 1 });
+    await click("Start Listening");
+    await click("Stop Listening");
+    await page.getByText(/Transcription failed/).waitFor();
+    assert.equal(await draft.inputValue(), "breakfast");
+    await page.route(transcription, route => route.abort(), { times: 1 });
+    await click("Start Listening");
+    await click("Stop Listening");
+    await page.getByText(/Connection lost/).waitFor();
+    assert.equal(await draft.inputValue(), "breakfast");
+    console.log("PASS permission denial recovery, transcription and connection failure preserve existing draft");
+    await click("Start Listening");
+    await button("Stop Listening").waitFor();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+    await page.getByText(/Recording interrupted/).waitFor();
+    assert.equal(await draft.inputValue(), "breakfast");
+    await click("Start Listening");
+    await button("Stop Listening").waitFor();
+    await pause(1600);
+    await click("Stop Listening");
+    await page.waitForFunction(() => document.querySelector("textarea").value === "breakfast two eggs");
+    assert.equal((await rpc("read", { id: unverified.id })).entries.length, 1);
     await fill("Describe your meal", "two eggs");
+    console.log("PASS isolated real audio capture with fake Chrome mic, mocked provider, scope, duration, silence, interruption, retry and editable draft");
     await click("Analyze Meal");
     await click("Log Food");
     await text("431");
     await page.evaluate(() => {
+      // Force the browser recognition fallback for devices without Web Audio capture.
+      window.AudioWorkletNode = undefined;
       window.SpeechRecognition = class {
         start() {
           this.onresult({ results: [[{ transcript: "Three sets of eight squats" }]] });
@@ -407,6 +461,32 @@ async function run() {
     });
     await click("Log Workout");
     await page.getByRole("button",{name:/Tell Me Your Workout/}).click();
+    const workout = page.getByLabel("Describe your workout");
+    await workout.fill("retained");
+    for (const [code, message] of [
+      ["no-speech", /No speech/], ["audio-capture", /Microphone unavailable/],
+      ["network", /Connection lost/], ["not-allowed", /blocked speech recognition/],
+      ["service-not-allowed", /blocked speech recognition/], ["aborted", /Recording interrupted/],
+    ]) {
+      await page.evaluate(code => {
+        window.normal ||= window.SpeechRecognition;
+        window.SpeechRecognition = class {
+          start() { this.onerror({error:code}); this.onend(); }
+          abort() {}
+        };
+      }, code);
+      await click("Speak Workout");
+      await page.getByText(message).waitFor();
+      assert.equal(await workout.inputValue(), "retained");
+    }
+    await page.evaluate(() => {
+      window.SpeechRecognition = undefined;
+      window.webkitSpeechRecognition = undefined;
+    });
+    await click("Speak Workout");
+    await page.getByText(/Voice input isn’t available/).waitFor();
+    await page.evaluate(() => { window.webkitSpeechRecognition = window.normal; });
+    await workout.fill("");
     await click("Speak Workout");
     assert.equal(await page.getByLabel("Describe your workout").inputValue(), "Three sets of eight squats");
     await click("Analyze Workout");
@@ -485,7 +565,7 @@ async function run() {
     await page.getByText(/10 min · Effort/).waitFor();
     await pic("day2");
     const [stored] = await query("select * from analysis48.diary");
-    assert.equal(stored.ai, 5);
+    assert.equal(stored.ai, 6);
     for (const day of [0, 1]) {
       for (const kind of ["food", "exercise"]) {
         assert.ok(stored.entries.some(entry => entry.day === day && entry.kind === kind));
@@ -508,7 +588,7 @@ async function run() {
     assert.equal(reviewed.report_ai, true);
     assert.deepEqual(reviewed.report.dates, ["Day 1", "Day 2"]);
     assert.deepEqual(reviewed.report.activity.map(w => w.day).sort(), [0, 1, 1]);
-    assert.equal(reviewed.ai, 5);
+    assert.equal(reviewed.ai, 6);
     assert.match(reviewed.report.sections[0].body, /muscle gain, use Rolled oats \(75 g\)/);
     assert.doesNotMatch(JSON.stringify(reviewed.report), /\[\[/);
     assert.equal(reviewed.report.nutrients[0].average, 407.5);
@@ -776,7 +856,8 @@ async function run() {
     assert.equal((await post("save", { revision: saved.revision, day: 0, entry: wrongDay }, different)).status, 400);
     // Only advance the isolated mail resend cooldown. Do not change either diary's dates.
     await query("update analysis48.mail set created=now()-interval '2 minutes' where kind='access' and diary_id=$1", [otherDiary.id]);
-    await post("access", { email: "second@example.test", consent: true });
+    await post("access", { email: " SECOND@example.test ", consent: true });
+    assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "2");
     const resumeUrl = emails.at(-1).html.match(/href="([^"]+)"/)[1];
     const desktop = await browser.newPage({ viewport: { width: 1360, height: 900 } });
     desktop.setDefaultTimeout(7000);
