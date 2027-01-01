@@ -229,12 +229,13 @@ export async function GET(request: Request) {
       !validDay(from) || !validDay(to) || from > to || to > day() || from < "2000-01-01" ||
       !["AED", "USD"].includes(target) || !["Billings", "Earned", "Cash"].includes(view)
     ) return answer({}, 400);
-    const [main, orders] = await Promise.all([
+    const [main, orders, bands] = await Promise.all([
       db.rpc("admin_finance_snapshot_v1").abortSignal(AbortSignal.timeout(18000)),
       intake("finance", false).catch(() => null),
+      db.rpc("elite_band_v1",{op:"finance",p:{}}).abortSignal(AbortSignal.timeout(6000)),
     ]);
     if (main.error || !main.data) throw Error();
-    const source: Source = main.data;
+    const source: Source = { ...main.data, bands: bands.error ? null : bands.data };
     const previous = shift(from, -1 - (Date.parse(to) - Date.parse(from)) / 86400000),
       until = shift(from, -1);
     const rates = await publishedRates(source);
@@ -247,7 +248,7 @@ export async function GET(request: Request) {
       const selected: Source = {
         ...source,
         ads: [],
-        sales: [],
+        sales: [], bands: [],
         entries: source.entries.filter((r) => r.body.agreement || r.body.kind === "FX rate"),
       };
       function sum(part: string) {

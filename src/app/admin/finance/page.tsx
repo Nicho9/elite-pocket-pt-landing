@@ -212,6 +212,7 @@ export default function FinancePage() {
         <button className={s.primary} aria-expanded={selected === 8} onClick={() => toggle(8)}>
           Business Subscriptions & Expenses
         </button>
+        <Link href="/admin/elite-band" className={s.action}>Elite Band orders</Link>
         <button className={s.action} aria-expanded={selected === 9} onClick={()=>toggle(9)}>Sunny Webster Performance</button>
         <button className={s.action} aria-expanded={selected === 7} onClick={() => toggle(7)}>
           Expenses & entries

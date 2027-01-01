@@ -46,6 +46,8 @@ export const products = [
   "Consultations",
   "Other income",
   swp,
+  "Elite Band",
+  "Elite Band + 12 months",
 ];
 export type Term = {
   plan?: string;
@@ -121,7 +123,9 @@ type Ad = {
   retrieved: string;
   campaign: string;
 };
-export type Source = { asOf: string; entries: Revision[]; sales: Sale[]; ads: Ad[] };
+type BandPayment = { id:string; charge:string; paid:string; cents:number; sku:string; state:string;
+  costs:import("../eliteBandPricing").Costs };
+export type Source = { bands?:BandPayment[]|null; asOf: string; entries: Revision[]; sales: Sale[]; ads: Ad[] };
 export type Line = {
   key: string;
   category: string;
@@ -426,6 +430,27 @@ export function calculate(
     }
   }
   for (const x of source.sales) sale(x);
+  if (source.bands===null) warnings.add("Elite Band order evidence unavailable");
+  for (const b of source.bands??[]) {
+    const date=day(b.paid);
+    if (!inside(date) || !unique(b.charge)) continue;
+    const line={date,currency:"USD",channel:"Stripe",note:"Elite Band · "+b.id.slice(0,8).toUpperCase()};
+    if (view!=="Cash") {
+      // Single purchase-month posting in both views. No subscription window or MRR.
+      post({...line,key:b.charge,side:"income",category:b.sku==="member"?"Elite Band":"Elite Band + 12 months",
+        original:(b.cents/100).toFixed(2)});
+      if (b.state!=="paid") {
+        unresolvedRefund=true;
+        warnings.add("Band refund or dispute. Record any verified reversal once in the register.");
+      }
+    }
+    for (const [key,cents] of Object.entries(b.costs)) {
+      if (!cents || !unique(b.charge+"/"+key)) continue;
+      const category=key==="fee"?"Payment processing":"Elite Band "+key;
+      post({...line,category,key:b.charge+"/"+key,side:view==="Cash"?"settlement":"cost",
+        original:(cents/100).toFixed(2)},view==="Cash");
+    }
+  }
   if (!orders) warnings.add("Commercial intake unavailable");
   for (const o of orders ?? []) {
     if (!o.verified || !o.paid || !["paid", "refunded", "ended"].includes(o.state)) continue;
@@ -580,7 +605,7 @@ export function calculate(
     currentValue: subtotal(recurringLines),
     confirmed: subtotal(recurringLines.filter((l) => l.renewal === "Renewal enabled")),
     uncertain: recurringLines.filter((l) => l.renewal === "Renewal unknown").length,
-    expenseRecords: active.filter(({ body: b }) =>
+    expenseRecords: (source.bands??[]).reduce((n,b)=>n+Object.keys(b.costs).length,0)+active.filter(({ body: b }) =>
       ["Expense", "Commission", "Fee", "Supplier credit"].includes(b.kind) && b.status !== "Estimate"
     ).length,
   };

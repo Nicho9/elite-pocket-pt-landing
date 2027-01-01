@@ -1,3 +1,4 @@
+import { bandEvent } from "@/lib/commercial/band";
 import { consume } from "@/lib/commercial/reconcile";
 import { liveMode, enabled, configured, provider } from "@/lib/commercial/stripe";
 
@@ -14,7 +15,7 @@ export async function POST(r:Request) {
     if (event.livemode!==liveMode() || event.account) throw Error();
   } catch { return new Response(null,{status:400}); }
   try {
-    await consume(stripe,event);
+    if (!await bandEvent(stripe,event)) await consume(stripe,event);
     return new Response(null,{status:204});
   } catch { return new Response(null,{status:503}); }
 }

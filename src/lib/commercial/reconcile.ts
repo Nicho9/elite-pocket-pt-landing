@@ -190,6 +190,13 @@ export async function consume(s:Stripe,e:Stripe.Event) {
       const pi=e.data.object.payment_intent;
       if (typeof pi!=="string") return;
       const payment=await checked(s,()=>s.paymentIntents.retrieve(pi));
+      if (payment.metadata.elite_band_order) {
+        const { band }=await import("./band");
+        if (e.type==="charge.dispute.created" || e.data.object.refunded)
+          await band("flag",{id:payment.metadata.elite_band_order,payment:pi,
+            state:e.type==="charge.refunded"?"refunded":"disputed"});
+        return;
+      }
       id=payment.metadata.commercial_order;
       if (!id) {
         const links=await checked(s,()=>s.invoicePayments.list({payment:{type:"payment_intent",payment_intent:pi},limit:1}));

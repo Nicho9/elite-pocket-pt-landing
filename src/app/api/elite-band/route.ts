@@ -1,0 +1,23 @@
+import { z } from "zod";
+import { type Stock } from "@/lib/eliteBandPricing";
+import { origin } from "@/lib/vipCoaching/intakeServer";
+import { band, openCheckout, ready } from "@/lib/commercial/band";
+import { liveMode } from "@/lib/commercial/stripe";
+import { json, readObject } from "@/lib/newsletterDelivery/service";
+
+export async function GET(){
+  try {
+    const {enabled,available,countries}=await band<Stock>("availability");
+    return json({enabled,available:available>0,countries,test:!liveMode()});
+  } catch { return json({enabled:false,available:false}); }
+}
+export async function POST(request:Request){
+  try {
+    if(request.headers.get("origin")!==origin() || !request.headers.get("content-type")?.startsWith("application/json")) return json({},403);
+    const input=z.object({sku:z.enum(["member","bundle"])}).strict().safeParse(await readObject(request,512));
+    if(!input.success) return json({},400);
+    if(!ready()) throw Error();
+    const result=await openCheckout(request,input.data.sku);
+    return "error" in result?json({error:result.error},result.status):json(result);
+  } catch { return json({error:"Checkout is temporarily unavailable. Please try again."},503); }
+}

@@ -9,6 +9,7 @@ export const managementAreas = [
 export type ManagementArea = (typeof managementAreas)[number]["id"];
 export function activeManagementArea(pathname: string): ManagementArea {
   if (/^\/admin\/(webinars|consultations|transformations)(\/|$)/.test(pathname)) return "leads";
+  if (pathname === "/admin/elite-band") return "finance";
   for (const area of managementAreas.slice(1)) {
     const [path] = area.href.split("?");
     if (pathname === path || pathname.startsWith(path + "/")) return area.id;

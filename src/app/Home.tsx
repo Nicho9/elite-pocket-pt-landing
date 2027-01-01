@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import PublicHeader from "./_components/PublicHeader";
 import AnalysisPromotion from "./_components/AnalysisPromotion";
-import { eliteBandPricing } from "@/lib/eliteBandPricing";
+import { eliteBandPricing, bandProductImage } from "@/lib/eliteBandPricing";
 import OfferComparison from "./_components/OfferComparison";
 import { CoachingVideo } from "./_components/CoachingVideo";
 import { appStores, billingOptions as fullAppBillingOptions, iosTrialNotice, type BillingInterval } from "@/lib/commercialOffers";
@@ -435,6 +435,14 @@ export default function Home() {
 
       <div id="pricing" className="scroll-mt-[72px]">
         <OfferComparison placement="home" idPrefix="home-offers" onMembership={() => showPlatforms ? focusOptions() : setShowPlatforms(true)} />
+        <div className="bg-[#080A0D] px-5 pb-10 text-white">
+          <Link href="/elite-band#buy" className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 rounded-3xl border border-blue-400/30 bg-[#0B1526] p-5 hover:border-blue-400 sm:px-8">
+            <Image width={88} height={88} className="rounded-2xl" src={bandProductImage} alt="Elite Band" />
+            <div className="flex-1 basis-60"><h3 className="text-2xl font-bold">Add an Elite Band</h3>
+              <p className="mt-1 text-slate-200">$104 for members or $269 with 12 months of app access. Delivery included.</p></div>
+            <span className="font-bold text-blue-300">See both options →</span>
+          </Link>
+        </div>
       </div>
       {showPlatforms && (
         <section ref={optionsRef} id="membership-options" tabIndex={-1} aria-labelledby="platform-title"
@@ -1071,7 +1079,7 @@ export default function Home() {
 
                 <div className="order-3 mt-6 lg:mt-0">
                   <p className="max-w-xl text-base font-medium leading-7 text-[#D7E4FF] sm:text-lg sm:leading-8">
-                    Elite Band is being built to connect your real-world physiology directly to Elite Pocket PT — turning recovery, training and health data into information the system can use to understand what should happen next.
+                    Elite Band connects your real-world physiology directly to Elite Pocket PT — turning recovery, training and health data into information the system can use to understand what should happen next.
                   </p>
                   <div className="mt-5 space-y-2 text-base font-semibold leading-7 text-[#D7E4FF]">
                     <p>{eliteBandPricing.package}</p>
