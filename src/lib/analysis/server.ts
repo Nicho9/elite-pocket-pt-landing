@@ -1,4 +1,5 @@
 import "server-only";
+import type { NextRequest } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { json, serviceClient } from "@/lib/newsletterDelivery/service";
 import { z } from "zod";
@@ -40,7 +41,7 @@ export function sign(value: string) {
   if (!key || key.length < 43) throw Error();
   return createHmac("sha256", key).update("eppt48/v1/" + value).digest("base64url");
 }
-export function verify(value: string, purpose: "link" | "diary") {
+export function verify(value: string, purpose: "link" | "diary" | "device") {
   const [id, end, proof, extra] = value.split(".");
   if (
     extra !== undefined || !z.uuid().safeParse(id).success || !/^\d{13}$/.test(end) ||
@@ -52,7 +53,7 @@ export function verify(value: string, purpose: "link" | "diary") {
   }
   return id;
 }
-export function token(purpose: "link" | "diary", id: string, end: number) {
+export function token(purpose: "link" | "diary" | "device", id: string, end: number) {
   const body = id + "." + end;
   return body + "." + sign(purpose + "/" + body);
 }
@@ -73,4 +74,40 @@ export async function rpc<T = Record<string, unknown>>(
     throw new Problem("Your diary changed. Refresh to see the latest version before continuing.", 409);
   }
   return data;
+}
+
+export const sessionCookie = "eppt_analysis48";
+export const deviceCookie = "eppt_analysis48_device";
+
+export function owner(r: NextRequest) {
+  const values = r.cookies.getAll(sessionCookie);
+  if (values.length !== 1) throw new Problem("Use your email to open your diary.", 401);
+  return verify(values[0].value, "diary");
+}
+
+// A device credential can only be exchanged through the resume form.
+// It never authenticates reads, voice sessions or changes by itself.
+export function returningDevice(r: NextRequest) {
+  try {
+    return owner(r);
+  } catch (error) {
+    if (!(error instanceof Problem)) throw error;
+  }
+  const devices = r.cookies.getAll(deviceCookie);
+  if (devices.length !== 1) return null;
+  try {
+    return verify(devices[0].value, "device");
+  } catch (error) {
+    if (!(error instanceof Problem)) throw error;
+    return null;
+  }
+}
+
+export async function deviceExpiry(id: string, email: string | null) {
+  origin();
+  const { data, error } = await serviceClient().rpc("website_analysis_device_v1", {
+    p_id: id, p_email: email,
+  }).abortSignal(AbortSignal.timeout(6000));
+  if (error) throw Error();
+  return Number.isSafeInteger(data) && data > Date.now() ? Number(data) : 0;
 }

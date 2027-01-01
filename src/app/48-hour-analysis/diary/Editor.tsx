@@ -65,12 +65,16 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
   const [error, setError] = useState(""), [waiting, setWaiting] = useState(false);
   const [phase, setPhase] = useState<"idle" | "starting" | "listening" | "transcribing">("idle");
   const listening = phase === "listening";
+  const field = useRef<HTMLTextAreaElement>(null);
   const voice = useRef<ReturnType<typeof startVoice> | null>(null);
   const camera=useRef<HTMLInputElement>(null), library=useRef<HTMLInputElement>(null);
   const [id] = useState(() => existing?.id ?? crypto.randomUUID());
   const reviewing = !adding && (items.length > 0 || draft !== null || mode==="manual");
   useEffect(()=>{window.scrollTo(0,0)},[mode,reviewing]);
   useEffect(() => () => voice.current?.cancel(), []);
+  useEffect(() => {
+    if (phase !== "idle" && field.current) field.current.scrollTop = field.current.scrollHeight;
+  }, [text, phase]);
   function dictate() {
     if (listening) return voice.current?.stop();
     if (phase !== "idle") return;
@@ -79,7 +83,8 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
       phase: setPhase,
       error: setError,
       spent,
-      append: transcript => setText(old => (old + " " + transcript).trim().slice(0, 2500)),
+      // Replace only this recording's provisional suffix on each update.
+      transcript: words => setText(words ? (text + (text && !/\s$/.test(text) ? " " : "") + words.trimStart()).slice(0, 2500) : text),
     });
   }
   function review(rows: Food[]) {
@@ -215,11 +220,11 @@ export default function Editor({ scope, day, kind, existing, busy, save, cancel,
             </button>
             {error && <p role="alert">{error}</p>}
             <label>{food?"Transcript":"Workout Description"}
-              <textarea aria-label={food?"Describe your meal":"Describe your workout"} rows={6} value={text} maxLength={2500} onChange={e=>setText(e.target.value)}
+              <textarea ref={field} readOnly={phase!=="idle"} aria-label={food?"Describe your meal":"Describe your workout"} rows={6} value={text} maxLength={2500} onChange={e=>setText(e.target.value)}
                 placeholder={food?"Example: grilled chicken wrap, medium fries and a diet coke":"Example: 3 sets of 5 back squats at 100 kg, followed by a 500 m row"}/>
             </label>
             <div className={s.line}><small role="status">{listening?"Listening… Tap Stop Listening when you’re done.":phase==="starting"?"Waiting for microphone…":phase==="transcribing"?"Transcribing…":"Review and edit before analysis."}</small>
-              {text&&<button className={s.link} onClick={()=>setText("")}>Clear</button>}</div>
+              {text&&phase==="idle"&&<button className={s.link} onClick={()=>setText("")}>Clear</button>}</div>
             <button className={s.secondary} disabled={!canAnalyze||!text.trim()||phase!=="idle"} onClick={()=>analyze("voice")}>{waiting?<>{spinner}{!food&&"Analyzing Workout…"}</>:food?"Analyze Meal":"Analyze Workout"}</button>
           </section>}
           {search&&<>

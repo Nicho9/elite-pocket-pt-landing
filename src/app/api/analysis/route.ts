@@ -21,26 +21,30 @@ import { buildReport } from "@/lib/analysis/report";
 import { aiCap, analyze } from "@/lib/analysis/analyze";
 import { transcribe } from "@/lib/analysis/transcribe";
 import { deliver } from "@/lib/analysis/mail";
-import { failure, origin, Problem, rpc, sign, token, verify } from "@/lib/analysis/server";
+import {
+  deviceCookie, deviceExpiry, failure, origin, owner, Problem, returningDevice,
+  rpc, sessionCookie, sign, token, verify,
+} from "@/lib/analysis/server";
 
 export const maxDuration = 60;
-const cookie = "eppt_analysis48";
-function setSession(id?: string) {
-  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
-  const maxAge = id ? 7 * 86400 : 0;
-  response.cookies.set(cookie, id ? token("diary", id, Date.now() + maxAge * 1000) : "", {
-    maxAge,
+function setSession(id?: string, deadline = 0, resumed = false) {
+  const response = NextResponse.json(resumed ? { ok: true, resumed: true } : { ok: true },
+    { headers: { "Cache-Control": "private, no-store" } });
+  const now = Date.now();
+  const options = {
     path: "/api/analysis",
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: origin().startsWith("https:"),
+  };
+  const end = Math.min(now + 7 * 86400000, deadline || Infinity);
+  response.cookies.set(sessionCookie, id ? token("diary", id, end) : "", {
+    ...options, maxAge: id ? Math.floor((end - now) / 1000) : 0,
+  });
+  response.cookies.set(deviceCookie, id && deadline ? token("device", id, deadline) : "", {
+    ...options, maxAge: id && deadline ? Math.max(0, Math.floor((deadline - now) / 1000)) : 0,
   });
   return response;
-}
-function owner(r: NextRequest) {
-  const values = r.cookies.getAll(cookie);
-  if (values.length !== 1) throw new Problem("Use your email to open your diary.", 401);
-  return verify(values[0].value, "diary");
 }
 function state(id: string, d: Diary) {
   return json({
@@ -55,12 +59,24 @@ function state(id: string, d: Diary) {
 export async function GET(r: NextRequest) {
   try {
     if (r.nextUrl.searchParams.has("session")) {
-      if (!r.cookies.has(cookie)) return json({ active: false });
+      if (!r.cookies.has(sessionCookie)) return json({ active: false });
       await rpc("read", { id: owner(r) });
       return json({ active: true });
     }
     const id = owner(r);
-    return state(id, await rpc<Diary>("read", { id }));
+    const response = state(id, await rpc<Diary>("read", { id }));
+    // Upgrade a pre-release session when the customer opens their diary.
+    // Do not extend its seven-day session or the underlying retention deadline.
+    if (!r.cookies.has(deviceCookie) && r.headers.get("sec-fetch-site") === "same-origin") {
+      const expiry = await deviceExpiry(id, null).catch(() => 0);
+      if (expiry) {
+        const grant = setSession(id, expiry).cookies.get(deviceCookie);
+        const upgraded = new NextResponse(response.body, { headers: response.headers });
+        if (grant) upgraded.cookies.set(grant);
+        return upgraded;
+      }
+    }
+    return response;
   } catch (e) {
     return failure(e);
   }
@@ -93,6 +109,13 @@ export async function POST(r: NextRequest) {
     if (op === "access") {
       const email = z.email().max(254).parse(String(body.email ?? "").trim().toLowerCase());
       if (body.consent !== true) throw new Problem("Please confirm you requested this email.");
+      if (body.resume === true) {
+        const verified = returningDevice(r);
+        if (verified) {
+          const expiry = await deviceExpiry(verified, email);
+          if (expiry) return setSession(verified, expiry, true);
+        }
+      }
       if (process.env.ANALYSIS48_MAIL_ENABLED?.trim() !== "true" || !process.env.RESEND_API_KEY) throw Error();
       const ip = getMarketingRequestIdentity(r) ?? (site.startsWith("http://127.0.0.1:") ? "local" : null);
       if (!ip) throw Error();
@@ -103,7 +126,8 @@ export async function POST(r: NextRequest) {
     if (op === "redeem") {
       const link = verify(z.string().max(160).parse(body.token), "link");
       const result = await rpc<{ id: string }>("redeem", { link });
-      return setSession(result.id);
+      // Keep a redeemed link usable even if the optional longer grant is unavailable.
+      return setSession(result.id, await deviceExpiry(result.id, null).catch(() => 0));
     }
     if (op === "transcribe") return json(await transcribe(id, body.audio));
     if (op === "analyze") return json(await analyze(id, body));

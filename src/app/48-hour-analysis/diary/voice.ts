@@ -40,7 +40,7 @@ type Phase = "idle" | "starting" | "listening" | "transcribing";
 type Callbacks = {
   phase(value: Phase): void;
   error(message: string): void;
-  append(text: string): void;
+  transcript(text: string): void;
   spent(remaining: number): void;
 };
 
@@ -50,6 +50,56 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
   let node: AudioWorkletNode | undefined, recognition: Recognition | undefined;
   const controller = new AbortController();
   const chunks: Int16Array[] = [];
+  let live: WebSocket | undefined;
+  let ready = false, sent = 0, committed = false, uploading = false;
+  function disconnect() {
+    const socket = live;
+    live = undefined;
+    socket?.close();
+  }
+  function fallBackToRecording() {
+    disconnect();
+    if (finishing && !done && !uploading) void send();
+  }
+  function flush() {
+    if (!ready || !live || committed) return;
+    try {
+      while (sent < chunks.length) live.send(chunks[sent++]);
+      if (finishing) {
+        committed = true;
+        live.send("stop");
+      }
+    } catch { fallBackToRecording(); }
+  }
+  function connect() {
+    if (typeof WebSocket !== "function") return;
+    const url = new URL("/api/analysis/live", location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    try {
+      const socket = live = new WebSocket(url);
+      socket.onopen = () => {
+        if (live === socket) socket.send(scope);
+      };
+      socket.onerror = socket.onclose = () => {
+        if (live === socket) fallBackToRecording();
+      };
+      socket.onmessage = event => {
+        if (done || live !== socket) return;
+        try {
+          const update = JSON.parse(event.data);
+          if (Number.isInteger(update.remaining)) ui.spent(update.remaining);
+          if (update.ready) {
+            ready = true;
+            flush();
+          }
+          if (typeof update.partial === "string") ui.transcript(update.partial);
+          if (committed && typeof update.final === "string") {
+            finish(update.final ? "" : noSpeech, update.final);
+          }
+        } catch { fallBackToRecording(); }
+      };
+    } catch { fallBackToRecording(); }
+  }
   function timeout(ms: number, callback: () => void) {
     clearTimeout(timer);
     timer = window.setTimeout(callback, ms);
@@ -71,6 +121,7 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
     done = true;
     clearTimeout(timer);
     controller.abort();
+    disconnect();
     document.removeEventListener("visibilitychange", visibility);
     window.removeEventListener("pagehide", interrupt);
     release();
@@ -79,7 +130,7 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
     if (unmount) return;
     ui.phase("idle");
     if (message) ui.error(message);
-    if (text) ui.append(text);
+    ui.transcript(text);
   }
   function interrupt() { finish(interrupted); }
   function visibility() { if (document.hidden) interrupt(); }
@@ -90,11 +141,21 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
     timeout(60000, stop);
   }
   async function send() {
-    release();
+    uploading = true;
     if (!chunks.length) return finish(noSpeech);
     timeout(45000, () => finish("Transcription timed out. Check your connection and try again."));
     try {
-      const binary = chunks.map(chunk => String.fromCharCode(...new Uint8Array(chunk.buffer))).join("");
+      // One completed-recording fallback only. Downsample to the existing
+      // 16 kHz endpoint without sending overlapping audio windows.
+      const binary = chunks.map(chunk => {
+        if (chunk.length === 800) return String.fromCharCode(...new Uint8Array(chunk.buffer));
+        const pcm = new Int16Array(800);
+        for (let i = 0, j = 0; i < chunk.length; i += 3) {
+          pcm[j++] = (2 * chunk[i] + chunk[i + 1]) / 3;
+          pcm[j++] = (chunk[i + 1] + 2 * chunk[i + 2]) / 3;
+        }
+        return String.fromCharCode(...new Uint8Array(pcm.buffer));
+      }).join("");
       chunks.length = 0;
       const response = await fetch("/api/analysis?action=transcribe", {
         method: "POST",
@@ -116,7 +177,13 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
     if (done || finishing || !listening) return;
     finishing = true;
     ui.phase("transcribing");
-    if (!recognition) return void send();
+    if (!recognition) {
+      release();
+      if (!live) return fallBackToRecording();
+      timeout(12000, fallBackToRecording);
+      flush();
+      return;
+    }
     timeout(8000, () => finish(noSpeech));
     try { recognition.stop(); } catch { interrupt(); }
   }
@@ -130,7 +197,7 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
       else stream = input;
       return input;
     });
-    const [input] = await Promise.all([mic, ctx.resume(), ctx.audioWorklet.addModule("/assessment/diary-mic.js")]);
+    const [input] = await Promise.all([mic, ctx.resume(), ctx.audioWorklet.addModule("/assessment/diary-mic.js?v=24")]);
     if (done) return;
     const track = input.getAudioTracks()[0];
     if (!track || track.readyState !== "live") return finish(unavailable);
@@ -138,12 +205,14 @@ export function startVoice(scope: string, allowance: number, ui: Callbacks) {
     ctx.onstatechange = () => {
       if (!finishing && ctx.state !== "running") interrupt();
     };
-    node = new AudioWorkletNode(ctx, "diary-microphone");
+    node = new AudioWorkletNode(ctx, "diary-microphone", { processorOptions: { rate: 24000 } });
     node.onprocessorerror = interrupt;
     node.port.onmessage = ({ data }: MessageEvent<Int16Array>) => {
       if (done || finishing) return;
       started();
       chunks.push(data);
+      if (chunks.length === 1 && data.length === 1200) connect();
+      flush();
       if (chunks.length >= 1200) stop();
     };
     // The worklet outputs silence, never microphone playback.

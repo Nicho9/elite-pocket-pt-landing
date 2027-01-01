@@ -39,7 +39,7 @@ export default function Access() {
   }, []);
   const continuation = active && (
     <Link className={s.continueDiary} href="/48-hour-analysis/diary" prefetch={false}>
-      Continue on this device →
+      Continue Your Diary
     </Link>
   );
   if (sent) {
@@ -63,7 +63,13 @@ export default function Access() {
         setError("");
         setBusy(true);
         try {
-          await request("access", { email: new FormData(e.currentTarget).get("email"), consent: true });
+          const result = await request<{ resumed?: boolean }>("access", {
+            email: new FormData(e.currentTarget).get("email"), consent: true, resume,
+          });
+          if (result.resumed) {
+            window.location.assign("/48-hour-analysis/diary");
+            return;
+          }
           setSent(true);
         } catch (e) {
           setError((e as Error).message);
@@ -78,11 +84,11 @@ export default function Access() {
           Start Your Free Analysis
         </button>
         <button type="button" aria-pressed={resume} disabled={busy} onClick={() => setResume(true)}>
-          Resume Your Diary
+          Resume My Diary
         </button>
       </div>
       <p aria-live="polite">{resume
-        ? "Use the email you registered with. We’ll send a new link to your saved diary or report."
+        ? "Enter your original email to reopen your diary. We’ll only email a link if this browser needs verification."
         : "We’ll email you a secure link to start your two-day diary. No password or app needed."}</p>
       <label>
         Email address<input
@@ -95,7 +101,7 @@ export default function Access() {
         />
       </label>
       <button disabled={busy} className={s.primary}>
-        {busy ? "Requesting link…" : "Email my private diary link →"}
+        {busy ? "Please wait…" : resume ? "Resume My Diary" : "Start Your Free Analysis"}
       </button>
       {error && <p role="alert" className={s.error}>{error}</p>}
       <p>
