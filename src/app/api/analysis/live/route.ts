@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       request.headers.get("sec-fetch-site") === "cross-site") {
       throw new Problem("Open your diary on the EPPT website.", 403);
     }
-    const id = owner(request);
+    const { id } = await owner(request);
     const scope = sign("scope/" + id);
     return await upgradeWebSocket(client => relay(client, id, scope), { maxPayload: 2400 });
   } catch (error) {

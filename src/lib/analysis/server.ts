@@ -42,19 +42,24 @@ export function sign(value: string) {
   return createHmac("sha256", key).update("eppt48/v1/" + value).digest("base64url");
 }
 export function verify(value: string, purpose: "link" | "diary" | "device") {
-  const [id, end, proof, extra] = value.split(".");
+  const parts = value.split(".");
+  const [id, end] = parts;
+  const proof = parts.pop();
+  // Old links, sessions and device grants had no signed browser identifier.
+  const tagged = purpose !== "link" && parts.length === 3 &&
+    /^(legacy|[a-f0-9-]{36})(~[a-f0-9-]{36})?$/.test(parts[2]);
   if (
-    extra !== undefined || !z.uuid().safeParse(id).success || !/^\d{13}$/.test(end) ||
+    (parts.length !== 2 && !tagged) || !z.uuid().safeParse(id).success || !/^\d{13}$/.test(end) ||
     Number(end) < Date.now() ||
-    !/^[\w-]{43}$/.test(proof || "") ||
-    !timingSafeEqual(Buffer.from(proof), Buffer.from(sign(purpose + "/" + id + "." + end)))
+    !proof || !/^[\w-]{43}$/.test(proof) ||
+    !timingSafeEqual(Buffer.from(proof), Buffer.from(sign(purpose + "/" + parts.join("."))))
   ) {
     throw new Problem("This link or session has expired. Request a new email to resume.", 401);
   }
   return id;
 }
-export function token(purpose: "link" | "diary" | "device", id: string, end: number) {
-  const body = id + "." + end;
+export function token(purpose: "link" | "diary" | "device", id: string, end: number, tag?: string) {
+  const body = id + "." + end + (tag ? "." + tag : "");
   return body + "." + sign(purpose + "/" + body);
 }
 export async function rpc<T = Record<string, unknown>>(
@@ -79,35 +84,43 @@ export async function rpc<T = Record<string, unknown>>(
 export const sessionCookie = "eppt_analysis48";
 export const deviceCookie = "eppt_analysis48_device";
 
-export function owner(r: NextRequest) {
-  const values = r.cookies.getAll(sessionCookie);
-  if (values.length !== 1) throw new Problem("Use your email to open your diary.", 401);
-  return verify(values[0].value, "diary");
-}
-
-// A device credential can only be exchanged through the resume form.
-// It never authenticates reads, voice sessions or changes by itself.
-export function returningDevice(r: NextRequest) {
+// Only sessions can read or write. The device grant can only be exchanged
+// with the original email or explicitly forgotten.
+export function credential(r: NextRequest, purpose: "diary" | "device") {
+  const cookies = r.cookies.getAll(purpose === "diary" ? sessionCookie : deviceCookie);
+  if (cookies.length !== 1) return null;
+  const raw = cookies[0].value;
   try {
-    return owner(r);
-  } catch (error) {
-    if (!(error instanceof Problem)) throw error;
-  }
-  const devices = r.cookies.getAll(deviceCookie);
-  if (devices.length !== 1) return null;
-  try {
-    return verify(devices[0].value, "device");
+    const id = verify(raw, purpose);
+    const parts = raw.split(".");
+    const browser = parts.length === 4 ? parts[2].split("~")[0] : "legacy";
+    return { id, browser, session: purpose === "diary" ? sign("session-key/" + raw) : null };
   } catch (error) {
     if (!(error instanceof Problem)) throw error;
     return null;
   }
 }
 
-export async function deviceExpiry(id: string, email: string | null) {
+export async function authorization(
+  grant: NonNullable<ReturnType<typeof credential>>,
+  action: "check" | "exit" | "forget" = "check",
+  email: string | null = null,
+) {
   origin();
-  const { data, error } = await serviceClient().rpc("website_analysis_device_v1", {
-    p_id: id, p_email: email,
+  const { data, error } = await serviceClient().rpc("website_analysis_authorization_v1", {
+    p_id: grant.id,
+    p_email: email,
+    p_device: sign("device-key/" + grant.id + "/" + grant.browser),
+    p_session: grant.session,
+    p_action: action,
   }).abortSignal(AbortSignal.timeout(6000));
   if (error) throw Error();
   return Number.isSafeInteger(data) && data > Date.now() ? Number(data) : 0;
+}
+
+export async function owner(r: NextRequest) {
+  const grant = credential(r, "diary");
+  const deadline = grant && await authorization(grant);
+  if (!grant || !deadline) throw new Problem("Use your email to open your diary.", 401);
+  return { ...grant, deadline };
 }

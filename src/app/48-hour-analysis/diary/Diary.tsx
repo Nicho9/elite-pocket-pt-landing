@@ -10,7 +10,7 @@ import {
   summary,
 } from "@/lib/analysis/diary";
 import OfferComparison from "../../_components/OfferComparison";
-import Access, { request } from "../Access";
+import Access, { ForgetDevice, request } from "../Access";
 import Editor from "./Editor";
 import AssessmentReport from "./AssessmentReport";
 import ProfileForm from "./Profile";
@@ -71,7 +71,7 @@ export default function Diary() {
         revision: diary?.revision,
         ...payload,
       });
-      if (action === "logout") {
+      if (action === "exit" || action === "logout") {
         location.replace("/48-hour-analysis");
         return;
       }
@@ -113,18 +113,21 @@ export default function Diary() {
   </div>;
   const { profile, report, entries, complete } = diary;
   const totals = summary(entries, day);
-  const exit=()=>{if (!busy) void change("logout")};
+  const exit=()=>{if (!busy) void change("exit")};
+  const forget = <div className={s.forget}>
+    <ForgetDevice busy={busy} forget={() => void change("logout")} />
+  </div>;
   if (report) return <>
     <div className={base.wrap}>
-      <div className={base.row}><strong>Elite Pocket PT</strong><button className={base.link} onClick={exit}>Sign out</button></div>
+      <div className={base.row}><strong>Elite Pocket PT</strong><button className={base.link} disabled={busy} onClick={exit}>Exit Diary</button></div>
       <p role="status">Both days submitted. Look for your confirmation now and the full report by email within 24 hours.</p>
-      <AssessmentReport report={report}/>{message}
+      <AssessmentReport report={report}/>{message}{forget}
     </div>
     <OfferComparison placement="promotion" idPrefix="analysis-offers" />
   </>;
   if (!profile) return <div className={s.shell}>
     <Masthead exit={exit}/>
-    <ProfileForm save={profile=>change("register",{profile})} busy={busy}/>{message}
+    <ProfileForm save={profile=>change("register",{profile})} busy={busy}/>{message}{forget}
   </div>;
   function open(kind:Entry["kind"],entry?:Entry) {
     setEditor({kind,entry});setConfirm(null);setError("");window.scrollTo(0,0);
@@ -194,7 +197,7 @@ export default function Diary() {
           </div>}
         </div>
       </div>
-      {message}
+      {message}{forget}
     </div>
   </div>;
 }

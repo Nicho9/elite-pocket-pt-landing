@@ -54,6 +54,7 @@ async function run() {
   await db.query(sqlFile("tests/analysis/fixture.sql"));
   await db.query(sqlFile("docs/sql/48-hour-analysis.proposed.sql"));
   await db.query(sqlFile("supabase/migrations/20270101021208_analysis_device_access.sql"));
+  await db.query(sqlFile("supabase/migrations/20270101023157_analysis_diary_device_revocation.sql"));
   const query = async (q, params) => (await db.query(q, params)).rows;
   await db.query(sqlFile("docs/sql/48-hour-analysis-worker.proposed.sql"));
   const [job] = await query("select command from cron.jobs where schedule='*/5 * * * *'");
@@ -61,6 +62,7 @@ async function run() {
   const rpc = async (op, p = {}) => (await query("select public.website_analysis_v1($1,$2) v", [op, p]))[0].v;
   for (const role of ["anon", "authenticated"]) {
     assert.equal((await query("select has_function_privilege($1,'public.website_analysis_device_v1(uuid,text)','execute') ok", [role]))[0].ok, false);
+    assert.equal((await query("select has_function_privilege($1,'public.website_analysis_authorization_v1(uuid,text,text,text,text)','execute') ok", [role]))[0].ok, false);
     const [row] = await query(
       "select has_function_privilege($1,'public.website_analysis_v1(text,jsonb)','execute') fn,has_schema_privilege($1,'analysis48','usage') schema",
       [role],
@@ -120,6 +122,11 @@ async function run() {
       let raw = "";
       for await (const chunk of req) raw += chunk;
       const body = raw ? JSON.parse(raw) : {}, url = req.url.split("?")[0];
+      if (url === "/rest/v1/rpc/website_analysis_authorization_v1") {
+        const [row] = await query("select public.website_analysis_authorization_v1($1,$2,$3,$4,$5) as expiry",
+          [body.p_id, body.p_email, body.p_device, body.p_session, body.p_action]);
+        return send(row.expiry ? Number(row.expiry) : null);
+      }
       if (url === "/rest/v1/rpc/website_analysis_device_v1") {
         const [row] = await query("select public.website_analysis_device_v1($1,$2) as expiry", [body.p_id, body.p_email]);
         return send(row.expiry ? Number(row.expiry) : null);
@@ -337,6 +344,13 @@ async function run() {
     const expired = device.value.split(".")[0]+"."+(Date.now()-5000);
     const proof = createHmac("sha256", key).update("eppt48/v1/device/"+expired).digest("base64url");
     assert.deepEqual(await (await post("access", resume, device.name+"="+expired+"."+proof)).json(), { ok: true });
+    // Pre-release credentials used three fields. They must survive an upgrade.
+    const legacyBody = device.value.split(".").slice(0,2).join(".");
+    const legacyProof = createHmac("sha256", key).update("eppt48/v1/device/"+legacyBody).digest("base64url");
+    const legacy = device.name+"="+legacyBody+"."+legacyProof;
+    assert.deepEqual(await (await post("access", resume, legacy)).json(), {ok:true,resumed:true});
+    assert.equal((await post("logout", {}, legacy)).status, 200);
+    assert.deepEqual(await (await post("access", resume, legacy)).json(), {ok:true});
     const auth = cookie.name + "=" + cookie.value;
     scopes.set(
       auth,
@@ -427,24 +441,41 @@ async function run() {
     await returning.route("**/*", r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
     await returning.context().addCookies([device]);
     await returning.goto(base + "/48-hour-analysis");
-    await returning.getByRole("button", {name:"Resume My Diary"}).click();
+    await returning.getByRole("button", {name:"Resume My Diary",pressed:true}).waitFor();
     await returning.getByLabel("Email address").fill("DIARY@example.test");
     await returning.getByRole("button", {name:"Resume My Diary"}).last().click();
     await returning.getByText("285", {exact:true}).first().waitFor();
     assert.equal(emails.length, 1);
     assert.equal((await query("select count(*) n from marketing_attribution.registrations"))[0].n, "1");
-    await returning.getByRole("button", {name:"Sign out"}).click();
+    const beforeExit = await returning.context().cookies();
+    const signedIn = beforeExit.find(c => c.name === cookie.name);
+    const copy = signedIn.name + "=" + signedIn.value;
+    const originalEntries = (await (await returning.request.get(base+"/api/analysis")).json()).entries;
+    await returning.getByRole("button", {name:"Exit Diary"}).click();
     await returning.waitForURL(base+"/48-hour-analysis");
-    assert.ok(!(await returning.context().cookies()).some(c => c.name.startsWith("eppt_analysis48")));
+    await returning.getByRole("button",{name:"Resume My Diary",pressed:true}).waitFor();
+    const afterExit = await returning.context().cookies();
+    assert.ok(!afterExit.some(c => c.name === cookie.name));
+    assert.deepEqual(afterExit.find(c => c.name === device.name), beforeExit.find(c => c.name === device.name));
+    assert.equal((await returning.request.get(base + "/api/analysis")).status(), 401);
+    assert.equal((await fetch(base + "/api/analysis", {headers:{cookie:copy}})).status, 401);
+    assert.equal(await returning.getByText("Continue Your Diary").count(), 0);
+    await returning.getByLabel("Email address").fill("diary@example.test");
+    await returning.getByRole("button", {name:"Resume My Diary"}).last().click();
+    await returning.getByText("285", {exact:true}).first().waitFor();
+    assert.deepEqual((await (await returning.request.get(base+"/api/analysis")).json()).entries, originalEntries);
+    assert.equal(emails.length, 1);
+    console.log("PASS Exit Diary drops and revokes session, preserves device, resume opens exact entries without mail");
     await returning.close();
     await query("update analysis48.diary set created=now()-interval '8 days' where id=$1", [unverified.id]);
     const late = await post("access", resume, grant);
     assert.deepEqual(await late.json(), { ok: true, resumed: true });
-    const maxAge = Number(late.headers.getSetCookie().find(x => x.startsWith(device.name + "=")).match(/Max-Age=(\d+)/i)[1]);
+    const expiryHeader = late.headers.getSetCookie().find(x => x.startsWith(device.name + "="));
+    const maxAge = (Date.parse(expiryHeader.match(/Expires=([^;]+)/i)[1]) - Date.now()) / 1000;
     assert.ok(maxAge <= 22*86400 && maxAge > 21*86400);
     assert.equal(emails.length, 1);
     console.log("PASS isolated next-day return and day-eight resume never extend retention");
-    console.log("PASS device-only resume with saved food, no email, one registration and explicit logout");
+    console.log("PASS device-only resume with saved food, no email and one registration");
     console.log(
       "PASS email, link replay, consent, suppression, date and version checks, portion scaling, edit and resume",
     );
@@ -786,7 +817,22 @@ async function run() {
     assert.equal(phone.url(), confirmationUrl);
     assert.equal((await post("redeem", { token: replacement.split("#access=")[1] })).status, 401);
     assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "1");
-    await click("Sign out");
+    await click("Exit Diary");
+    await page.waitForURL(base + "/48-hour-analysis");
+    await page.getByRole("button",{name:"Resume My Diary",pressed:true}).waitFor();
+    page.once("dialog", dialog => dialog.dismiss());
+    await click("Forget This Device");
+    assert.ok((await page.context().cookies()).some(c => c.name === device.name));
+    page.once("dialog", dialog => dialog.accept());
+    const logout = page.waitForResponse(r => r.url().endsWith("?action=logout"));
+    await click("Forget This Device");
+    assert.equal((await logout).status(), 200);
+    await page.getByRole("button",{name:"Start Your Free Analysis",pressed:true}).waitFor();
+    assert.ok(!(await page.context().cookies()).some(c => c.name.startsWith("eppt_analysis48")));
+    assert.deepEqual(await (await post("access", resume, grant)).json(), {ok:true});
+    assert.equal((await fetch(base+"/api/analysis",{headers:{cookie:auth}})).status,401);
+    assert.equal((await phone.request.get(base + "/api/analysis")).status(),200);
+    console.log("PASS confirmed Forget blocks previously copied credential, cancellation and separate browser unaffected");
     await page.waitForURL(base + "/48-hour-analysis");
     assert.equal((await phone.request.get(base + "/api/analysis")).status(), 200);
     await phone.close();

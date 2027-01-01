@@ -14,18 +14,45 @@ export async function request<T>(action: string, body?: unknown): Promise<T> {
   if (!response.ok || !data) throw Error(data?.error || "Please check your connection and try again.");
   return data;
 }
+export function ForgetDevice({ busy, forget }: { busy: boolean; forget: () => void }) {
+  return (
+    <button type="button" className={s.link} disabled={busy} onClick={() => {
+      if (window.confirm("Forget this device? Your diary stays saved. You’ll need a new email link next time.")) {
+        forget();
+      }
+    }}>
+      Forget This Device
+    </button>
+  );
+}
+
 export default function Access() {
   const [sent, setSent] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [resume, setResume] = useState(false);
+  const [choice, setResume] = useState<boolean | null>(null);
+  const [remembered, setRemembered] = useState(false);
+  const resume = choice ?? remembered;
+  async function forget() {
+    setBusy(true);
+    setError("");
+    try {
+      await request("logout", {});
+      window.location.replace("/48-hour-analysis");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
   const [active, setActive] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     async function check() {
       try {
         const res = await fetch("/api/analysis?session=1", { cache: "no-store", signal: controller.signal });
-        setActive(res.ok && (await res.json()).active === true);
+        const state = res.ok ? await res.json() : {};
+        setActive(state.active === true);
+        setRemembered(state.remembered === true);
       } catch {
         if (!controller.signal.aborted) setActive(false);
       }
@@ -87,7 +114,9 @@ export default function Access() {
           Resume My Diary
         </button>
       </div>
-      <p aria-live="polite">{resume
+      <p aria-live="polite">{resume && remembered
+        ? "This device is remembered. Enter your original email to reopen your saved diary."
+        : resume
         ? "Enter your original email to reopen your diary. We’ll only email a link if this browser needs verification."
         : "We’ll email you a secure link to start your two-day diary. No password or app needed."}</p>
       <label>
@@ -108,6 +137,7 @@ export default function Access() {
         By requesting a link you agree to receive access
         emails. <Link href="/privacy">Privacy and marketing preferences</Link>
       </p>
+      {(active || remembered) && <ForgetDevice busy={busy} forget={forget} />}
     </form>
   );
 }

@@ -50,6 +50,6 @@ export function Masthead({ back, exit }: { back?: () => void; exit?: () => void 
   return <header className={s.brand}>
     {back && <button type="button" aria-label="Back" onClick={back}><Icon name="arrow_back" /></button>}
     <Image src="/assessment/ep_header_logo.png" alt="Elite Pocket PT" width={188} height={125} priority />
-    {exit && <button type="button" className={s.exit} onClick={exit}>Sign out</button>}
+    {exit && <button type="button" className={s.exit} onClick={exit}>Exit Diary</button>}
   </header>;
 }
