@@ -261,3 +261,51 @@ test("A shared supplier invoice and refund reduce costs only by the allocated sh
   assert.equal(costs(s, "Cash").settlement, -3025);
   assert.equal(costs(s).cost, 3025);
 });
+
+test("Dubai month openings freeze SWP count and rates even after backdated edits", () => {
+  const s = contracts();
+  const recorded = "2026-12-28T09:00:00Z";
+  s.entries = s.entries.map(r => ({ ...r, recorded }));
+  const [first, second, third] = s.entries;
+  first.body.changes = [{ effective: "2027-02-01", amount: "85.00" }];
+  second.body.cancelled = "2027-02-01";
+  const before = "2026-12-31T19:59:59Z";
+  assert.deepEqual(f.swpMonths(s.entries, before), []);
+  assert.equal(f.swpMonths(s.entries, "2026-12-31T20:00:00Z")[0].expected, 30000);
+  s.entries.push(
+    { ...third, recorded: "2027-01-01T00:05:00Z", revision: 2, body: { ...third.body, amount: "80" } },
+    { ...third, id: "late", recorded: "2027-01-16T00:00:00Z", body: { ...third.body, date: "2027-01-01", amount: "60" } },
+  );
+  s.asOf = "2027-01-31T20:00:00Z";
+  const months = f.swpMonths(s.entries, s.asOf);
+  assert.deepEqual(months.map(m => [m.start, m.fees.length, m.expected, m.received]), [
+    ["2027-01-01", 4, 30000, 0], ["2027-02-01", 4, 30000, 0],
+  ]);
+  assert.deepEqual(months[1].fees.map(r => r.body.amount).sort(), ["60", "75.00", "80", "85.00"]);
+  assert.equal(months[1].fees[0].body.end, "2027-02-28");
+  const bill = (from, to) => f.calculate(s, [], from, to, "USD", "Billings").totals.income;
+  assert.equal(bill("2026-12-01", "2026-12-31"), null);
+  assert.equal(bill("2027-01-01", "2027-01-31"), 30000);
+  assert.equal(bill("2027-01-02", "2027-01-31"), null);
+  assert.equal(bill("2027-01-01", "2027-02-01"), 60000);
+});
+
+test("an existing SWP fee replaces the expected fee, and bank settlement stays in the receipt month", () => {
+  const s = contracts();
+  s.asOf = "2027-02-12T00:00:00Z";
+  s.entries.forEach(r => { r.recorded = "2026-12-28T12:00:00Z"; });
+  const fee = f.swpMonths(s.entries, s.asOf)[0].fees[0];
+  const pending = { ...fee, id: "existing", revision: 1, body: { ...fee.body, reference: "Fee" } };
+  s.entries.push(pending);
+  const jan = view => f.calculate(s, [], "2027-01-01", "2027-01-31", "AED", view);
+  assert.equal(jan("Billings").coverage.income.count, 4);
+  assert.equal(jan("Billings").swpDue, 110175);
+  assert.equal(jan("Earned").totals.income, 110175);
+  assert.equal(jan("Cash").totals.settlement, null);
+  s.entries.push({ ...pending, revision: 2, body: { ...pending.body, status: "Paid", paid: "2027-02-03" } });
+  assert.equal(jan("Billings").totals.income, 110175);
+  assert.equal(jan("Cash").totals.settlement, null);
+  const months = f.swpMonths(s.entries, s.asOf);
+  assert.deepEqual(months.map(m => [m.expected, m.received]), [[22500, 7500], [30000, 0]]);
+  assert.equal(f.calculate(s, [], "2027-02-01", "2027-02-12", "USD", "Cash").totals.settlement, 7500);
+});

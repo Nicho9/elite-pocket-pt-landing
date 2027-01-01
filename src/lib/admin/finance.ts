@@ -263,8 +263,7 @@ export function metaInvoice(b: Entry) {
     /^(meta ads|facebook ads)$/i.test(b.supplier));
 }
 
-// Agreements contribute only to recurring value. Only separately evidenced
-// manual invoices can reach billing, earned revenue or cash.
+// Current recurring value and each opening balance use the same agreement terms.
 export function partnership(entries: Revision[], today: string, target: string, rates: References = {}) {
   const quote = conversion(entries, rates, "USD", target, today);
   const convert = (cents: bigint) => {
@@ -287,6 +286,57 @@ export function partnership(entries: Revision[], today: string, target: string, 
     monthly: count ? convert(total) : null, annual: count ? convert(total * BigInt(12)) : null, fx: quote?.source };
 }
 
+export const firstSwpMonth = "2027-01-01";
+
+export function swpMonth(b: Entry) {
+  return (b.start || b.date).slice(0, 7) + "-01";
+}
+
+// The register is append-only. Reconstruct each Dubai month opening from the
+// revisions known at that instant, even when the report is first opened later.
+// A posted fee for the same agreement and service month replaces the projection.
+export function swpMonths(entries: Revision[], asOf: string) {
+  const months: { start: string; fees: Revision[]; expected: number; received: number }[] = [];
+  const history = entries.filter(r => r.body.kind === "SWP agreement");
+  if (!history.length) return months;
+  const posted = new Map<string, Revision>();
+  for (const r of latest(entries)) {
+    const b = r.body;
+    if (b.kind === "Offline income" && b.category === swp && b.agreement) {
+      posted.set(b.agreement + "/" + swpMonth(b), r);
+    }
+  }
+  const today = day(asOf);
+  for (let start = firstSwpMonth; start <= today; start = nextRenewal(start, "Monthly")) {
+    const cutoff = midnight(start);
+    const opening = latest(history.filter(r => Date.parse(r.recorded) <= cutoff));
+    const terms = partnership(opening, start, "USD");
+    const end = shift(nextRenewal(start, "Monthly"), -1);
+    const fees: Revision[] = [];
+    let expected = 0, received = 0;
+    for (const { id, active, amount } of terms.clients) {
+      if (!active) continue;
+      const reference = "swp:" + id + "/" + start;
+      const fee: Revision = posted.get(id + "/" + start) ?? {
+        id: reference, revision: 0, recorded: new Date(cutoff).toISOString(),
+        body: {
+          kind: "Offline income", agreement: id, supplier: swp, category: swp, channel: "Manual",
+          reference, amount, currency: "USD", target: "AED", status: "Pending",
+          date: start, start, end, interval: "Once", paid: "", renewal: "", notes: "",
+          evidence: "Active agreement at the start of " + start.slice(0, 7),
+        },
+      };
+      if (fee.body.status === "Void") continue;
+      fees.push(fee);
+      const cents = Number(fixed(fee.body.amount, 2));
+      if (fee.body.status === "Paid") received += cents;
+      else expected += cents;
+    }
+    if (fees.length) months.push({ start, fees, expected, received });
+  }
+  return months;
+}
+
 export function calculate(
   source: Source,
   orders: Order[] | null,
@@ -299,6 +349,9 @@ export function calculate(
   const lines: Line[] = [], warnings = new Set<string>(), seen = new Set<string>();
   let unresolvedRefund = false;
   const active = latest(source.entries).filter((v) => v.body.status !== "Void");
+  for (const month of swpMonths(source.entries, source.asOf)) {
+    for (const fee of month.fees) if (!fee.revision) active.push(fee);
+  }
   const lo = midnight(from), hi = midnight(shift(to, 1)), today = day(source.asOf);
   const inside = (date: string) => date >= from && date <= to;
   const unique = (key: string) => {
@@ -341,10 +394,12 @@ export function calculate(
         } else {
           const denominator = quote.denominator * BigInt(10) ** BigInt(places);
           const value = raw * quote.numerator * BigInt(100);
-          if (line.side === "income" && line.category === swp && !negative) {
+          const bankTransfer = line.side === "settlement" && line.category === swp &&
+            line.start && line.start >= firstSwpMonth && !settledAED;
+          if ((line.side === "income" || bankTransfer) && line.category === swp && !negative) {
             // Allocate the difference of rounded cumulative fees. The line items
             // then sum to the single conversion of the commercial service batch.
-            const key = [line.currency, line.start, line.end, quote.numerator, quote.denominator].join("|");
+            const key = [line.currency, line.start, line.end, bankTransfer ? line.date : "", quote.numerator, quote.denominator].join("|");
             const prior = swpBatches.get(key) ?? BigInt(0);
             amount = allocate(div(prior + value, denominator)) - allocate(div(prior, denominator));
             swpBatches.set(key, prior + value);
@@ -526,7 +581,9 @@ export function calculate(
     }
     if (view === "Cash") {
       if (b.status === "Paid" && !b.netted && inside(b.paid)) {
-        post({ ...evidence, date: b.paid, side: "settlement" }, !settlement && !credit && b.kind !== "Offline income", b.settledAED, b.share);
+        post({ ...evidence, date: b.paid, side: "settlement",
+          ...(b.category === swp && b.kind === "Offline income" ? { start: b.start, end: b.end } : {}),
+        }, !settlement && !credit && b.kind !== "Offline income", b.settledAED, b.share);
       }
       continue;
     }

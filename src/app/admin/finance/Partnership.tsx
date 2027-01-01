@@ -1,6 +1,6 @@
 "use client";
 import { type FormEvent, useState } from "react";
-import { type Entry, type Finance, latest, money, type Revision, swp } from "@/lib/admin/finance";
+import { type Entry, type Finance, firstSwpMonth, latest, money, type Revision, swp, swpMonths } from "@/lib/admin/finance";
 import { day, shift } from "@/lib/admin/dates";
 import { requestReport } from "../_components/useReport";
 import { type Draft, Register } from "./Register";
@@ -13,6 +13,22 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
   const directory = data.directory || [];
   const fmt = (v: number | null) => money(v, data.target);
   const [filter, find] = useState("");
+  const months = swpMonths(data.entries, data.asOf).reverse();
+  async function confirmTransfer(e: FormEvent<HTMLFormElement>, month: string) {
+    e.preventDefault();
+    if (busy) return;
+    const paid = new FormData(e.currentTarget).get("paid");
+    wait(true);
+    fail("");
+    try {
+      await requestReport("/api/admin/finance", undefined, { confirmSwp: month, paid });
+      refresh();
+    } catch (err) {
+      fail((err as Error).message + " Refresh before retrying. Confirmed fees will not be counted twice.");
+    } finally {
+      wait(false);
+    }
+  }
   function invoice(d: Draft) {
     edit(d);
     requestAnimationFrame(() => document.getElementById("record-kind")?.focus());
@@ -168,12 +184,12 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
           <dd>{fmt(summary.annual)}</dd>
         </div>
         <div>
-          <dt>Received · selected dates</dt>
+          <dt>Bank receipts · selected dates</dt>
           <dd>{data.swpPeriod?.paid == null ? "Unconfirmed" : fmt(data.swpPeriod.paid)}</dd>
         </div>
         <div>
-          <dt>SWP due · selected dates</dt>
-          <dd>{data.swpPeriod?.pending == null ? "No verified amount" : fmt(data.swpPeriod.pending)}</dd>
+          <dt>Expected · unpaid in selected dates</dt>
+          <dd>{data.swpPeriod?.pending == null ? "None outstanding" : fmt(data.swpPeriod.pending)}</dd>
         </div>
         <div>
           <dt>Earned · selected dates</dt>
@@ -182,11 +198,30 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
       </dl>
       <small>
         Current terms · {summary.fx || "FX unavailable"}{" "}
-        · the full USD amount is converted once. Update a pending fee when payment arrives to avoid a second sale. Earned income needs
-        service dates.
+        · the full USD amount is converted once. Each month uses the active agreements and rates at
+        midnight Dubai time on the first. Billings include expected fees. Cash includes confirmed receipts only.
       </small>
       {!data.directory && <p className={s.warn}>App directory unavailable. Linking disabled.</p>}
       {error && <p role="alert" className={s.error}>{error}</p>}
+      {months.length > 0 && <h3 className="mt-5 font-bold">Monthly bank transfers · all months since January 2027</h3>}
+      {months.map(({ start, fees, received, expected }) => (
+        <div className={s.box} key={start}>
+          <strong>{new Date(start).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</strong>
+          <p>{fees.length} {fees.length === 1 ? "client" : "clients"} · {money(expected + received, "USD")}</p>
+          {received > 0 && <p>Confirmed received · {money(received, "USD")}</p>}
+          {expected > 0 && (
+            <form className={s.form} onSubmit={e => confirmTransfer(e, start)}>
+              <p>Expected · {money(expected, "USD")} awaiting bank confirmation</p>
+              <label>Bank receipt date
+                <input type="date" name="paid" defaultValue={today} max={today} required />
+              </label>
+              <button className={s.primary} disabled={busy}>
+                Confirm {money(expected, "USD")} received
+              </button>
+            </form>
+          )}
+        </div>
+      ))}
       {draft && (
         <>
           <button className={s.action} onClick={() => edit(undefined)}>Close payment</button>
@@ -196,7 +231,10 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
       {summary.clients.sort((a, b) => Number(b.active) - Number(a.active)).map((c) => {
         const r = agreements.find((x) => x.id === c.id)!;
         const b = r.body;
-        const invoices = rows.filter((x) => x.body.agreement === c.id && x.body.status !== "Void");
+        const invoices = [
+          ...months.flatMap(m => m.fees.filter(x => !x.revision && x.body.agreement === c.id)),
+          ...rows.filter(x => x.body.agreement === c.id && x.body.status !== "Void"),
+        ];
         return (
           <details className={s.record} key={r.id}>
             <summary>
@@ -225,13 +263,13 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
             {!invoices.length && <p>Payment unconfirmed · no receipts or outstanding invoices recorded.</p>}
             {invoices.map((x) => (
               <p key={x.id}>
-                {x.body.date} · {x.body.status} · {x.body.currency} {x.body.amount} · {x.body.reference}{" "}
-                <button className={s.action} onClick={() => invoice({ record: x, body: x.body })}>
+                {x.body.date} · {x.body.status === "Paid" ? "Received " + x.body.paid : "Expected"} · {x.body.currency} {x.body.amount}{" "}
+                {x.revision > 0 && <button className={s.action} onClick={() => invoice({ record: x, body: x.body })}>
                   {x.body.status === "Pending" ? "Record receipt or correct fee" : "Correct payment"}
-                </button>
+                </button>}
               </p>
             ))}
-            <button
+            {data.from < firstSwpMonth && <button
               className={s.action}
               onClick={() =>
                 invoice({
@@ -247,8 +285,8 @@ export function Partnership({ data, refresh }: { data: Finance; refresh: () => v
                   },
                 })}
             >
-              Record SWP invoice or payment
-            </button>
+              Record SWP invoice or payment before January 2027
+            </button>}
           </details>
         );
       })}

@@ -5,6 +5,9 @@ import { z } from "zod";
 import { adminDb, answer, intake } from "@/lib/admin/server";
 import {
   calculate,
+  firstSwpMonth,
+  swpMonth,
+  swpMonths,
   digits,
   kinds,
   latest,
@@ -135,13 +138,49 @@ const form = z.object({
   if (!currencies.has(b.currency)) return false;
   return (b.amount.split(".")[1]?.length || 0) <= digits(b.currency);
 });
+const receipt = z.object({
+  confirmSwp: date.refine(value => value >= firstSwpMonth && value.endsWith("-01")),
+  paid: date.refine(value => value <= day()),
+}).strict();
+
+function swpReceiptId(reference: string) {
+  const h = createHash("sha256").update(reference).digest("hex");
+  return [h.slice(0, 8), h.slice(8, 12), "8" + h.slice(13, 16), "a" + h.slice(17, 20), h.slice(20, 32)].join("-");
+}
+
 export async function POST(request: Request) {
   try {
     const { denied, db, actor } = await adminDb(request);
     if (denied) return denied;
     if (!request.headers.get("content-type")?.startsWith("application/json")) return answer({}, 400);
     const raw = await request.text();
-    const parsed = form.safeParse(raw.length <= 50000 ? JSON.parse(raw) : null);
+    const input = raw.length <= 50000 ? JSON.parse(raw) : null;
+    const confirmation = receipt.safeParse(input);
+    if (confirmation.success) {
+      const { confirmSwp, paid } = confirmation.data;
+      const ledger = await db.rpc("admin_finance_snapshot_v1");
+      if (ledger.error || !ledger.data) return answer({}, 503);
+      const { entries, asOf } = ledger.data as Source;
+      const month = swpMonths(entries, asOf).find(row => row.start === confirmSwp);
+      if (!month) return answer({}, 400);
+      // The register serialises writes and checks revisions. Concurrent confirmations
+      // target the same IDs. On retry, only still-outstanding fees are submitted.
+      for (const fee of month.fees) {
+        if (fee.body.status === "Paid") continue;
+        const parsedFee = form.safeParse({
+          id: fee.revision ? fee.id : swpReceiptId(fee.body.reference),
+          revision: fee.revision,
+          body: { ...fee.body, status: "Paid", paid, evidence: "Bank transfer confirmed by owner" },
+        });
+        if (!parsedFee.success) return answer({}, 409);
+        const { error } = await db.rpc("admin_finance_record_v1", {
+          actor_id: actor, entry_id: parsedFee.data.id, expected: fee.revision, entry: parsedFee.data.body,
+        });
+        if (error) return answer({}, error.code === "23505" ? 409 : 503);
+      }
+      return answer({ saved: true });
+    }
+    const parsed = form.safeParse(input);
     if (!parsed.success) return answer({}, 400);
     const { revision, body } = parsed.data;
     let id = parsed.data.id;
@@ -152,11 +191,17 @@ export async function POST(request: Request) {
     if (body.agreement) {
       const ledger = await db.rpc("admin_finance_snapshot_v1");
       if (ledger.error || !ledger.data) return answer({}, 503);
-      if (
-        !latest((ledger.data as Source).entries).some((r) =>
-          r.id === body.agreement && r.body.kind === "SWP agreement"
-        )
-      ) return answer({}, 400);
+      const rows = latest((ledger.data as Source).entries);
+      if (!rows.some(r => r.id === body.agreement && r.body.kind === "SWP agreement")) return answer({}, 400);
+      const prior = rows.find(r => r.id === id)?.body;
+      // Scheduled fees may only be created by confirming the month's bank transfer.
+      // A correction cannot move one to another agreement or another service month.
+      if (swpMonth(body) >= firstSwpMonth || (prior?.agreement && swpMonth(prior) >= firstSwpMonth)) {
+        if (!revision || !prior || prior.agreement !== body.agreement ||
+          prior.start !== body.start || prior.end !== body.end || prior.date !== body.date ||
+          prior.amount !== body.amount || prior.currency !== body.currency || prior.reference !== body.reference ||
+          body.share || body.prepaid) return answer({}, 409);
+      }
     }
     if (body.subscription && body.cycle) {
       // Same series + cycle always targets one row, including simultaneous submissions.
@@ -249,19 +294,17 @@ export async function GET(request: Request) {
         ...source,
         ads: [],
         sales: [], bands: [],
-        entries: source.entries.filter((r) => r.body.agreement || r.body.kind === "FX rate"),
+        entries: source.entries.filter((r) => r.body.agreement || r.body.kind === "SWP agreement" || r.body.kind === "FX rate"),
       };
       function sum(part: string) {
-        const pending = new Set(
-          latest(selected.entries).filter((r) => r.body.status === "Pending").map((r) => r.id),
-        );
-        const lines = calculate(selected, [], from, to, target, part, rates).lines;
+        const { lines, swpDue } = calculate(selected, [], from, to, target, part, rates);
+        if (part === "Billings") return swpDue;
         return subtotal(
           lines.filter((l) =>
             l.category === swp &&
             (part === "Cash"
               ? l.side === "settlement"
-              : l.side === "income" && (part !== "Billings" || pending.has(l.key)))
+              : l.side === "income")
           ),
         );
       }

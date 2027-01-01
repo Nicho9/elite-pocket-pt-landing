@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fixtures from "./data.cjs";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import ts from "typescript";
 const { m, f, dates, fixtures: sample } = fixtures;
 const members = ({ data, orders }, q = {}) => m.membership(data, orders, new URLSearchParams(q));
 const finance = ({ source, orders }, view = "Billings", currency = "AED") =>
@@ -376,4 +379,102 @@ test("Four USD service fees convert once and equal their evidence through settle
   assert.equal(next.totals.income,x.totals.income);
   assert.equal(next.swpDue,82631);
   assert.equal(next.coverage.income.count,4);
+});
+
+// Execute the route with an in-memory, revision-checked register. No live credentials.
+function transferFixture() {
+  const source = {
+    asOf: "2027-01-01T09:00:00Z", ads: [],
+    sales: [{ key: "vip", channel: "stripe", product: "vip", kind: "discounted", plan: "monthly",
+      currency: "USD", amount: "149.25", purchased: "2027-01-01T08:45:16Z", refund: false }],
+    entries: Array.from({length: 4}, (_, i) => ({
+      id: "11111111-1111-4111-8111-11111111111" + i, revision: 1, recorded: "2026-12-28T10:02:52Z",
+      body: { kind: "SWP agreement", category: f.swp, supplier: f.swp, date: "2026-12-28",
+        status: "Estimate", amount: "75.00", currency: "USD", interval: "Once" },
+    })),
+  };
+  const saved = [], opts = { denied: false, interrupt: false };
+  const db = {
+    rpc(op, args) {
+      if (op === "admin_finance_snapshot_v1") {
+        const result = { data: structuredClone(source) };
+        return { ...result, abortSignal: () => result };
+      }
+      if (op === "elite_band_v1") return { abortSignal: () => ({ data: [] }) };
+      assert.equal(op, "admin_finance_record_v1");
+      assert.equal(args.actor_id, "admin");
+      if (opts.interrupt && saved.length === 2) return { error: { code: "timeout" } };
+      const prior = f.latest(source.entries).find(r => r.id === args.entry_id);
+      if ((prior?.revision || 0) !== args.expected) return { error: { code: "23505" } };
+      const row = { id: args.entry_id, revision: args.expected + 1, body: args.entry, recorded: source.asOf };
+      saved.push(row);
+      source.entries.push(row);
+      return { data: row.revision };
+    },
+    from() { return { select: () => ({ order() { return this; }, limit: () => ({ data: [] }) }) }; },
+  };
+  const imports = {
+    "@/lib/admin/finance": f, "@/lib/admin/dates": { ...dates, day: v => dates.day(v ?? source.asOf) },
+    "@/lib/admin/exchange": fixtures.exchange, "@/lib/admin/expenses": fixtures.expenses,
+    "@/lib/admin/server": {
+      adminDb: () => opts.denied ? { denied: new Response(null, { status: 403 }) } : { db, actor: "admin" },
+      intake: () => Promise.resolve([]), answer: (data, status = 200) => Response.json(data, { status }),
+    },
+  };
+  const file = new URL("../../src/app/api/admin/finance/route.ts", import.meta.url);
+  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  });
+  const api = {}, require = createRequire(import.meta.url);
+  new Function("exports", "require", outputText)(api, id => imports[id] || require(id));
+  const url = "https://example.test/api/admin/finance";
+  const post = body => api.POST(new Request(url, { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  const get = async () => (await api.GET(new Request(url +
+    "?swp=1&target=AED&view=Billings&from=2027-01-01&to=2027-01-01"))).json();
+  return { post, get, source, saved, opts };
+}
+
+const transfer = { confirmSwp: "2027-01-01", paid: "2027-01-01" };
+test("January includes verified VIP plus SWP once before and after concurrent bank confirmations", async () => {
+  const h = transferFixture();
+  const expected = await h.get();
+  assert.equal(expected.totals.income, 164987);
+  assert.equal(expected.swpPeriod.pending, 110175);
+  assert.equal(expected.swpPeriod.paid, null);
+  assert.equal(expected.totals.mrr, 110175);
+  assert.equal(h.saved.length, 0);
+  const replies = await Promise.all([h.post(transfer), h.post(transfer)]);
+  assert.ok(replies.some(r => r.ok));
+  assert.equal((await h.post(transfer)).status, 200);
+  assert.equal(h.saved.length, 4);
+  assert.equal(new Set(h.saved.map(r => r.body.agreement)).size, 4);
+  const result = await h.get();
+  assert.equal(result.swpPeriod.paid, 110175);
+  assert.equal(result.swpDue, null);
+  assert.equal(result.swpPeriod.pending, null);
+  assert.equal(result.totals.income, 164987);
+  assert.equal(result.totals.mrr, 110175);
+  assert.equal(result.coverage.income.originals.USD, 44925);
+});
+
+test("bank confirmation rejects unauthorised, altered and future requests and cannot duplicate a fee", async () => {
+  const h = transferFixture();
+  h.opts.denied = true;
+  assert.equal((await h.post(transfer)).status, 403);
+  h.opts.denied = false;
+  for (const change of [{amount:"800"}, {paid:"2027-02-03"}, {confirmSwp:"2027-02-01"},
+    {confirmSwp:"2027-01-05"}, {confirmSwp:"2026-12-01"}]) {
+    assert.equal((await h.post({...transfer, ...change})).status, 400);
+  }
+  assert.equal(h.saved.length, 0);
+  h.opts.interrupt = true;
+  assert.equal((await h.post(transfer)).status, 503);
+  assert.equal((await h.get()).totals.income, 164987);
+  assert.equal(h.saved.length, 2);
+  h.opts.interrupt = false;
+  assert.equal((await h.post(transfer)).status, 200);
+  const other = { ...h.saved[0].body, reference: "second receipt" };
+  assert.equal((await h.post({id:h.saved[0].id,revision:0,body:other})).status, 409);
+  assert.equal(h.saved.length, 4);
 });
