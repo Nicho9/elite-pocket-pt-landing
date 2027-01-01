@@ -25,6 +25,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 // Real application modules, explicit test doubles, no .env or live clients.
 function load(path, imports, env, globals = {}) {
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
+    fileName: path,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
   const loadedModule = { exports: {} };
@@ -44,6 +45,8 @@ function harness(options = {}) {
   const legacySession = load("src/lib/freeWebinarRegistrationSession.ts", { "node:crypto": crypto }, env);
   const records = (options.records || []).map((row) => ({ ...row }));
   const deliveries = [];
+  const contacts = (options.contacts || []).map((row) => ({ ...row }));
+  const attribution = [], tasks = [];
   const queries = [], inserts = [], emails = [], authCalls = [];
   let waitingLookups = 0;
   let releaseLookups;
@@ -80,7 +83,23 @@ function harness(options = {}) {
         return { data: { user: token === "valid-token" ? { id: userId, user_metadata: { role: "admin" } } : null }, error: token === "valid-token" ? null : { message: "invalid token" } };
       } },
       from(table) {
-        assert.ok(["vip_webinars", "landing_waitlist", "v_user_has_active_subscription", "vip_webinar_sections", "vip_webinar_section_content", "vip_webinar_quiz_questions"].includes(table), `Forbidden table: ${table}`);
+        if (table === "email_list_signup") {
+          assert.equal(server, true);
+          return { insert(row) {
+            return { select(columns) {
+              assert.equal(columns, "id");
+              return { async single() {
+                if (options.insertError) return { data: null, error: options.insertError };
+                if (contacts.some((r) => r.email.trim().toLowerCase() === row.email)) {
+                  return { data: null, error: { code: "23505" } };
+                }
+                contacts.push(plain(row));
+                return { data: { id: "newsletter-id" }, error: null };
+              } };
+            } };
+          } };
+        }
+        assert.ok(["newsletter_audience_v1", "vip_webinars", "landing_waitlist", "v_user_has_active_subscription", "vip_webinar_sections", "vip_webinar_section_content", "vip_webinar_quiz_questions"].includes(table), `Forbidden table: ${table}`);
         const filters = [];
         let selected;
         const query = {
@@ -93,7 +112,8 @@ function harness(options = {}) {
           then(resolve, reject) { return read().then(resolve, reject); },
           async insert(row) {
             assert.equal(table, "landing_waitlist");
-            assert.equal(server, false, "Retain the existing anonymous waitlist INSERT policy");
+            assert.equal(server, row.referral_source === "landing_newsletter_signup");
+            if (server) assert.equal(contacts.length, 1, "attribution must follow subscription");
             inserts.push(plain(row));
             if (options.insertError) return { error: options.insertError };
             if (records.some((record) => record.email === row.email)) return { error: { code: "23505" } };
@@ -107,6 +127,13 @@ function harness(options = {}) {
             assert.equal(server, true);
             assert.deepEqual(plain(filters), [["slug", slug], ["is_published", true], ["access_tier", "free"]]);
             return { data: webinar.is_published && webinar.access_tier === "free" ? webinar : null, error: options.publicationError ? {} : null };
+          }
+          if (table === "newsletter_audience_v1") {
+            assert.equal(server, true);
+            assert.equal(selected, "newsletter_row_count");
+            assert.equal(filters[0][0], "email");
+            const count = contacts.filter((r) => r.email.trim().toLowerCase() === filters[0][1]).length;
+            return { data: { newsletter_row_count: count }, error: options.lookupError ? {} : null };
           }
           if (table === "landing_waitlist") {
             assert.equal(server, true);
@@ -144,25 +171,23 @@ function harness(options = {}) {
   class FakeResend {
     emails = { async send(message) { emails.push(message); return { error: options.mailError ? {} : null }; } };
   }
+  const service = load("src/lib/newsletterDelivery/service.ts", {
+    "@supabase/supabase-js": sdk, "node:crypto": crypto,
+  }, env);
   const waitlist = load("src/app/api/waitlist/route.ts", {
+    "../../../lib/newsletterDelivery/service": service,
     "node:crypto": crypto,
     "../../../lib/postWorkoutWebinarMail": { async deliverWebinarAccess(id) { deliveries.push(id); } },
-    "next/server": { after(task) { void task(); } },
-    "../../../lib/marketing/server": {
-      createMarketingClient() {
-        assert.fail("Unexpected marketing database access");
-      }
-    },
+    "next/server": { after(task) { tasks.push(task()); } },
     "../../../lib/marketing/recordRegistration": {
-      recordMarketingRegistration() {
-        assert.fail("Unexpected marketing registration");
-      }
+      recordMarketingRegistration(_request, ...args) { attribution.push(args); },
+      registrationMarketingSession() { return null; },
     },
     "@supabase/supabase-js": sdk, resend: { Resend: FakeResend },
     "../../../lib/postWorkoutWebinarAccess": access, "../../../lib/postWorkoutWebinarSession": session,
   }, env);
   const content = load("src/app/api/post-workout-webinar/route.ts", { "../../../lib/postWorkoutWebinarAccess": access }, env);
-  return { env, session, legacySession, records, queries, inserts, emails, deliveries, authCalls, sdk, FakeResend,
+  return { env, session, legacySession, records, queries, inserts, emails, deliveries, authCalls, sdk, FakeResend, contacts, attribution, tasks,
     submit(value = body, headers = {}) {
       return waitlist.POST(new Request("https://website.example.test/api/waitlist", {
         method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(value),
@@ -284,14 +309,17 @@ for (const environment of ["development", "production"]) {
   });
 }
 
-test("an absent post-workout secret does not affect ordinary newsletter registration", async () => {
-  const h = harness({ env: { POST_WORKOUT_WEBINAR_SESSION_SECRET: undefined } });
-  const response = await h.submit({ name: "Newsletter visitor", email: "visitor@example.test", referralSource: "landing_newsletter_signup" });
+const signup = { email: " Reader+One@Example.TEST ", referralSource: "landing_newsletter_signup", newsletterConsent: true };
+test("email alone joins the admin mailing list without a webinar secret, Resend or a waitlist dependency", async () => {
+  const h = harness({ env: { POST_WORKOUT_WEBINAR_SESSION_SECRET: undefined, RESEND_API_KEY: undefined, NEXT_PUBLIC_SUPABASE_ANON_KEY: undefined } });
+  const response = await h.submit(signup);
   assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true });
   assert.equal(response.headers.get("set-cookie"), null);
-  assert.equal(h.inserts.length, 1);
-  assert.equal(h.emails.length, 1);
-  assert.equal(h.queries.length, 0);
+  assert.deepEqual(h.contacts, [{
+    email: "reader+one@example.test", name: null, is_active: true, source: "landing_page", created_by: "website_newsletter",
+  }]);
+  assert.deepEqual([h.inserts,h.emails,h.deliveries,h.authCalls], [[],[],[],[]]);
 });
 
 for (const environment of ["development", "production"]) {
@@ -392,19 +420,95 @@ test("introductory and post-workout cookies coexist and cannot be exchanged", as
   assert.equal(h.legacySession.readFreeWebinarRegistrationSession(new Request("https://website.example.test", { headers: { cookie: h.cookie() } })), null);
 });
 
-test("ordinary landing-page signup retains its welcome email, duplicate response and no webinar cookie", async () => {
+test("concurrent and case-variant retries add one subscriber and one attribution, without early-access mail", async () => {
+  const h = harness({ env: { MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED: "true" } });
+  const replies = await Promise.all([h.submit(signup), h.submit({ ...signup, email: "reader+one@example.test" })]);
+  await Promise.all(h.tasks);
+  assert.deepEqual(replies.map((r) => r.status), [200, 200]);
+  assert.equal(h.contacts.length, 1);
+  assert.equal(h.inserts.length, 1);
+  assert.deepEqual(h.attribution, [["new-fixture","newsletter","newsletter"]]);
+  assert.deepEqual(h.emails, []);
+});
+
+test("VIP opt-in can join even with an old waitlist record, retaining the original lead", async () => {
+  const previous = { id: "old", name: "Existing lead", email: "reader+one@example.test" };
+  const h = harness({ records:[previous], env:{ MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED:"true" } });
+  const r = await h.submit({ ...signup, name:" VIP Reader " });
+  await Promise.all(h.tasks);
+  assert.equal(r.status, 200);
+  assert.equal(h.contacts[0].name, "VIP Reader");
+  assert.deepEqual(h.records, [previous]);
+  assert.deepEqual(h.attribution, [["old","newsletter","newsletter"]]);
+  assert.deepEqual(h.emails, []);
+});
+
+test("a fresh signup never overwrites membership, suppression or unsubscribe history", async () => {
+  for (const active of [true, false]) {
+    const contact = { email: "READER+one@example.test ", is_active: active, source: "app_signup", name:"Original" };
+    const h = harness({ contacts:[contact], env:{ MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED:"true" } });
+    const reply = await h.submit({ ...signup, name: "Replacement" });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(await reply.json(), { success:true });
+    assert.deepEqual(h.contacts, [contact]);
+    assert.deepEqual([h.tasks, h.emails, h.deliveries], [[],[],[]]);
+  }
+});
+
+test("invalid, unconsented and cross-site signup attempts cannot write or send", async () => {
   const h = harness();
-  const ordinary = { name: "Existing landing visitor", email: "visitor@example.test", referralSource: "landing_newsletter_signup" };
-  const first = await h.submit(ordinary);
-  assert.equal(first.status, 200);
-  assert.equal(first.headers.get("set-cookie"), null);
+  for (const bad of [{ email:"missing-domain" }, { email:"" }, { newsletterConsent:false }, { newsletterConsent:undefined }]) {
+    assert.equal((await h.submit({ ...signup, ...bad })).status, 400);
+  }
+  assert.equal((await h.submit(signup, { Origin:"https://other.example.test" })).status, 403);
+  assert.deepEqual([h.contacts, h.inserts, h.emails], [[],[],[]]);
+});
+
+test("a database failure or unidentified unique conflict cannot produce a signup confirmation", async () => {
+  for (const options of [{ insertError:{code:"42501"} }, { insertError:{code:"23505"} }, { contacts:[{email:"reader+one@example.test"}], lookupError:true }]) {
+    const h = harness(options);
+    const reply = await h.submit(signup);
+    assert.equal(reply.status, 503);
+    assert.equal((await reply.json()).success, false);
+    assert.deepEqual([h.emails,h.inserts], [[],[]]);
+  }
+});
+
+test("genuine waitlist signup still gets the original mail and duplicate handling", async () => {
+  const h = harness();
+  const request = { name: "Waitlist visitor", email:"visitor@example.test", referralSource:"Other" };
+  assert.equal((await h.submit(request)).status, 200);
+  assert.equal((await h.submit(request)).status, 409);
   assert.equal(h.emails.length, 1);
   assert.equal(h.emails[0].subject, "You're on the Elite Pocket PT early access list");
-  const again = await h.submit(ordinary);
-  assert.equal(again.status, 409);
-  assert.equal((await again.json()).code, "duplicate_email");
-  assert.equal(h.emails.length, 1);
-  assert.equal(h.queries.length, 0);
+  assert.equal(h.contacts.length, 0);
+});
+
+test("the public newsletter form submits one email and explicit intent, never claiming waitlist duplicates as success", async () => {
+  const state = [], requests = [];
+  let cursor = 0;
+  const Form = load("src/app/newsletter/NewsletterSignupForm.tsx", {
+    react: { useState(initial) {
+      const index = cursor++;
+      if (!(index in state)) state[index] = initial;
+      return [state[index], (value) => { state[index] = value; }];
+    } }, "react/jsx-runtime": jsx,
+  }, envDefaults, {
+    async fetch(url, options) {
+      requests.push({ url, body: JSON.parse(options.body) });
+      return requests.length === 1 ? Response.json({code:"duplicate_email"}, {status:409}) : Response.json({success:true});
+    },
+  }).default;
+  function render() { cursor = 0; return Form(); }
+  const inputs = elements(render(), (n) => n.type === "input");
+  assert.equal(inputs.length, 1);
+  assert.equal(inputs[0].props.type, "email");
+  inputs[0].props.onChange({ target: { value: signup.email } });
+  await render().props.onSubmit({ preventDefault() {} });
+  assert.match(renderToStaticMarkup(render()), /Could not join/);
+  assert.deepEqual(requests[0], { url:"/api/waitlist", body:{ ...signup, email:"reader+one@example.test" } });
+  await render().props.onSubmit({ preventDefault() {} });
+  assert.match(renderToStaticMarkup(render()), /Thanks for signing up/);
 });
 
 test("ordinary waitlist mail failure and validation retain existing responses", async () => {

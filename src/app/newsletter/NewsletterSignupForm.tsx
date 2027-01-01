@@ -5,7 +5,6 @@ import { FormEvent, useState } from "react";
 type NewsletterStatus = "idle" | "loading" | "success" | "error";
 
 export default function NewsletterSignupForm() {
-  const [newsletterName, setNewsletterName] = useState("");
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState<NewsletterStatus>("idle");
   const [newsletterMessage, setNewsletterMessage] = useState("");
@@ -13,17 +12,10 @@ export default function NewsletterSignupForm() {
   async function handleNewsletterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const trimmedName = newsletterName.trim();
     const trimmedEmail = newsletterEmail.trim().toLowerCase();
 
     setNewsletterStatus("idle");
     setNewsletterMessage("");
-
-    if (!trimmedName) {
-      setNewsletterStatus("error");
-      setNewsletterMessage("Full name is required.");
-      return;
-    }
 
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setNewsletterStatus("error");
@@ -40,28 +32,20 @@ export default function NewsletterSignupForm() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: trimmedName,
+          newsletterConsent: true,
           email: trimmedEmail,
           referralSource: "landing_newsletter_signup",
         }),
       });
       const payload = (await response.json()) as {
         success?: boolean;
-        code?: string;
         error?: string;
       };
 
       if (response.ok && payload.success) {
         setNewsletterStatus("success");
-        setNewsletterMessage("You’re on the newsletter list.");
-        setNewsletterName("");
+        setNewsletterMessage("Thanks for signing up. Look out for the next edition. If you previously unsubscribed, that choice stays in place.");
         setNewsletterEmail("");
-        return;
-      }
-
-      if (payload.code === "duplicate_email") {
-        setNewsletterStatus("success");
-        setNewsletterMessage("You’re already on the newsletter list.");
         return;
       }
 
@@ -84,25 +68,16 @@ export default function NewsletterSignupForm() {
           Sign up to the free newsletter
         </h2>
         <p className="mt-3 text-sm font-medium leading-6 text-white/68 sm:text-base">
-          Enter your details below and I’ll send each new edition directly to your inbox.
+          Enter your email to receive each new edition. You can unsubscribe at any time.
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <label className="grid gap-2 text-sm font-bold text-white/88">
-          Full name
-          <input
-            value={newsletterName}
-            onChange={(event) => setNewsletterName(event.target.value)}
-            disabled={newsletterStatus === "loading"}
-            autoComplete="name"
-            placeholder="Your name"
-            className="h-14 rounded-2xl border border-white/14 bg-[#151B23] px-5 text-base font-medium text-white outline-none transition placeholder:text-white/38 focus:border-[#6EA8FF] focus:ring-4 focus:ring-[#1157D8]/25 disabled:cursor-not-allowed disabled:opacity-70"
-          />
-        </label>
+      <div>
         <label className="grid gap-2 text-sm font-bold text-white/88">
           Email
           <input
             type="email"
+            required
+            maxLength={320}
             value={newsletterEmail}
             onChange={(event) => setNewsletterEmail(event.target.value)}
             disabled={newsletterStatus === "loading"}

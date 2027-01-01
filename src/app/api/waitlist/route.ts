@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { createMarketingClient } from "../../../lib/marketing/server";
+import { serviceClient } from "../../../lib/newsletterDelivery/service";
 import { recordMarketingRegistration, registrationMarketingSession } from "../../../lib/marketing/recordRegistration";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -35,11 +35,60 @@ function isDuplicateEmailError(error: { code?: string } | null) {
   return error?.code === "23505";
 }
 
-function findWaitlistSignup(client: SupabaseClient, email: string) {
-  // All website writes normalize email. Also recognize case variants imported
-  // previously; escape ILIKE wildcards so an address cannot match other leads.
-  const exactEmailPattern = email.replace(/[\\%_]/g, "\\$&");
-  return client.from("landing_waitlist").select("id").ilike("email", exactEmailPattern).limit(1).maybeSingle();
+const newsletterSource = "landing_newsletter_signup";
+
+// Marketing links a lead to a landing_waitlist ID. It runs only after a new
+// subscription is saved and never decides whether the address is subscribed.
+async function attributeNewsletter(request: Request, client: SupabaseClient, email: string, name: string) {
+  const { error } = await client.from("landing_waitlist").insert({
+    name: name || "Newsletter subscriber", email, referral_source: newsletterSource,
+  });
+  if (error && !isDuplicateEmailError(error)) throw error;
+  const { data, error: lookupError } = await client.from("landing_waitlist")
+    .select("id").eq("email", email).maybeSingle();
+  if (lookupError || !data?.id) throw new Error("Missing attribution record");
+  await recordMarketingRegistration(request, data.id, "newsletter", "newsletter");
+}
+
+async function subscribe(request: Request, name: string, email: string, consent: unknown) {
+  const origin = request.headers.get("origin");
+  if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site") {
+    return jsonResponse({ success: false, error: "Please sign up on the Elite Pocket PT website." }, 403);
+  }
+  if (consent !== true) {
+    return jsonResponse({ success: false, error: "Please refresh the page and confirm your newsletter signup." }, 400);
+  }
+  if (name.length > 160 || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ success: false, error: "Please enter a valid email address." }, 400);
+  }
+
+  const client = serviceClient();
+  // The unique index on lower(trim(email)) also protects inactive contacts.
+  // Never upsert, reactivate, change provenance or bypass delivery suppressions.
+  const { data, error } = await client.from("email_list_signup").insert({
+    email, name: name || null, source: "landing_page", created_by: "website_newsletter", is_active: true,
+  }).select("id").single();
+
+  if (isDuplicateEmailError(error)) {
+    const existing = await client.from("newsletter_audience_v1")
+      .select("newsletter_row_count").eq("email", email).limit(1).maybeSingle();
+    if (existing.error || !existing.data?.newsletter_row_count) {
+      return jsonResponse({ success: false, error: "Unable to verify your signup. Please try again." }, 503);
+    }
+  } else if (error || !data?.id) {
+    return jsonResponse({ success: false, error: "Unable to save your signup. Please try again." }, 503);
+  } else if (process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true") {
+    try {
+      after(async () => {
+        try { await attributeNewsletter(request, client, email, name); }
+        catch { console.warn("Newsletter attribution unavailable"); }
+      });
+    } catch {
+      console.warn("Newsletter attribution scheduling unavailable");
+    }
+  }
+  // The same acknowledgement protects existing subscriber and opt-out status.
+  return jsonResponse({ success: true }, 200);
 }
 
 export async function POST(request: Request) {
@@ -61,51 +110,15 @@ export async function POST(request: Request) {
     const referralSource =
       typeof body.referralSource === "string" ? body.referralSource.trim() : "";
 
+    if (body.webinarSlug === undefined && referralSource === newsletterSource) {
+      return await subscribe(request, name, email, body.newsletterConsent);
+    }
+
     if (!name || !email || !referralSource) {
       return jsonResponse(
         { success: false, error: "Name, email and referralSource are required." },
         400,
       );
-    }
-
-    function scheduleMarketingRegistration(
-      task: () => Promise<void>
-    ) {
-      if (
-        process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true"
-      ) return;
-
-      try {
-        after(async () => {
-          try {
-            await task();
-          } catch {
-            console.warn("Marketing registration association unavailable");
-          }
-        });
-      } catch {
-        console.warn("Marketing registration scheduling unavailable");
-      }
-    }
-
-    async function recordRegistration(client: SupabaseClient) {
-      if (process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED !== "true") {
-        return;
-      }
-
-      try {
-        const existing = await findWaitlistSignup(client, email);
-
-        if (!existing.error && existing.data?.id) {
-          await recordMarketingRegistration(
-            request,
-            existing.data.id,
-            "newsletter", "newsletter"
-          );
-        }
-      } catch {
-        console.warn("Marketing registration association unavailable");
-      }
     }
 
     if (body.webinarSlug !== undefined) {
@@ -184,16 +197,6 @@ export async function POST(request: Request) {
         { success: false, error: "Could not add you to the waitlist." },
         500,
       );
-    }
-
-    if (referralSource === "landing_newsletter_signup") {
-      scheduleMarketingRegistration(async () => {
-        try {
-          await recordRegistration(createMarketingClient());
-        } catch {
-          console.warn("Marketing registration association unavailable");
-        }
-      });
     }
 
     const safeName = escapeHtml(name);
