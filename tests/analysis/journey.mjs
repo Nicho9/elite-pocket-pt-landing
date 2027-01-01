@@ -349,7 +349,26 @@ async function run() {
     const legacyProof = createHmac("sha256", key).update("eppt48/v1/device/"+legacyBody).digest("base64url");
     const legacy = device.name+"="+legacyBody+"."+legacyProof;
     assert.deepEqual(await (await post("access", resume, legacy)).json(), {ok:true,resumed:true});
-    assert.equal((await post("logout", {}, legacy)).status, 200);
+    // The iPhone's last successful sign-in before the upgrade issued only
+    // a seven-day session. A same-origin landing visit can upgrade it.
+    const oldSessionBody = cookie.value.split(".").slice(0, 2).join(".");
+    const oldSessionProof = createHmac("sha256", key).update("eppt48/v1/diary/" + oldSessionBody).digest("base64url");
+    const oldSession = cookie.name + "=" + oldSessionBody + "." + oldSessionProof;
+    const landing = await fetch(sessionUrl, {headers:{cookie:oldSession, "sec-fetch-site":"same-origin"}});
+    assert.deepEqual(await landing.json(), {active:true});
+    const savedGrant = landing.headers.get("set-cookie").split(";")[0];
+    assert.ok(savedGrant.startsWith(device.name + "="));
+    assert.equal(savedGrant.split(".")[1], device.value.split(".")[1]);
+    assert.deepEqual(await (await post("access", resume, savedGrant)).json(), { ok:true, resumed:true });
+    const oldPage = await post("logout", {}, oldSession + "; " + savedGrant);
+    assert.equal(oldPage.status, 409);
+    assert.equal(oldPage.headers.get("set-cookie"), null);
+    assert.equal((await post("exit", {}, oldSession + "; " + savedGrant)).status, 200);
+    assert.deepEqual(await (await post("access", resume, oldSession + "; " + savedGrant)).json(), {ok:true,resumed:true});
+    assert.deepEqual(await (await post("access", resume, oldSession)).json(), {ok:true});
+    assert.equal((await post("forget", {}, legacy)).status, 200);
+    assert.deepEqual(await (await post("access", resume, savedGrant)).json(), {ok:true});
+    console.log("PASS session-only landing upgrade, stale logout blocked, exit and explicit forget separated");
     assert.deepEqual(await (await post("access", resume, legacy)).json(), {ok:true});
     const auth = cookie.name + "=" + cookie.value;
     scopes.set(
@@ -806,12 +825,16 @@ async function run() {
     await phone.getByRole("button", { name: "Resume My Diary" }).click();
     await phone.getByRole("button", { name: "Resume My Diary" }).last().click();
     await phone.getByText("Check your inbox").waitFor();
+    await phone.getByText(/This browser needs verification/).waitFor();
+    assert.deepEqual(await (await phone.request.get(sessionUrl)).json(), { active: false });
+    assert.equal((await phone.request.get(base + "/api/analysis")).status(), 401);
     const replacement = emails.at(-1).html.match(/href="([^"]+)"/)[1];
     assert.ok(replacement !== url && replacement.startsWith(confirmationUrl + "#access="));
     assert.ok(emails.at(-1).html.replace(replacement, url) === accessHtml);
     // Open the link from an inbox, not as a same-document fragment change.
     await phone.goto("about:blank");
     await phone.goto(replacement);
+    await phone.getByText(/to verify this browser/).waitFor();
     await phone.getByRole("button", { name: "Open my diary" }).click();
     await phone.getByRole("heading", { name: "Executive summary" }).waitFor();
     assert.equal(phone.url(), confirmationUrl);
@@ -824,9 +847,9 @@ async function run() {
     await click("Forget This Device");
     assert.ok((await page.context().cookies()).some(c => c.name === device.name));
     page.once("dialog", dialog => dialog.accept());
-    const logout = page.waitForResponse(r => r.url().endsWith("?action=logout"));
+    const forget = page.waitForResponse(r => r.url().endsWith("?action=forget"));
     await click("Forget This Device");
-    assert.equal((await logout).status(), 200);
+    assert.equal((await forget).status(), 200);
     await page.getByRole("button",{name:"Start Your Free Analysis",pressed:true}).waitFor();
     assert.ok(!(await page.context().cookies()).some(c => c.name.startsWith("eppt_analysis48")));
     assert.deepEqual(await (await post("access", resume, grant)).json(), {ok:true});

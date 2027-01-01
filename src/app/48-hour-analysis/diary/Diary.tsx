@@ -71,7 +71,7 @@ export default function Diary() {
         revision: diary?.revision,
         ...payload,
       });
-      if (action === "exit" || action === "logout") {
+      if (action === "exit" || action === "forget") {
         location.replace("/48-hour-analysis");
         return;
       }
@@ -104,7 +104,10 @@ export default function Diary() {
         <h1>Your <span>48-hour</span> assessment starts here</h1>
         <p>Record your meals and workouts for two days. See your nutrition as you go and get a personalised report by email.</p>
         {message}
-        {link ? <button className={s.primary} disabled={busy} onClick={()=>change("redeem",{token:link})}>Open my diary <Icon name="arrow_forward"/></button> : <Access/>}
+        {link ? <>
+          <p>Tap “Open my diary” to verify this browser. Choose “Exit Diary” when you leave so you can return without another link.</p>
+          <button className={s.primary} disabled={busy} onClick={()=>change("redeem",{token:link})}>Open my diary <Icon name="arrow_forward"/></button>
+        </> : <Access/>}
       </div>
       <div className={s.screens}>{["food","exercise"].map((v,i)=>
         <Image key={v} src={"/assessment/app-"+v+".png"} width={786} height={1704} alt={i?"Log Other Workout in the Elite Pocket PT app":"Log Food in the Elite Pocket PT app"} priority/>
@@ -115,7 +118,7 @@ export default function Diary() {
   const totals = summary(entries, day);
   const exit=()=>{if (!busy) void change("exit")};
   const forget = <div className={s.forget}>
-    <ForgetDevice busy={busy} forget={() => void change("logout")} />
+    <ForgetDevice busy={busy} forget={() => void change("forget")} />
   </div>;
   if (report) return <>
     <div className={base.wrap}>

@@ -32,19 +32,19 @@ export default function Access() {
     [error, setError] = useState("");
   const [choice, setResume] = useState<boolean | null>(null);
   const [remembered, setRemembered] = useState(false);
-  const resume = choice ?? remembered;
+  const [active, setActive] = useState(false);
+  const resume = choice ?? (remembered || active);
   async function forget() {
     setBusy(true);
     setError("");
     try {
-      await request("logout", {});
+      await request("forget", {});
       window.location.replace("/48-hour-analysis");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   }
-  const [active, setActive] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     async function check() {
@@ -74,9 +74,12 @@ export default function Access() {
       <div role="status" className={s.panel}>
         <h2>Check your inbox</h2>
         <p>
-          Select “Open my diary” in your email. Each link works once and expires in 30 minutes.
-          Check spam too. If you just requested a link, wait a minute before requesting another.
+          {resume && "This browser needs verification for that email. "}
+          Open the latest private link in the browser you’ll use for your diary, then tap “Open my diary”.
+          Each link works once and expires in 30 minutes.
         </p>
+        <p>Use “Exit Diary” to keep this browser authorised until your diary expires.</p>
+        <p>Check spam if the email hasn’t arrived. Wait a minute before requesting another link.</p>
         {continuation}
         <button className={s.link} onClick={() => setSent(false)}>Request another link</button>
       </div>
@@ -114,10 +117,10 @@ export default function Access() {
           Resume My Diary
         </button>
       </div>
-      <p aria-live="polite">{resume && remembered
-        ? "This device is remembered. Enter your original email to reopen your saved diary."
+      <p aria-live="polite">{resume && (remembered || active)
+        ? "Enter your original email to reopen your saved diary on this browser without another link."
         : resume
-        ? "Enter your original email to reopen your diary. We’ll only email a link if this browser needs verification."
+        ? "Enter your original email. If this browser needs verification, open the private link once to remember it."
         : "We’ll email you a secure link to start your two-day diary. No password or app needed."}</p>
       <label>
         Email address<input

@@ -79,23 +79,28 @@ function state(id: string, d: Diary) {
     ai: !!aiCap(),
   });
 }
+// A still-valid session from the session-only release can land here before
+// opening /diary again. Upgrade it on that first same-origin visit too.
+function withDevice(r: NextRequest, response: Response, session: Awaited<ReturnType<typeof owner>>) {
+  if (r.headers.get("sec-fetch-site") !== "same-origin" || r.cookies.has(deviceCookie)) return response;
+  const upgraded = new NextResponse(response.body, { headers: response.headers });
+  remember(upgraded, session.id, session.browser, session.deadline);
+  return upgraded;
+}
 export async function GET(r: NextRequest) {
   try {
     if (r.nextUrl.searchParams.has("session")) {
       const session = credential(r, "diary");
-      if (session && await authorization(session)) return json({ active: true });
+      if (session) {
+        const deadline = await authorization(session);
+        if (deadline) return withDevice(r, json({ active: true }), { ...session, deadline });
+      }
       const device = credential(r, "device");
       return json(device && await authorization(device)
         ? { active: false, remembered: true } : { active: false });
     }
-    const { id, browser, deadline } = await owner(r);
-    const response = state(id, await rpc<Diary>("read", { id }));
-    if (!r.cookies.has(deviceCookie) && r.headers.get("sec-fetch-site") === "same-origin") {
-      const upgraded = new NextResponse(response.body, { headers: response.headers });
-      remember(upgraded, id, browser, deadline);
-      return upgraded;
-    }
-    return response;
+    const session = await owner(r);
+    return withDevice(r, state(session.id, await rpc<Diary>("read", { id: session.id })), session);
   } catch (e) {
     return failure(e);
   }
@@ -116,12 +121,17 @@ export async function POST(r: NextRequest) {
       !r.headers.get("content-type")?.startsWith("application/json")
     ) throw new Problem("Please use the EPPT website.", 403);
     const op = r.nextUrl.searchParams.get("action");
-    const leaving = op === "exit" || op === "logout";
+    // Old pages used "logout" for both Sign out and Forget. Do not guess
+    // which was clicked, revoke a grant, or falsely report it forgotten.
+    if (op === "logout") {
+      throw new Problem("This page has changed. Reload it and choose Exit Diary or Forget This Device.", 409);
+    }
+    const leaving = op === "exit" || op === "forget";
     const id = op === "access" || op === "redeem" || leaving ? "" : (await owner(r)).id;
     const body = await readObject(r, op === "analyze" || op === "transcribe" ? 3000000 : 32000).catch(() => {
       throw new Problem("Invalid request or file too large.");
     });
-    if (leaving) return await leave(r, op === "logout", body.scope);
+    if (leaving) return await leave(r, op === "forget", body.scope);
     // A different diary may have been opened in a second tab on the same device.
     if (id && body.scope !== sign("scope/" + id)) {
       throw new Problem("Your signed-in diary changed. Please reopen it.", 409);
@@ -130,11 +140,19 @@ export async function POST(r: NextRequest) {
       const email = z.email().max(254).parse(String(body.email ?? "").trim().toLowerCase());
       if (body.consent !== true) throw new Problem("Please confirm you requested this email.");
       if (body.resume === true) {
-        const verified = credential(r, "diary") ?? credential(r, "device");
-        if (verified) {
-          const expiry = await authorization(verified, "check", email);
-          if (expiry) return setSession(verified.id, verified.browser, expiry, true);
+        const session = credential(r, "diary");
+        const device = credential(r, "device");
+        // A signed but already exited session must not mask a valid device.
+        for (const grant of [device, session]) {
+          if (!grant) continue;
+          const expiry = await authorization(grant, "check", email);
+          if (expiry) {
+            console.info(grant === device ? "analysis48_resume_device" : "analysis48_resume_session");
+            return setSession(grant.id, grant.browser, expiry, true);
+          }
         }
+        // Fixed outcome labels only. Never log an email, cookie, link or diary ID.
+        console.info(device || session ? "analysis48_resume_unmatched" : "analysis48_resume_unverified");
       }
       if (process.env.ANALYSIS48_MAIL_ENABLED?.trim() !== "true" || !process.env.RESEND_API_KEY) throw Error();
       const ip = getMarketingRequestIdentity(r) ?? (site.startsWith("http://127.0.0.1:") ? "local" : null);
