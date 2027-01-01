@@ -1,0 +1,544 @@
+[
+  {
+    "title": "Getting started with Elite Pocket PT",
+    "clips": [
+      {
+        "file": "01_getting-started",
+        "category": "My Day",
+        "duration": "0:46",
+        "title": "Getting started with Elite Pocket PT",
+        "intro": "Open Home to see My Day. It brings today’s workout, activity and health information together. The five tabs along the bottom take you from that overview to the details you need.",
+        "benefit": "If you’re heading to the gym after work, you can check the session over breakfast, see what equipment you’ll need and decide when to fit it in.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Home · Check today’s plan",
+            "text": "Find today’s date on the calendar strip. Scroll past Health to Workout and look for the session scheduled for today."
+          },
+          {
+            "title": "Workouts · Find your session",
+            "text": "Open your programme to check the exercises, sets and repetitions. If you’re starting from scratch, follow tutorial 05 to create a programme."
+          },
+          {
+            "title": "Nutrition · Record your first meal",
+            "text": "Scroll to Nutrition Tools and tap Log Food. Choose the method that suits your meal. A photo works well for a plate in front of you."
+          },
+          {
+            "title": "Health · Check your data",
+            "text": "Open Connections if you use a compatible tracker. Once it syncs, return to Health to explore sleep and readiness."
+          },
+          {
+            "title": "Community · Find your coaching",
+            "text": "Open Coach Mike to see your daily guidance. Once you have a Sunday review, you can return here to read it again."
+          }
+        ],
+        "tip": "On your first day, find your next workout and log one meal. By tomorrow you’ll know where to go for the two things you’ll do most often."
+      }
+    ]
+  },
+  {
+    "title": "How to log a meal",
+    "clips": [
+      {
+        "file": "02A_food-logging-options",
+        "category": "Nutrition",
+        "duration": "0:13",
+        "title": "Eight ways to log your food",
+        "intro": "Open Nutrition, scroll to Nutrition Tools and tap Log Food. Scroll down the menu to see all eight options. They lead to the same diary, so choose one method for each meal.",
+        "benefit": "Your usual breakfast may take a couple of taps to repeat. For a new dish at a restaurant, a photograph gives you a starting point while the food is still in front of you.",
+        "guide": "Choose a logging method",
+        "steps": [
+          {
+            "title": "Take Food Photo",
+            "text": "Photograph or upload a picture of your plate. Check the suggested ingredients and portions before saving."
+          },
+          {
+            "title": "Tell Me Your Meal",
+            "text": "Say what you ate and how much. Include details like the number of eggs or the size of your coffee."
+          },
+          {
+            "title": "Log Previous Meal",
+            "text": "Find a meal you’ve logged before. Check whether today’s portion matches the original."
+          },
+          {
+            "title": "Log From Recipe",
+            "text": "Choose a saved recipe and the portion you ate. This works well when you cook several servings at once."
+          },
+          {
+            "title": "Scan Packaging",
+            "text": "Photograph the nutrition label. Check whether the figures are per serving or per 100 g."
+          },
+          {
+            "title": "Search Food",
+            "text": "Look up an individual food. Choose the closest match and set the amount you ate."
+          },
+          {
+            "title": "Manual Entry",
+            "text": "Enter ingredients and nutritional values yourself when you already have the figures."
+          },
+          {
+            "title": "Log From Meal Plan",
+            "text": "Choose the meal from your plan and check that the serving matches what you had."
+          }
+        ],
+        "tip": "If you eat the same breakfast most days, spend a little time getting the first entry right. You can reuse it with Log Previous Meal."
+      },
+      {
+        "file": "02B_log-a-meal-by-photo",
+        "category": "Nutrition",
+        "duration": "0:27",
+        "title": "Log a meal using a photograph",
+        "intro": "Take Food Photo gives you an estimate of the ingredients and portions in a meal. You can review the estimate before adding it to your diary.",
+        "benefit": "When you eat out, you rarely have a recipe or a set of scales. A quick photograph captures the plate while you can still see the portions and ask how the food was prepared.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Choose the meal",
+            "text": "Go to Nutrition, find Nutrition Tools and tap Log Food. Select Take Food Photo and choose the meal type."
+          },
+          {
+            "title": "Frame the whole plate",
+            "text": "Keep the main ingredients in view. In the demonstration you can see the steak, both eggs and the salad. Include sides you intend to eat."
+          },
+          {
+            "title": "Tap Use Photo",
+            "text": "Wait for the ingredient list to appear. Compare each item with your plate and check for anything missing or counted twice."
+          },
+          {
+            "title": "Correct the quantities",
+            "text": "Check the egg count and the steak portion. Account for dressing, butter or oil where you know the amount. Only include the bread you ate."
+          },
+          {
+            "title": "Tap Log Food",
+            "text": "Check your diary to see the saved meal and how it contributes to your daily totals."
+          }
+        ],
+        "tip": "A photograph can’t tell how much oil went into the pan. If you know what was used, that’s a useful detail to add yourself."
+      }
+    ]
+  },
+  {
+    "title": "Generate your meal plan",
+    "clips": [
+      {
+        "file": "03_generate-a-meal-plan",
+        "category": "Nutrition",
+        "duration": "0:49",
+        "title": "Generate your meal plan",
+        "intro": "My Meal Plan turns your nutrition targets, food preferences and preferred meal structure into meals with portions, preparation guidance and shopping information.",
+        "benefit": "You can decide what to buy before the week starts. If you have five minutes for breakfast or need a lunch you can take to work, use those limits to judge whether the plan will suit you.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Open My Meal Plan",
+            "text": "Go to Nutrition and open My Meal Plan. Review the nutritional targets you’ll be planning around."
+          },
+          {
+            "title": "Choose your preferences",
+            "text": "Work through the food choices. Think about what you enjoy eating, what you can buy locally and what you’re prepared to cook."
+          },
+          {
+            "title": "Set your meal structure",
+            "text": "Choose how you want to spread your food across the day. Use an ordinary working day as your guide."
+          },
+          {
+            "title": "Review and generate",
+            "text": "Check the summary before generating the plan. Open the result and look through a full day, including the portion sizes."
+          },
+          {
+            "title": "Plan your first shop",
+            "text": "Open a meal, read the preparation guidance and check the shopping information against what you already have at home."
+          }
+        ],
+        "tip": "Pick tomorrow’s busiest mealtime first. If it’s lunch, decide tonight what you’ll take with you and when you’ll prepare it."
+      }
+    ]
+  },
+  {
+    "title": "Understand your Live Nutrition Score",
+    "clips": [
+      {
+        "file": "04_live-nutrition-score",
+        "category": "Nutrition",
+        "duration": "0:23",
+        "title": "Understand your Live Nutrition Score",
+        "intro": "Live Score shows how the food, drinks and activity you’ve recorded so far compare with your personal requirements. The score runs from 0 to 100 and can change throughout the day.",
+        "benefit": "You can use the breakdown to make a decision while you still have meals left. For example, if protein is running low by mid-afternoon, you can plan a protein source with dinner.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Open Live Score",
+            "text": "Go to Nutrition and tap Live Score. Check that the meals and drinks you’ve already had are in your diary."
+          },
+          {
+            "title": "Read “Going well”",
+            "text": "Find one thing that’s working today. Think about which meal or habit helped you achieve it so you can repeat it."
+          },
+          {
+            "title": "Read “Needs improving”",
+            "text": "Choose a suggestion you can act on today. If you’ve missed a diary entry, add that first and check the score again."
+          },
+          {
+            "title": "Explore the five scores",
+            "text": "Scroll through the individual scores under “Your five domains” to see which areas are influencing the overall figure. Tap Live Score again to close the breakdown."
+          },
+          {
+            "title": "Check again after your next meal",
+            "text": "Log what you actually ate and see how the guidance changes. Use the updated information to plan the rest of the day."
+          }
+        ],
+        "tip": "A lunchtime score only tells you about the day so far. Check what you’ve logged before changing what you eat."
+      }
+    ]
+  },
+  {
+    "title": "Create your training programme",
+    "clips": [
+      {
+        "file": "05_create-a-training-programme",
+        "category": "Workouts",
+        "duration": "0:31",
+        "title": "Create your training programme",
+        "intro": "Workout Setup uses your training goal, experience and availability to build a programme. Once you generate it, you can see how your sessions fit together across the week.",
+        "benefit": "Choosing a schedule you can repeat makes it easier to follow the programme. If you can reliably train on three days, you can see exactly what to do on each of those visits.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Choose a training system",
+            "text": "Open Workouts and go to Workout Setup. Read the programme descriptions and select the one that matches your main goal. The video uses Functional Longevity."
+          },
+          {
+            "title": "Set your experience",
+            "text": "Choose the level that best reflects your recent training and how familiar you are with the exercises."
+          },
+          {
+            "title": "Choose your training days",
+            "text": "Check your diary before selecting the number of sessions. Allow for work, travel and other training you already do."
+          },
+          {
+            "title": "Set the length and start date",
+            "text": "Choose from the durations available for your programme. Pick a date when you can actually start the first week."
+          },
+          {
+            "title": "Review and generate",
+            "text": "Check the summary before confirming. Open week one and read through the first session so you know what equipment and time you’ll need."
+          }
+        ],
+        "tip": "Think about a busy week. If four sessions would regularly become three, start with three and give yourself a realistic schedule."
+      }
+    ]
+  },
+  {
+    "title": "Log a workout set by set",
+    "clips": [
+      {
+        "file": "06_log-a-workout",
+        "category": "Workouts",
+        "duration": "1:09",
+        "title": "Log a workout set by set",
+        "intro": "Your prescribed session shows the exercises and targets for the day. As you train, record the repetitions, resistance and effort you actually completed for each set.",
+        "benefit": "Next time the same exercise comes up, you’ll know what you lifted and how it felt. That makes it easier to recognise progress even when the weight on the bar stays the same.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Open today’s workout",
+            "text": "Go to Workouts, review the session and choose how to start. If you choose Elite Readiness, check the session targets shown before you begin."
+          },
+          {
+            "title": "Watch the exercise",
+            "text": "Open the first movement and play the demonstration. Check the prescribed sets, repetitions and any warm-up instructions."
+          },
+          {
+            "title": "Enter your result",
+            "text": "After each set, check the weight and repetitions. If the target was eight reps and you managed seven, enter seven."
+          },
+          {
+            "title": "Record your effort",
+            "text": "Where requested, enter your rating of perceived exertion (RPE). Use the effort you felt on that set, even if it differed from the target."
+          },
+          {
+            "title": "Save the session",
+            "text": "Log each completed set as you go. Review your entries at the end, then tap Log Workout to save the session."
+          }
+        ],
+        "tip": "Six reps at 60 kg can be progress if they feel easier than last time with the same technique. An honest effort rating helps you spot that change."
+      }
+    ]
+  },
+  {
+    "title": "Log an external workout",
+    "clips": [
+      {
+        "file": "07_log-an-external-workout",
+        "category": "Workouts",
+        "duration": "0:51",
+        "title": "Log an external workout",
+        "intro": "Log Other Workout lets you record a class, run or gym session completed outside your programme. You can photograph a whiteboard, describe the session or search for the activity manually.",
+        "benefit": "Your history can then include the work you did away from your prescribed sessions. That helps explain why a familiar workout might feel harder after a demanding class.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Check your diary first",
+            "text": "If a connected watch has already added the session, check the existing entry before you log it again."
+          },
+          {
+            "title": "Choose your method",
+            "text": "Open Workouts and tap Log Other Workout. Use Take Picture for a written session, describe it from memory or search for a single activity."
+          },
+          {
+            "title": "Capture the board",
+            "text": "For the method shown here, add a clear photograph. Include the exercise names, sets, reps, distances and time limits. Leave other people’s names out of the shot."
+          },
+          {
+            "title": "Review your own results",
+            "text": "Check the recognised exercises and timing. Replace any prescribed weights or rounds with what you actually completed."
+          },
+          {
+            "title": "Save the entry",
+            "text": "Review the final details and tap Complete Workout. Check that the activity appears once in your history."
+          }
+        ],
+        "tip": "If the board says three rounds at 100 kg and you used 80 kg, log 80 kg. The useful record is the work you did."
+      }
+    ]
+  },
+  {
+    "title": "Connect your fitness watch or tracker",
+    "clips": [
+      {
+        "file": "08_connect-a-watch-or-tracker",
+        "category": "Health",
+        "duration": "0:17",
+        "title": "Connect your fitness watch or tracker",
+        "intro": "You can find your supported device through Health or Profile. Both routes let you check your connection. The video shows where to go when a device is already linked.",
+        "benefit": "Once your device shares data, you can review available activity, sleep and heart rate information alongside your training. The information you see depends on your device and permissions.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Start in Health",
+            "text": "Tap Health, open Connections and look for the device or service you use. If it already shows as connected, go straight to the final check."
+          },
+          {
+            "title": "Or start in Profile",
+            "text": "Tap your profile picture and scroll to Connected Services. Use this route if you’re already looking at your account settings. You only need to connect once."
+          },
+          {
+            "title": "Follow the pairing prompts",
+            "text": "For a new connection, select the supported service. Follow its sign-in or permission prompts and choose which information you want to share."
+          },
+          {
+            "title": "Check the data",
+            "text": "Return to Health after your tracker has synced. Compare a recent reading, such as today’s steps, with the same date in your device’s app."
+          }
+        ],
+        "tip": "If sleep is missing but steps are visible, check whether your tracker recorded the night and whether you’ve allowed sleep data to be shared."
+      }
+    ]
+  },
+  {
+    "title": "Make sense of Elite Health",
+    "clips": [
+      {
+        "file": "09_understanding-elite-health",
+        "category": "Health",
+        "duration": "0:33",
+        "title": "Make sense of Elite Health",
+        "intro": "Elite Health brings together your activity, sleep and recovery information. Open a score to see the readings behind it and swipe across the cards to explore other measures.",
+        "benefit": "You can put today’s result into context. If a session feels unusually demanding, comparing recent sleep and readiness with your usual pattern gives you a useful starting point.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Open Readiness",
+            "text": "Tap Health, then Elite Readiness Score. Read the breakdown and check the date. Look for a recent change that might help explain today’s result."
+          },
+          {
+            "title": "Explore Health Age",
+            "text": "Open Elite Health Age to see the factors behind the app’s estimate. Use it to follow your own longer-term pattern. It’s a coaching indicator, not a medical assessment."
+          },
+          {
+            "title": "Swipe to sleep",
+            "text": "Move across the score cards to Elite Sleep Score to find sleep duration and quality. Check whether the recorded time matches the night you remember."
+          },
+          {
+            "title": "Bring it back to training",
+            "text": "Look at today’s planned workout alongside the guidance. During your warm-up, pay attention to how familiar movements feel and how much effort they take."
+          }
+        ],
+        "tip": "If a reading looks unusual, check the underlying data first. A watch that stopped recording halfway through the night can make a full night look very short."
+      }
+    ]
+  },
+  {
+    "title": "Generate a mobility workout",
+    "clips": [
+      {
+        "file": "10_generate-a-mobility-workout",
+        "category": "My Day",
+        "duration": "0:40",
+        "title": "Generate a mobility workout",
+        "intro": "Today’s Mobility builds a sequence of movements around the time you have, the area you want to work on and the equipment available. Each movement includes cues to follow.",
+        "benefit": "You can fit a short session around an ordinary day. If you have ten minutes between meetings, you can choose a routine you can do where you are.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Find Today’s Mobility",
+            "text": "Tap Home to return to My Day. Look for Today’s Mobility near the top and tap Generate."
+          },
+          {
+            "title": "Choose the duration",
+            "text": "Pick a time you can comfortably finish. Leave a little room to read the instructions and change position between movements."
+          },
+          {
+            "title": "Set a focus and equipment",
+            "text": "Choose the area you want to work on. Select only the equipment you have with you, then generate the flow."
+          },
+          {
+            "title": "Review the first movement",
+            "text": "Read the starting position and movement cues. Make sure you have room and any equipment you need before starting the timer."
+          },
+          {
+            "title": "Follow the timer",
+            "text": "Move at a pace you can control. Check the next instruction as you change position and repeat on the other side when directed."
+          }
+        ],
+        "tip": "Set up before you start the clock. You’ll get more time practising the movement and spend less of the interval working out where to put your hands and feet."
+      }
+    ]
+  },
+  {
+    "title": "Build a Core & Stability session",
+    "clips": [
+      {
+        "file": "11_core-and-stability-workout",
+        "category": "Workouts",
+        "duration": "0:46",
+        "title": "Build a Core & Stability session",
+        "intro": "Core & Stability creates a short session around your chosen focus, difficulty, equipment and available time. The exercise instructions show you how to set up and what to record.",
+        "benefit": "These sessions give you a way to practise controlling your trunk as your arms or legs move. That control is useful when carrying a heavy bag on one side or lifting something from the floor.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Choose your focus",
+            "text": "Open Workouts and select Core & Stability. Read the focus options and choose what you want to practise today."
+          },
+          {
+            "title": "Set the session up",
+            "text": "Choose a duration, difficulty and the equipment you have available. Generate the session and scan the full exercise list."
+          },
+          {
+            "title": "Check the first exercise",
+            "text": "Open the instructions. Look for the starting position, what should move and what should stay still. Check whether the target is measured in seconds or repetitions."
+          },
+          {
+            "title": "Begin and log a set",
+            "text": "Start the session. Follow the cues, then record the time or repetitions you completed. Check the next set before moving on."
+          }
+        ],
+        "tip": "For a timed hold, count the seconds you can keep the position shown. If you hold it well for 20 seconds, record those 20 seconds and use that as your starting point."
+      }
+    ]
+  },
+  {
+    "title": "Use Coach Mike throughout your week",
+    "clips": [
+      {
+        "file": "12_use-coach-mike",
+        "category": "Community",
+        "duration": "0:43",
+        "title": "Use Coach Mike throughout your week",
+        "intro": "Open Coach Mike for daily prompts and a weekly review based on what you’ve recorded. The app generates this guidance automatically. Private calls with Mike are part of VIP Coaching.",
+        "benefit": "A weekly review helps you spot patterns that are easy to miss day by day. If your lunches change every time work gets busy, you can plan for that specific situation next week.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Find your coaching",
+            "text": "Open Community and select Coach Mike. Choose the part of the day or week you want to review."
+          },
+          {
+            "title": "Prepare in the morning",
+            "text": "Open Prepare and read the guidance. Decide when you’ll train or what you’ll do for the meal most likely to catch you out."
+          },
+          {
+            "title": "Reflect in the evening",
+            "text": "Open Reflect. Think back over what you managed today and check that your diary includes the meals and training you want taken into account."
+          },
+          {
+            "title": "Review Sunday Progress",
+            "text": "Open your latest available Sunday review. Read the weekly averages and training feedback, then choose one priority you can put into practice."
+          },
+          {
+            "title": "Revisit a previous week",
+            "text": "Open an earlier saved review. Compare weeks with similar amounts of logging and check whether the action you chose made a difference."
+          }
+        ],
+        "tip": "Turn a priority into a plan you can check. “Pack lunch on Monday and Wednesday” gives you a clear action to come back to on Sunday."
+      }
+    ]
+  },
+  {
+    "title": "Track progress beyond the scales",
+    "clips": [
+      {
+        "file": "13_track-your-progress",
+        "category": "Community",
+        "duration": "0:16",
+        "title": "Track progress beyond the scales",
+        "intro": "Progress brings your recent weight entries, weight trend and performance bests into one place. Use it to compare what’s changing over time with what you set out to achieve.",
+        "benefit": "Your weight might stay steady while you get stronger. Looking at both measures helps you recognise that improvement and decide which result matters most for your goal.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Open Progress",
+            "text": "Tap Community and select Progress. Start with the weight trend and check the dates it covers."
+          },
+          {
+            "title": "Check the recent entries",
+            "text": "Look at the individual readings behind the trend. Compare measurements taken under similar conditions and notice any long gaps between entries."
+          },
+          {
+            "title": "Scroll to Performance",
+            "text": "Find your personal bests. Pick one exercise you repeat regularly and check how your latest result compares with earlier training."
+          },
+          {
+            "title": "Compare like with like",
+            "text": "For strength, compare the same exercise and similar technique. Six repetitions at a weight you previously lifted four times is a useful improvement to record."
+          }
+        ],
+        "tip": "Choose one measure that matches your goal. If you want to get stronger, put your performance on a familiar lift at the centre of your weekly review."
+      }
+    ]
+  },
+  {
+    "title": "Share an update in Community",
+    "clips": [
+      {
+        "file": "14_post-in-the-community",
+        "category": "Community",
+        "duration": "0:19",
+        "title": "Share an update in Community",
+        "intro": "Create Post lets you share an update with other members. You can mark a milestone, describe a challenge or ask a question about something you’re working on.",
+        "benefit": "A specific question makes it easier for someone with a similar routine to offer a useful idea. Include what you’ve already tried and where you could use some help.",
+        "guide": "How to use it",
+        "steps": [
+          {
+            "title": "Start a post",
+            "text": "Open Community and tap Create Post. Decide whether you want to celebrate a result, ask for suggestions or share a goal."
+          },
+          {
+            "title": "Write your update",
+            "text": "Give a little context first. For example, “I’ve managed two sessions a week for a month. How do you fit a third around shift work?”"
+          },
+          {
+            "title": "Check what you’re sharing",
+            "text": "Read the message back. If you’ve added a photo, check the background for other people, names and private information."
+          },
+          {
+            "title": "Publish and check",
+            "text": "When you’re happy for other members to see it, tap Post to Community. Return to the feed and check that your update appears as intended."
+          }
+        ],
+        "tip": "When you share a win, include one thing that helped you achieve it. Someone else may be working through the same problem this week."
+      }
+    ]
+  }
+]

@@ -205,6 +205,7 @@ function homepageHarness() {
     "./_components/AnalysisPromotion": () => null,
     "./_components/MemberTestimonials": {ClientResults:"client-results"},
     "./_components/PublicHeader": () => null,
+    "./_components/PublicFooter": () => null,
     "./_components/OfferComparison": "offer-comparison",
     "./_components/CoachingVideo": { CoachingVideo: "coaching-video" },
     "@/lib/commercialOffers": loadSource("src/lib/commercialOffers.ts", {}),
