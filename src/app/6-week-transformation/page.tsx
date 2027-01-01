@@ -4,6 +4,7 @@ import Registration from "./Registration";
 import { offers } from "@/lib/commercialOffers";
 import Link from "next/link";
 import PublicHeader from "../_components/PublicHeader";
+import { ClientResults } from "../_components/MemberTestimonials";
 import OfferComparison from "../_components/OfferComparison";
 import { CoachingVideo } from "../_components/CoachingVideo";
 
@@ -51,6 +52,7 @@ export default function Challenge() {
         <Link href="/elite-8-week-transformation" className="ml-5 inline-block py-3 underline">Previous programme archive</Link>
       </section>
       <OfferComparison idPrefix="january" placement="landing" />
+      <section className="bg-white"><ClientResults /></section>
     </main>
   </div></CommercialPage>;
 }

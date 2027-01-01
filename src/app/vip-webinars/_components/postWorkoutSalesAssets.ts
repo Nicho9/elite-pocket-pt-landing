@@ -15,7 +15,7 @@ export type SalesVideo = {
 };
 
 export type SalesTestimonial = {
-  slot?: "01" | "02" | "03" | "04";
+  slot?: string;
   memberName: string;
   category: string;
   marketingConsentConfirmed: boolean;
@@ -50,11 +50,6 @@ export const coachEpisodeBriefs = [
   { key: "nutrition", title: "My Nutrition Philosophy", filename: "coach-mike-nutrition-philosophy.mp4", targetDuration: "60–90 seconds" },
   { key: "training", title: "My Training Philosophy", filename: "coach-mike-training-philosophy.mp4", targetDuration: "60–90 seconds" },
 ] as const;
-export const testimonialBriefs = Array.from({ length: 4 }, (_, index) => ({
-  slot: String(index + 1).padStart(2, "0"),
-  filename: `elite-pocket-pt-testimonial-${String(index + 1).padStart(2, "0")}.mp4`,
-}));
-
 function safeAsset(value: string) {
   return /^\/(?!\/)/.test(value) || /^https:\/\//.test(value);
 }

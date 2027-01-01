@@ -110,14 +110,14 @@ test("missing or unsafe destinations never enable restricted actions", () => {
     }
   }
 });
-test("use all three approved coach photographs and preserve all other website media and six client accounts", () => {
+test("use all three approved coach photographs and preserve non-testimonial media and replace only the six legacy photo cards", () => {
   for (const path of ["src/app/page.tsx","src/app/elite-8-week-transformation/page.tsx","src/app/elite-band/page.tsx"]) {
     const before = execFileSync("git",["show","250fb1a4919bbc6724a6899846bdf8b6d9dfcf77:"+path],{encoding:"utf8"});
     const current = path === "src/app/page.tsx" ? "src/app/Home.tsx" : path;
     const assets = s => s.match(/"\/[^"]+\.(?:jpg|png|mp4|webp)"/gi)?.sort();
     const original = assets(before);
     const expected = path === "src/app/page.tsx"
-      ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"')
+      ? original.filter(asset => asset !== '"/hero/coach-mike-profile.png"' && !asset.includes('/hero/testimonial-'))
         .concat('"/hero/coach-mike-outside-gym.jpg"').sort() : original;
     assert.deepEqual(assets(read(current)), expected);
     if (path==="src/app/page.tsx") {
@@ -126,7 +126,10 @@ test("use all three approved coach photographs and preserve all other website me
       assert.doesNotMatch(biography, /rotateCoach|translate-[xy]|border-|bg-linear/);
       const accounts=s=>s.match(/quote: "[^\n]+\n\s+label: "[^\n]+\n\s+tag: "[^\n]+\n\s+image: "[^\n]+/g);
       assert.equal(accounts(before).length,6);
-      assert.deepEqual(accounts(read(current)),accounts(before));
+      assert.equal(accounts(read(current)),null);
+      assert.equal(read(current).split("<ClientResults />").length,2);
+      assert.doesNotMatch(read(current),/testimonial-|results-list/);
+      assert.match(read("src/app/6-week-transformation/page.tsx"),/<ClientResults \/>/);
     }
   }
 });

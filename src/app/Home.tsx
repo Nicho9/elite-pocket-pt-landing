@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ClientResults } from "./_components/MemberTestimonials";
 import PublicHeader from "./_components/PublicHeader";
 import AnalysisPromotion from "./_components/AnalysisPromotion";
 import { eliteBandPricing, bandProductImage } from "@/lib/eliteBandPricing";
@@ -116,7 +117,6 @@ export default function Home() {
   const [paused, setPaused] = useState(true);
   const optionsRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
   const [fullAppBillingInterval, setFullAppBillingInterval] = useState<BillingInterval>("monthly");
   const [checkoutBillingInterval, setCheckoutBillingInterval] = useState<BillingInterval>("monthly");
   const [checkoutName, setCheckoutName] = useState("");
@@ -486,6 +486,10 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <section id="testimonials" className="scroll-mt-20 bg-white">
+        <ClientResults />
+      </section>
 
       <section id="integrated-system" className="scroll-mt-24 bg-[linear-gradient(180deg,#F5F7FB_0%,#EEF5FF_52%,#F5F7FB_100%)] px-5 py-20">
         <div className="mx-auto max-w-7xl">
@@ -928,99 +932,6 @@ export default function Home() {
           <p className="mx-auto mt-5 max-w-4xl text-lg font-normal leading-8 text-[#D7E4FF] sm:text-xl">
             Built on 20+ years of elite coaching experience and a Master’s degree — not assembled by an algorithm.
           </p>
-        </div>
-      </section>
-
-      <section id="testimonials" className="scroll-mt-20 bg-white px-5 py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="mx-auto max-w-4xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">
-              Client Results
-            </h2>
-            <p className="mt-4 text-lg font-medium text-[#4B5563]">
-              Real feedback from people using the Elite Pocket PT system.
-            </p>
-          </div>
-
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {([-1, 1] as const).map(direction => (
-              <button type="button" key={direction} aria-controls="results-list"
-                className="min-h-11 rounded-full border border-slate-300 px-5 font-bold text-[#1157D8]"
-                onClick={() => {
-                  const list = resultsRef.current;
-                  if (list) list.scrollBy({ left: direction * ((list.firstElementChild?.clientWidth ?? 0) + 20) });
-                }}>{direction < 0 ? "Previous" : "Next"}</button>
-            ))}
-          </div>
-          <div id="results-list" tabIndex={0} role="group" aria-label="Client testimonials" ref={resultsRef} className="mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-4 motion-safe:scroll-smooth sm:px-4 lg:px-8">
-            {[
-              {
-                quote: "I used to train loads but never really saw much change, which was frustrating. This just made everything make sense. Within a couple of months I started leaning out and actually feeling strong, not just tired all the time. I finally feel confident in what I’m doing when I walk into the gym.",
-                label: "Lucy",
-                tag: "Confidence",
-                image: "/hero/testimonial-lucy.png",
-              },
-              {
-                quote: "I’ve tried a few programmes before and always fell off them. This is the first one I’ve actually stuck to. It’s just really clear and easy to follow, and it works. I’ve made more progress in the last few months than I have in years.",
-                label: "Sam",
-                tag: "Consistency",
-                image: "/hero/testimonial-sam.png",
-              },
-              {
-                quote: "You can tell there’s a lot of thought behind it. It’s not just random workouts thrown together. Everything links — training, nutrition, recovery. I’m stronger, fitter, and recovering way better between sessions.",
-                label: "Hovanes",
-                tag: "Performance",
-                image: "/hero/testimonial-hovanes.png",
-              },
-              {
-                quote: "My issue was always consistency. I’d start strong then lose momentum. This just took all the thinking out of it for me. I just log in, do the work, and I’m progressing every week. Simple as that.",
-                label: "Anthony",
-                tag: "Progress",
-                image: "/hero/testimonial-anthony.png",
-              },
-              {
-                quote: "I like that it actually fits into my life. I don’t feel like I have to be perfect all the time. I’ve got structure, I know what I’m doing, and I’ve seen real changes without it taking over everything.",
-                label: "Samar",
-                tag: "Lifestyle",
-                image: "/hero/testimonial-samar.png",
-              },
-              {
-                quote: "I’ve always trained on and off, but never really had a plan so progress was hit and miss. This just made it simple. I know exactly what I’m doing each session and why. I’ve leaned out, got stronger, and I’m actually consistent now, which is the biggest thing for me.",
-                label: "John",
-                tag: "Structure",
-                image: "/hero/testimonial-john.png",
-              },
-            ].map((testimonial) => (
-              <div
-                key={testimonial.tag}
-                className="min-h-[520px] w-[85%] shrink-0 snap-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.08)] sm:w-[420px] lg:w-[390px]"
-              >
-                <div className="relative aspect-[4/3] w-full">
-                  <Image
-                    src={testimonial.image}
-                    alt={testimonial.label}
-                    fill
-                    sizes="(min-width: 1024px) 390px, 85vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-bold text-[#0B1220]">
-                      {testimonial.label}
-                    </p>
-                    <span className="inline-flex rounded-full bg-[#1157D8]/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">
-                      {testimonial.tag}
-                    </span>
-                  </div>
-                  <p className="mt-4 text-lg tracking-[0.18em] text-[#1157D8]">★★★★★</p>
-                  <p className="mt-4 text-sm font-semibold leading-7 text-[#0B1220]">
-                    “{testimonial.quote}”
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

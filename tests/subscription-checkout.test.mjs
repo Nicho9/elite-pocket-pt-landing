@@ -203,6 +203,7 @@ function homepageHarness() {
     "next/image": ({ src, alt, width, height, className }) => React.createElement("img", { src, alt, width, height, className }),
     "next/link": "a",
     "./_components/AnalysisPromotion": () => null,
+    "./_components/MemberTestimonials": {ClientResults:"client-results"},
     "./_components/PublicHeader": () => null,
     "./_components/OfferComparison": "offer-comparison",
     "./_components/CoachingVideo": { CoachingVideo: "coaching-video" },

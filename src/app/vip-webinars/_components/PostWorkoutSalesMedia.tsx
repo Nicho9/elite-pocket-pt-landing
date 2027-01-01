@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState, type ComponentType, type ReactNode } from "react";
-import { coachEpisodeBriefs, testimonialBriefs, isApprovedSalesVideo, isWorkWithUsVideo, type SalesVideo, type SalesTestimonial, type SalesMediaConfig } from "./postWorkoutSalesAssets";
+import { MemberTestimonials } from "../../_components/MemberTestimonials";
+import { coachEpisodeBriefs, isApprovedSalesVideo, isWorkWithUsVideo, type SalesVideo, type SalesTestimonial, type SalesMediaConfig } from "./postWorkoutSalesAssets";
 
 export function ApprovedSalesVideo({ video, introduction = false }: { video?: SalesVideo; introduction?: boolean }) {
   const id = useId();
@@ -82,75 +83,12 @@ export function FounderVideo({ media, block }: {
 export type ClipProps = { title: string; poster?: string; duration?: string; children: ReactNode };
 type Presentation = { Card?: ComponentType<ClipProps> };
 
-function PublishedSamTestimonial({ Card }: Presentation) {
-  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Thumbnail.jpg";
-  const content = <>
-    <video
-      controls
-      playsInline
-      preload={Card ? "none" : "metadata"}
-      aria-label="Sam — Elite Pocket PT VIP client testimonial"
-      poster={poster}
-      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Sam_Washington_DC_1080x1920.mp4"
-      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
-    />
-    <figcaption className="mt-3 text-center">
-      <strong>Sam, 39</strong>
-      <p>VIP Client · Washington, D.C., USA</p>
-    </figcaption>
-  </>;
-  return (
-    <figure data-sales-media-slot="testimonial-01" data-orientation="portrait">
-      {Card ? <Card title="Sam, 39" poster={poster}>{content}</Card> : content}
-    </figure>
-  );
+export function ApprovedMemberTestimonials({ members }: Presentation & { members: SalesTestimonial[] }) {
+  // Legacy editorial entries can withhold a slot, but must never inject an
+  // alternate video, identity or quote into the approved website collection.
+  const excluded = members.map((entry, index) => entry.slot ?? String(index + 1).padStart(2, "0"));
+  return <MemberTestimonials excluded={excluded} />;
 }
-
-function PublishedNadiaTestimonial({ Card }: Presentation) {
-  const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Nadia_Thumbnail.jpg";
-  const content = <>
-    <video
-      controls
-      playsInline
-      preload={Card ? "none" : "metadata"}
-      aria-label="Nadia — Elite Pocket PT VIP client testimonial"
-      poster={poster}
-      src="https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_VIP_Testimonial_Nadia_New_York_1080x1920.mp4"
-      className="aspect-[9/16] w-full rounded-xl bg-black object-contain"
-    />
-    <figcaption className="mt-3 text-center">
-      <strong>Nadia, 36</strong>
-      <p>VIP Client · New York, USA</p>
-    </figcaption>
-  </>;
-  return (
-    <figure data-sales-media-slot="testimonial-02" data-orientation="portrait">
-      {Card ? <Card title="Nadia, 36" poster={poster}>{content}</Card> : content}
-    </figure>
-  );
-}
-
-export function ApprovedMemberTestimonials({ members, Card }: Presentation & { members: SalesTestimonial[] }) {
-  return <div data-sales-testimonials><div data-sales-testimonial-grid>{testimonialBriefs.map((brief, index) => {
-    // Explicit slot numbers support out-of-order delivery. Legacy array entries
-    // keep their position; missing approval never shifts another person's slot.
-    const member = members.find(item => item.slot === brief.slot) ?? (members[index]?.slot ? undefined : members[index]);
-    const approved = member?.marketingConsentConfirmed === true && member.memberName.trim() && member.category.trim() &&
-      member.video.orientation === "portrait" && isApprovedSalesVideo(member.video);
-    if (approved) {
-      const content = <Member member={member} />;
-      return <div key={brief.slot} data-sales-media-slot={`testimonial-${brief.slot}`}>
-        {Card ? <Card title={member.memberName} poster={member.video.poster}>{content}</Card> : content}
-      </div>;
-    }
-    return brief.slot === "01" && !member
-      ? <PublishedSamTestimonial Card={Card} key={brief.slot} />
-      : brief.slot === "02" && !member
-      ? <PublishedNadiaTestimonial Card={Card} key={brief.slot} />
-      : <SalesVideoSlot key={brief.slot} brief={{ id: `testimonial-${brief.slot}`, title: `Client Testimonial ${brief.slot}`, category: "Client experience", targetDuration: "30–60 seconds", orientation: "portrait", ordinal: brief.slot }} />;
-  })}</div></div>;
-}
-
 
 function PublishedTrainingPhilosophy({ Card }: Presentation) {
   const poster = "https://bbxhhjyvzwkddazcioqr.supabase.co/storage/v1/object/public/vip-webinar-thumbnails/EPP_Training_Philosophy_Thumbnail_1080x1920.png";
@@ -215,10 +153,4 @@ export function WorkWithUsVideo({ video }: { video?: SalesVideo }) {
   return <div data-sales-media-slot="work-with-us">
     <ApprovedSalesVideo video={video} introduction />
   </div>;
-}
-
-function Member({ member }: { member: SalesTestimonial }) {
-  return <article data-sales-member><p data-sales-label>{member.category}</p><p><strong>{member.memberName}</strong></p>
-    <ApprovedSalesVideo video={member.video} />{member.quote && <blockquote>{member.quote}</blockquote>}
-  </article>;
 }
