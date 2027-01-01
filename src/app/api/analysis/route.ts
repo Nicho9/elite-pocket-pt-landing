@@ -26,6 +26,8 @@ import {
   rpc, sessionCookie, sign, token, verify,
 } from "@/lib/analysis/server";
 
+import { bindKey, challenge, challengeCookie, deviceProof } from "@/lib/analysis/deviceProof";
+
 export const maxDuration = 60;
 function cookieOptions() {
   return {
@@ -40,8 +42,8 @@ function remember(response: NextResponse, id: string, browser: string, deadline:
     ...cookieOptions(), expires: new Date(deadline),
   });
 }
-function setSession(id: string, browser: string, deadline: number, resumed = false) {
-  const response = NextResponse.json(resumed ? { ok: true, resumed: true } : { ok: true },
+function setSession(id: string, browser: string, deadline: number, resumed = false, certificate?: string) {
+  const response = NextResponse.json(resumed ? { ok: true, resumed: true } : { ok: true, certificate },
     { headers: { "Cache-Control": "private, no-store" } });
   const end = Math.min(Date.now() + 7 * 86400000, deadline);
   // Rotate the session even when the diary expires in under seven days.
@@ -49,19 +51,28 @@ function setSession(id: string, browser: string, deadline: number, resumed = fal
     ...cookieOptions(), expires: new Date(end),
   });
   remember(response, id, browser, deadline);
+  response.cookies.set(challengeCookie, "", { ...cookieOptions(), maxAge: 0 });
   return response;
 }
-async function leave(r: NextRequest, forget: boolean, scope: unknown) {
+async function leave(r: NextRequest, forget: boolean, scope: unknown, proof: unknown) {
   const active = credential(r, "diary");
   const device = credential(r, "device");
-  const grant = active ?? (forget ? device : null);
+  const bound = forget && proof ? deviceProof(r, proof, "forget") : null;
+  if (forget && proof && !bound && !active && !device) {
+    throw new Problem("Couldn’t verify this browser. Please try again.", 409);
+  }
+  const grant = active ?? (forget ? device ?? bound : null);
   if (grant && scope && scope !== sign("scope/" + grant.id)) {
+    throw new Problem("Your signed-in diary changed. Please reopen it.", 409);
+  }
+  if (bound && grant && (grant.id !== bound.id || grant.browser !== bound.browser)) {
     throw new Problem("Your signed-in diary changed. Please reopen it.", 409);
   }
   const deadline = grant ? await authorization(grant, forget ? "forget" : "exit") : 0;
   const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
   response.cookies.set(sessionCookie, "", { ...cookieOptions(), maxAge: 0 });
   if (forget) {
+    response.cookies.set(challengeCookie, "", { ...cookieOptions(), maxAge: 0 });
     response.cookies.set(deviceCookie, "", { ...cookieOptions(), maxAge: 0 });
   } else if (active && deadline && !device) {
     // A customer with a valid session from before device grants were introduced.
@@ -126,12 +137,18 @@ export async function POST(r: NextRequest) {
     if (op === "logout") {
       throw new Problem("This page has changed. Reload it and choose Exit Diary or Forget This Device.", 409);
     }
+    if (op === "challenge") {
+      const { nonce, digest } = challenge();
+      const response = NextResponse.json({ challenge: digest }, { headers: { "Cache-Control": "private, no-store" } });
+      response.cookies.set(challengeCookie, nonce, { ...cookieOptions(), sameSite: "strict", maxAge: 120 });
+      return response;
+    }
     const leaving = op === "exit" || op === "forget";
     const id = op === "access" || op === "redeem" || leaving ? "" : (await owner(r)).id;
     const body = await readObject(r, op === "analyze" || op === "transcribe" ? 3000000 : 32000).catch(() => {
       throw new Problem("Invalid request or file too large.");
     });
-    if (leaving) return await leave(r, op === "forget", body.scope);
+    if (leaving) return await leave(r, op === "forget", body.scope, body.proof);
     // A different diary may have been opened in a second tab on the same device.
     if (id && body.scope !== sign("scope/" + id)) {
       throw new Problem("Your signed-in diary changed. Please reopen it.", 409);
@@ -151,6 +168,18 @@ export async function POST(r: NextRequest) {
             return setSession(grant.id, grant.browser, expiry, true);
           }
         }
+        const bound = deviceProof(r, body.proof, "access", email);
+        if (bound) {
+          // Consume this one-use proof as a short-lived session in the existing
+          // revocation ledger. This checks email, device and retention together.
+          const expiry = await authorization(bound, "exit", email);
+          if (expiry) {
+            console.info("analysis48_resume_bound_key");
+            return setSession(bound.id, bound.browser, Math.min(expiry, bound.deadline), true);
+          }
+        } else if (body.proof) {
+          throw new Problem("Couldn’t verify this browser. Please retry or request a private link.", 409);
+        }
         // Fixed outcome labels only. Never log an email, cookie, link or diary ID.
         console.info(device || session ? "analysis48_resume_unmatched" : "analysis48_resume_unverified");
       }
@@ -167,7 +196,8 @@ export async function POST(r: NextRequest) {
       const browser = crypto.randomUUID();
       const deadline = await authorization({ id: result.id, browser, session: null });
       if (!deadline) throw new Problem("Request a fresh link to open your diary.", 401);
-      return setSession(result.id, browser, deadline);
+      const certificate = bindKey(result.id, browser, deadline, body.publicKey);
+      return setSession(result.id, browser, deadline, false, certificate);
     }
     if (op === "transcribe") return json(await transcribe(id, body.audio));
     if (op === "analyze") return json(await analyze(id, body));

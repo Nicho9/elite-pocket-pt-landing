@@ -858,6 +858,71 @@ async function run() {
     console.log("PASS confirmed Forget blocks previously copied credential, cancellation and separate browser unaffected");
     await page.waitForURL(base + "/48-hour-analysis");
     assert.equal((await phone.request.get(base + "/api/analysis")).status(), 200);
+    {
+      // Reproduce the iPhone failure: the original browser returns with
+      // neither cookie. Only its non-exportable key and public certificate remain.
+      const beforeLoss = await (await phone.request.get(base+"/api/analysis")).json();
+      const emailCount = emails.length;
+      await phone.getByRole("button", { name: "Exit Diary" }).click();
+      await phone.waitForURL(base+"/48-hour-analysis");
+      await phone.context().clearCookies();
+      await phone.goto("about:blank");
+      await phone.goto(base+"/48-hour-analysis");
+      await phone.getByRole("button",{name:"Resume My Diary",pressed:true}).waitFor();
+      const inspectKey = () => phone.evaluate(async () => {
+        const db = await new Promise((resolve, reject) => {
+          const open = indexedDB.open("eppt-diary-device");
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = reject;
+        });
+        const saved = await new Promise((resolve, reject) => {
+          const get = db.transaction("authorisation").objectStore("authorisation").get("current");
+          get.onsuccess = () => resolve(get.result);
+          get.onerror = reject;
+        });
+        db.close();
+        if (!saved) return null;
+        return {private:saved.key.type,extractable:saved.key.extractable,certificate:saved.certificate};
+      });
+      const saved = await inspectKey();
+      assert.equal(saved.private,"private");
+      assert.equal(saved.extractable,false);
+      assert.equal((await phone.request.get(base+"/api/analysis")).status(),401);
+      const challenge = await post("challenge");
+      const nonceCookie = challenge.headers.get("set-cookie").split(";")[0];
+      const fakeProof = {certificate:saved.certificate,signature:"a".repeat(86)};
+      assert.equal((await post("access",{...resume,proof:fakeProof},nonceCookie)).status,409);
+      await phone.getByLabel("Email address").fill("DIARY@example.test");
+      const exchange = phone.waitForRequest(r => r.url().endsWith("?action=access"));
+      await phone.getByRole("button", {name:"Resume My Diary"}).last().click();
+      const signed = await exchange;
+      const payload = signed.postDataJSON();
+      const nonce = (await signed.allHeaders()).cookie;
+      assert.ok(payload.proof && nonce.includes("eppt_analysis48_challenge="));
+      await phone.getByRole("heading", { name:"Executive summary" }).waitFor();
+      const afterLoss = await (await phone.request.get(base+"/api/analysis")).json();
+      assert.deepEqual(afterLoss.entries,beforeLoss.entries);
+      assert.deepEqual(afterLoss.report,beforeLoss.report);
+      assert.equal(afterLoss.scope,beforeLoss.scope);
+      assert.equal(emails.length,emailCount);
+      assert.equal((await post("access",payload,nonceCookie)).status,409);
+      assert.equal((await post("access",{...payload,email:"wrong@example.test"},nonce)).status,409);
+      assert.equal((await post("forget",{proof:payload.proof},nonce)).status,409);
+      assert.deepEqual(await (await post("access",payload,nonce)).json(),{ok:true});
+      console.log("PASS non-exportable device key restores diary after losing both cookies, no email, wrong key, replay and changed email rejected");
+      const rebound = (await phone.context().cookies()).find(c=>c.name===device.name);
+      assert.equal(rebound.value.split(".")[2],saved.certificate.split(".")[1]);
+      await phone.context().clearCookies();
+      await phone.goto(base+"/48-hour-analysis");
+      await phone.getByRole("button",{name:"Resume My Diary",pressed:true}).waitFor();
+      phone.once("dialog", dialog=>dialog.accept());
+      await phone.getByRole("button",{name:"Forget This Device"}).click();
+      await phone.getByRole("button",{name:"Start Your Free Analysis",pressed:true}).waitFor();
+      assert.equal(await inspectKey(),null);
+      assert.deepEqual(await (await post("access",resume,device.name+"="+rebound.value)).json(),{ok:true});
+      assert.equal((await query("select count(*) n from analysis48.diary"))[0].n, "1");
+      console.log("PASS Forget with both cookies absent erases browser key and revokes the matching device");
+    }
     await phone.close();
     console.log("PASS private confirmation, replacement link, independent device sessions and replay protection");
     assert.equal((await page.request.get(base + "/api/analysis")).status(), 401);

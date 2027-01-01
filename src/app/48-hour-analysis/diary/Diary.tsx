@@ -11,6 +11,7 @@ import {
 } from "@/lib/analysis/diary";
 import OfferComparison from "../../_components/OfferComparison";
 import Access, { ForgetDevice, request } from "../Access";
+import { clearBinding, enrol, saveBinding } from "../device";
 import Editor from "./Editor";
 import AssessmentReport from "./AssessmentReport";
 import ProfileForm from "./Profile";
@@ -66,11 +67,15 @@ export default function Diary() {
     setBusy(true);
     setError("");
     try {
-      const result = await request<State>(action, {
+      const keys = action === "redeem" ? await enrol() : undefined;
+      const result = await request<State & { certificate?: string }>(action, {
+        publicKey: keys?.publicKey,
         scope: diary?.scope,
         revision: diary?.revision,
         ...payload,
       });
+      if (action === "redeem") await saveBinding(keys?.key, result.certificate);
+      if (action === "forget") await clearBinding();
       if (action === "exit" || action === "forget") {
         location.replace("/48-hour-analysis");
         return;

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { clearBinding, hasBinding, makeProof } from "./device";
 import s from "./analysis.module.css";
 
 export async function request<T>(action: string, body?: unknown): Promise<T> {
@@ -33,12 +34,16 @@ export default function Access() {
   const [choice, setResume] = useState<boolean | null>(null);
   const [remembered, setRemembered] = useState(false);
   const [active, setActive] = useState(false);
-  const resume = choice ?? (remembered || active);
+  const [bound, setBound] = useState(false);
+  const resume = choice ?? (remembered || active || bound);
   async function forget() {
     setBusy(true);
     setError("");
     try {
-      await request("forget", {});
+      const proof = !active && !remembered ? await makeProof("forget") : undefined;
+      if (bound && !active && !remembered && !proof) throw Error("Reload this page to check device access.");
+      await request("forget", { proof });
+      await clearBinding();
       window.location.replace("/48-hour-analysis");
     } catch (e) {
       setError((e as Error).message);
@@ -53,6 +58,7 @@ export default function Access() {
         const state = res.ok ? await res.json() : {};
         setActive(state.active === true);
         setRemembered(state.remembered === true);
+        setBound(!state.active && !state.remembered && await hasBinding());
       } catch {
         if (!controller.signal.aborted) setActive(false);
       }
@@ -93,8 +99,10 @@ export default function Access() {
         setError("");
         setBusy(true);
         try {
+          const email = String(new FormData(e.currentTarget).get("email") ?? "");
+          const proof = resume && !active && !remembered ? await makeProof("access", email) : undefined;
           const result = await request<{ resumed?: boolean }>("access", {
-            email: new FormData(e.currentTarget).get("email"), consent: true, resume,
+            email, consent: true, resume, proof,
           });
           if (result.resumed) {
             window.location.assign("/48-hour-analysis/diary");
@@ -117,7 +125,7 @@ export default function Access() {
           Resume My Diary
         </button>
       </div>
-      <p aria-live="polite">{resume && (remembered || active)
+      <p aria-live="polite">{resume && (remembered || active || bound)
         ? "Enter your original email to reopen your saved diary on this browser without another link."
         : resume
         ? "Enter your original email. If this browser needs verification, open the private link once to remember it."
@@ -140,7 +148,7 @@ export default function Access() {
         By requesting a link you agree to receive access
         emails. <Link href="/privacy">Privacy and marketing preferences</Link>
       </p>
-      {(active || remembered) && <ForgetDevice busy={busy} forget={forget} />}
+      {(active || remembered || bound) && <ForgetDevice busy={busy} forget={forget} />}
     </form>
   );
 }
