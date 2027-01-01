@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { bounds, displayTime } from "@/lib/admin/dates";
-import { cards, type Fields, type Member, type Report } from "@/lib/admin/membership";
+import { cards, vipCard, type Fields, type Member, type Report } from "@/lib/admin/membership";
 import { useReport } from "./_components/useReport";
 import s from "./_components/Dashboard.module.css";
 
@@ -91,6 +91,20 @@ function RecordRow({ row: r, missing }: { row: Member; missing?: boolean }) {
         {r.order && <span>{r.tags.join(" · ")}</span>}
         {r.ended && <time>{displayTime(r.ended)}</time>}
       </summary>
+      {r.vip && (
+        <div className={s.vipDetails}>
+          <b>Active VIP membership</b>
+          {r.vip.periods.map((period, i) => (
+            <p key={i}>
+              {formatStatusLabel(period.plan)} · {period.amount && period.currency
+                ? period.currency + " " + period.amount : "Amount unavailable"} ·{" "}
+              {period.renew ? "Renews" : "Paid through"} {displayTime(period.end)} (Dubai)
+            </p>
+          ))}
+          <p>Personal coaching · {r.vip.designated == null
+            ? "Designation unavailable" : r.vip.designated ? "Designated" : "Not designated"}</p>
+        </div>
+      )}
       {r.id && (
         <Link
           href={"/admin/user/" + encodeURIComponent(r.id)}
@@ -155,15 +169,17 @@ const highlights = [
   providers, providers, providers,
   ["Active", "Linked", "Pending fulfilment"],
   ["Confirmed ended", "Billing failure", "Returned"],
+  providers,
 ];
 const descriptions = [
   "Eligible registered identities. Onboarding dates use profile updates. Paywall drop-offs mean onboarded without access.",
   "Current access follows the app entitlement check. Tier and grant labels are supporting evidence only.",
-  "Verified production app memberships. A member can hold multiple plans.",
+  "Verified paid app and VIP memberships. Each person counts once, even with multiple plans.",
   "Current monthly memberships by verified product. Open a member for renewal and price.",
   "Current annual memberships by verified product. Remaining days round up.",
-  "Verified live 42-day windows. Guests without an account match stay in order reconciliation. Elapsed time is not proof of completion.",
+  "Active participants have a verified purchase and a matching 42-day access period. See All orders & guests for pending access.",
   "Paid history and a confirmed cancellation followed by expiry on the same subscription, without a return. Dates use Dubai time.",
+  "Active VIP members with a verified paid subscription. Personal coaching is shown separately.",
 ];
 type Filters = Record<string, string>;
 const empty: Filters = {
@@ -248,7 +264,7 @@ export default function Members({ programme = false }: { programme?: boolean }) 
             return (
               <button
                 key={name}
-                className={s.card}
+                className={i === 6 ? s.card + " " + s.datedCard : s.card}
                 aria-expanded={card === i}
                 aria-controls={card === i ? "member-detail" : undefined}
                 onClick={() => open(i === card ? -1 : i)}
@@ -257,6 +273,11 @@ export default function Members({ programme = false }: { programme?: boolean }) 
                 {count == null
                   ? <small>{current || report.error ? "Unavailable" : "Loading…"}</small>
                   : <strong>{count.toLocaleString()}</strong>}
+                {i === 5 && summary && (
+                  <small>
+                    Active · {summary.sixWeek?.paidOrders ?? "—"} paid {summary.sixWeek?.paidOrders === 1 ? "order" : "orders"}
+                  </small>
+                )}
                 {i === 6 && current && (
                   <small>
                     {range.from.slice(8)}{" "}
@@ -356,7 +377,7 @@ export default function Members({ programme = false }: { programme?: boolean }) 
                   </button>
                 ))}
               </div>
-              {summary && card < 5 && (
+              {summary && (card < 5 || card === vipCard) && (
                 <small>
                   {summary.raw} profiles · {summary.excluded} excluded · {summary.rawAccess}{" "}
                   entitled before exclusions

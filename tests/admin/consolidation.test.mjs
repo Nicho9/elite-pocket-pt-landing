@@ -4,11 +4,21 @@ import fixtures from "./data.cjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
-const { m, f, dates, fixtures: sample } = fixtures;
+const { m, f, dates, fixtures: baseSample } = fixtures;
+function sample() {
+  const input = baseSample();
+  const { people, terms } = input.data;
+  Object.assign(people[1], { tier: "vip", designated: false });
+  Object.assign(people[14], { tier: "vip", designated: true });
+  Object.assign(terms[14], { plan: "monthly", sku: "vip-monthly", provider: "stripe" });
+  const [order] = input.orders;
+  Object.assign(people[19], { order: order.id, start: order.start, end: order.end });
+  return input;
+}
 const members = ({ data, orders }, q = {}) => m.membership(data, orders, new URLSearchParams(q));
 const finance = ({ source, orders }, view = "Billings", currency = "AED") =>
   f.calculate(source, orders, "2026-12-01", "2026-12-28", currency, view);
-for (const [i, count] of [46, 22, 14, 10, 5, 1, 2].entries()) {
+for (const [i, count] of [46, 22, 15, 11, 5, 1, 2, 2].entries()) {
   test(m.cards[i] + " reconciles through every page", () => {
     const input = sample(), summary = members(input), records = [];
     assert.equal(summary.rows.length, 0);
@@ -21,13 +31,13 @@ for (const [i, count] of [46, 22, 14, 10, 5, 1, 2].entries()) {
     assert.equal(new Set(records.map((x) => x.id)).size, count);
   });
 }
-test("Explicitly overlap plans, exclude VIP-only", () => {
+test("Count VIP subscriptions and deduplicate overlapping app plans", () => {
   const input = sample();
   assert.equal(members(input, { card: 2, tag: "Both intervals" }).matched, 1);
   input.data.terms[0].refund = true;
-  assert.equal(members(input).counts[2], 14);
+  assert.equal(members(input).counts[2], 15);
   input.data.terms[17].active = false;
-  assert.equal(members(input).counts[2], 13);
+  assert.equal(members(input).counts[2], 14);
 });
 test("Fraud, free periods and missing proof do not count", () => {
   const input = sample();
@@ -43,10 +53,11 @@ test("Search, excluded and adoption scopes remain independent", () => {
 test("No participant total with missing identity or one unavailable project", () => {
   const d = sample();
   d.orders[0].uid = null;
+  d.data.people[19].order = null;
   assert.equal(members(d).counts[5], null);
   d.orders = null;
   assert.equal(members(d).counts[5], null);
-  assert.equal(members(d).counts[2], 14);
+  assert.equal(members(d).counts[2], 15);
 });
 test("Duplicate guest orders, refunds and exclusive window", () => {
   const d = sample();
@@ -477,4 +488,125 @@ test("bank confirmation rejects unauthorised, altered and future requests and ca
   const other = { ...h.saved[0].body, reference: "second receipt" };
   assert.equal((await h.post({id:h.saved[0].id,revision:0,body:other})).status, 409);
   assert.equal(h.saved.length, 4);
+});
+
+test("Paid VIP roster includes legacy access, excludes free tiers and does not grant coaching", () => {
+  const d = sample();
+  d.data.people[16].designated = true; // An unpaid VIP tier with coaching.
+  const roster = () => members(d, { card: m.vipCard });
+  assert.deepEqual(roster().rows.map(r => [r.id, r.vip.designated]), [["member1", false], ["member14", true]]);
+  assert.equal(roster().rows[1].vip.periods[0].plan, "monthly");
+  assert.ok(roster().rows[1].tags.includes("Stripe"));
+  assert.ok(!roster().rows[1].tags.includes("No current payment"));
+  assert.equal(members(d, { card: 2 }).rows.some(r => r.vip), false);
+  const before = structuredClone(d);
+  const live = d.data.terms[14];
+  d.data.terms.push({ ...live }, { ...live, product: "app", key: "second-plan", provider: "apple" });
+  assert.deepEqual(roster().counts, members(before).counts);
+  assert.equal(roster().matched, 2);
+  assert.deepEqual(d.data.people, before.data.people);
+  d.data.people[14].access = false;
+  assert.equal(roster().total, 1);
+  assert.equal(members(d, { card: 2, tag: "Payment without access" }).matched, 1);
+  d.data.commercialUnavailable = true;
+  assert.equal(roster().counts[m.vipCard], null);
+  assert.ok(roster().unavailable);
+});
+
+test("Future VIP purchase, retries, cancellation, expiry and refund use verified periods and invoice IDs", () => {
+  const d = sample();
+  const { data, source } = d;
+  const term = { ...data.terms[14], id: "new", key: "subscription", kind: "discounted",
+    start: "2029-05-05T10:00:00Z", end: "2029-06-05T10:00:00Z", amount: "123.45", currency: "USD" };
+  data.asOf = source.asOf = term.start;
+  data.people.push({ ...data.people[14], id: "new" });
+  data.terms = [];
+  const totals = () => {
+    const c = members(d).counts;
+    return [c[2], c[3], c[4], c[m.vipCard]];
+  };
+  assert.deepEqual(totals(), [0, 0, 0, 0]);
+  data.terms = [term];
+  assert.deepEqual(totals(), [1, 1, 0, 1]);
+  const charge = { ...term, key: "invoice-A", purchased: term.start, current: true, channel: "stripe" };
+  source.entries = [];
+  source.ads = [];
+  source.sales = [charge, { ...charge }];
+  const order = { ...d.orders[0], offer: "vip", paid: term.start, cents: 12345 };
+  const bill = () => f.calculate(source, [order], "2029-05-01", "2029-05-05", "USD", "Billings");
+  assert.equal(bill().totals.income, 12345);
+  assert.equal(bill().totals.mrr, 12345);
+  term.renew = charge.renew = false;
+  assert.equal(bill().coverage.mrr.count, 0);
+  assert.deepEqual(totals(), [1, 1, 0, 1]); // Already paid through the exclusive end.
+  data.asOf = term.end;
+  assert.deepEqual(totals(), [0, 0, 0, 0]);
+  data.asOf = term.start;
+  for (const invalid of [{ refund: true }, { status: "free" }, { active: false }, { paying: false },
+    { verified: false }, { kind: "introductory_trial" }, { kind: "free_voucher" }, { start: term.end }]) {
+    data.terms = [{ ...term, ...invalid }];
+    assert.deepEqual(totals(), [0, 0, 0, 0]);
+  }
+  charge.renew = true;
+  charge.refund = true;
+  assert.equal(bill().coverage.mrr.count, 0);
+  assert.ok(bill().missing.some(w => w.includes("Refund flagged")));
+});
+
+test("Future transformation is a single purchase before activation, never recurring income", () => {
+  const d = sample();
+  const { data, source } = d;
+  source.sales = []; source.entries = []; source.ads = [];
+  const order = { ...d.orders[0], id: "future", receipt: "payment-A", uid: null, guest: true,
+    fulfilled: null, cents: 8888, paid: "2029-05-02T02:00:00Z", registered: "2029-05-02T01:58:00Z",
+    start: "2029-05-04T20:00:00Z", end: "2029-06-15T20:00:00Z" };
+  d.orders = [order, order];
+  const person = data.people[19];
+  data.asOf = source.asOf = order.paid;
+  const report = () => members(d, { card: 5, scope: "orders" });
+  const bill = () => f.calculate(source, d.orders, "2029-05-01", "2029-05-02", "USD", "Billings");
+  assert.equal(report().counts[5], 0);
+  assert.deepEqual(report().sixWeek, { registrations: 1, paidOrders: 1 });
+  assert.equal(report().matched, 1);
+  assert.equal(bill().totals.income, 8888);
+  assert.equal(bill().coverage.mrr.count, 0);
+  data.asOf = order.start;
+  order.uid = person.id;
+  assert.equal(report().counts[5], 0);
+  assert.ok(report().rows[0].tags.includes("Pending fulfilment"));
+  Object.assign(person, { order: order.id, start: order.start, end: order.end });
+  assert.equal(report().counts[5], 1);
+  assert.equal(report().rows[0].tags.includes("Pending fulfilment"), false);
+  data.asOf = order.end;
+  assert.equal(report().counts[5], 0);
+  assert.equal(report().sixWeek.paidOrders, 1);
+  data.asOf = order.start;
+  person.revoked = data.asOf;
+  assert.equal(report().counts[5], 0);
+  person.revoked = null;
+  for (const state of ["cancelled", "refunded"]) {
+    order.state = state;
+    assert.equal(report().counts[5], 0);
+    assert.equal(report().sixWeek.paidOrders, 0);
+  }
+  assert.ok(bill().missing.some(w => w.includes("Refund flagged")));
+  order.state = "open"; order.verified = false;
+  assert.equal(bill().coverage.income.count, 0);
+  assert.equal(report().counts[5], 0);
+});
+
+test("Cancelled VIP membership needs confirmed expiry, and a later paid return clears the loss", () => {
+  const d = sample();
+  const { data } = d;
+  const term = { ...data.terms[14], renew: false, end: "2026-12-20T10:00:00Z" };
+  data.terms = [term];
+  data.payments = [{ ...term, at: term.start }];
+  data.history = [{ ...term, at: "2026-12-16T10:00:00Z", type: "cancellation" }];
+  assert.equal(members(d).counts[6], 0);
+  data.history.push({ ...term, at: term.end, type: "expiration" });
+  assert.equal(members(d).counts[6], 1);
+  assert.equal(members(d).counts[m.vipCard], 0);
+  data.terms.push({ ...term, key: "return", start: term.end, end: "2027-01-20T10:00:00Z" });
+  assert.equal(members(d).counts[6], 0);
+  assert.equal(members(d).counts[m.vipCard], 1);
 });

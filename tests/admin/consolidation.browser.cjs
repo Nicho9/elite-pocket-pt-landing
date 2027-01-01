@@ -6,6 +6,10 @@ async function run() {
   const { m, f, expenses, fixtures } = (await import("./data.cjs")).default;
   const dir = process.env.ADMIN_EVIDENCE;
   const { source, data, orders } = fixtures();
+  Object.assign(data.people[1], { tier: "vip", designated: false });
+  Object.assign(data.people[14], { tier: "vip", designated: true });
+  Object.assign(data.terms[14], { plan: "monthly", provider: "stripe", sku: "vip-monthly" });
+  Object.assign(data.people[19], { order: orders[0].id, start: orders[0].start, end: orders[0].end });
   const registrations = [
     ...orders,
     { ...orders[0], id: "future", uid: "member20", start: "2027-01-01T00:00:00Z", end: "2027-02-12T00:00:00Z" },
@@ -28,6 +32,8 @@ async function run() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE });
   try {
     const { page, context, state } = await fixture(browser);
+    // Use the same reporting month as the synthetic cancellations and finance entries.
+    await page.clock.setFixedTime(new Date(data.asOf));
     page.setDefaultTimeout(60000);
     page.on("pageerror", (e) => console.error(e.message));
     let saves = 0, interrupt = false, missing = false;
@@ -194,12 +200,12 @@ async function run() {
         if (i === 5) await page.getByText("Loading financial evidence…").waitFor({ state: "hidden" });
         if (i === 0 || i === 5) {
           const tiles = page.locator("main button[aria-expanded]:has(>span:first-child)");
-          assert.equal(await tiles.count(), i === 0 ? 7 : 6);
+          assert.equal(await tiles.count(), i === 0 ? 8 : 6);
           const tops = await tiles.evaluateAll((buttons) => buttons.map((el) => el.offsetTop));
           assert.deepEqual(tops, [...tops].sort((a, b) => a - b), "Visual order follows keyboard order");
           if (width === 1440) {
             assert.deepEqual(Object.values(Object.groupBy(tops, (y) => y)).map((a) => a.length),
-              i === 0 ? [4, 3] : [3, 3]);
+              i === 0 ? [4, 4] : [3, 3]);
             assert.ok((await tiles.first().boundingBox()).height >= 165);
           }
           if (i === 5) {
@@ -248,7 +254,9 @@ async function run() {
         }
         if (i === 0 && [1440, 390].includes(width)) {
           const cards = page.locator("main button[aria-expanded]");
-          assert.equal(await cards.count(), 7);
+          assert.equal(await cards.count(), 8);
+          assert.match(await cards.nth(5).innerText(), /2 paid orders/);
+          assert.equal(await cards.nth(5).locator("strong").textContent(), "1");
           for (const [j, title] of m.cards.entries()) {
             const button = cards.nth(j);
             assert.ok((await button.innerText()).includes(title));
@@ -283,11 +291,18 @@ async function run() {
               await detail.getByRole("heading", { name: "Subscription evidence" }).first().waitFor();
               await detail.locator("summary").filter({ hasText: "Payment history" }).first().click();
             }
+            if (j === m.vipCard) {
+              assert.equal(n, 2);
+              await detail.getByText("Personal coaching · Not designated", { exact: true }).waitFor();
+              await summaries.nth(1).locator("summary").first().click();
+              await detail.getByText("Personal coaching · Designated", { exact: true }).waitFor();
+              assert.match(await summaries.nth(1).innerText(), /Monthly · AED 600/);
+            }
             if (j === 2) {
               await detail.getByRole("button", { name: /^Monthly/ }).click();
-              await detail.getByText("10 of 14 records", { exact: true }).waitFor();
+              await detail.getByText("11 of 15 records", { exact: true }).waitFor();
               await detail.getByRole("button", { name: "Clear filters" }).click();
-              await detail.getByText("14 of 14 records", { exact: true }).waitFor();
+              await detail.getByText("15 of 15 records", { exact: true }).waitFor();
               const row = detail.locator("details:has(> summary > span > b)").first();
               if (!(await row.evaluate((el) => el.open))) await row.locator("summary").first().click();
             }
@@ -309,7 +324,7 @@ async function run() {
           interrupt = true;
           await page.getByRole("button", { name: "Refresh", exact: true }).click();
           await page.getByText(/Last successful totals shown/).waitFor();
-          assert.match(await cards.last().innerText(), /Unavailable/);
+          assert.match(await cards.nth(6).innerText(), /Unavailable/);
           interrupt = false;
           await page.getByRole("button", { name: "Refresh", exact: true }).click();
           await page.locator("summary").filter({ hasText: "Demo member 20" }).first().waitFor();

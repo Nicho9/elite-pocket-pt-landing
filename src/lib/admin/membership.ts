@@ -9,7 +9,10 @@ export const cards = [
   "Yearly Paid",
   "Six-Week Transformations",
   "Cancelled",
+  "VIP Clients",
 ] as const;
+export const vipCard = cards.indexOf("VIP Clients");
+const commercialCards = [2, 3, 4, 6, vipCard];
 export type Fields = Record<string, string | boolean | number | null>;
 type Term = {
   id: string;
@@ -97,6 +100,10 @@ export type Member = {
   events: Fields[];
   payments: Fields[];
   order?: Fields;
+  vip?: {
+    designated: boolean | null;
+    periods: Pick<Term, "plan" | "currency" | "amount" | "renew" | "end">[];
+  };
   ended?: string;
   eligible: boolean;
   access: boolean;
@@ -217,6 +224,7 @@ export const facets = [
     "Linked",
     "Unmatched",
     "Pending fulfilment",
+    "Paid",
     "Programme elapsed",
     "Cancelled",
     "Refunded",
@@ -240,6 +248,7 @@ export const facets = [
 ];
 export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchParams): Report {
   const now = ms(data.asOf), today = day(now), card = Number(q.get("card") ?? -1);
+  const scope = q.get("scope") || "headline";
   const from = q.get("from") || bounds("Monthly", today).from, to = q.get("to") || today;
   const T = byPerson(data.terms), E = byPerson(data.history), P = byPerson(data.payments);
   const sets: Member[][] = cards.map(() => []),
@@ -259,8 +268,11 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
       terms = T.get(p.id) ?? [],
       events = E.get(p.id) ?? [],
       payments = P.get(p.id) ?? [];
-    const app = terms.filter((t) => t.product === "app"), live = app.filter((t) => paid(t, data.asOf));
-    const commercial = app.filter((t) => t.verified).map((t) => ({
+    const subscriptions = terms.filter((t) => t.product === "app" || t.product === "vip");
+    const live = subscriptions.filter((t) => paid(t, data.asOf));
+    // A paid legacy app plan can carry VIP access. A coaching designation alone cannot prove payment.
+    const vip = live.length > 0 && p.tier === "vip" && p.status === "active" && p.access;
+    const commercial = subscriptions.filter((t) => t.verified).map((t) => ({
       provider: t.provider,
       kind: t.kind,
       payment_status: t.status,
@@ -308,9 +320,9 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     add("Renewal unknown", live.some((t) => t.renew == null));
     add("Pending cancellation", live.some((t) => t.renew === false) || p.pending);
     add("Cancel at period end", p.pending);
-    add("Refund history", payments.some((x) => x.refund) || app.some((x) => x.refund));
-    const appKeys = new Set(app.map((t) => t.provider + ":" + t.key));
-    const timeline = events.filter((e) => appKeys.has(e.provider + ":" + e.key)).sort((a, b) =>
+    add("Refund history", payments.some((x) => x.refund) || subscriptions.some((x) => x.refund));
+    const subscriptionKeys = new Set(subscriptions.map((t) => t.provider + ":" + t.key));
+    const timeline = events.filter((e) => subscriptionKeys.has(e.provider + ":" + e.key)).sort((a, b) =>
       ms(b.at) - ms(a.at)
     );
     const last = timeline.find((e) => e.type === "expiration");
@@ -332,11 +344,11 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
         r.provider === last.provider && r.key === last.key && r.refund === false && Number(r.amount) > 0 &&
         ["discounted", "full_price"].includes(r.kind) && ms(r.at || r.verifiedAt) <= ms(last.at)
       );
-      const effective = app.find((t) => t.provider === last.provider && t.key === last.key);
+      const effective = subscriptions.find((t) => t.provider === last.provider && t.key === last.key);
       if (
         cancel && before[0] === cancel && evidence && effective && !effective.refund &&
         ms(effective.end) <= now &&
-        !app.some((t) => t.paying && !t.refund && ms(t.end) > ms(last.at)) && !terms.some((t) =>
+        !subscriptions.some((t) => t.paying && !t.refund && ms(t.end) > ms(last.at)) && !terms.some((t) =>
           t.product === "unknown" && paid(t, data.asOf)
         )
       ) {
@@ -403,12 +415,23 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     if (live.length) sets[2].push(member);
     if (monthly) sets[3].push(member);
     if (annual) sets[4].push(member);
+    if (vip) {
+      if (card === vipCard && scope === "headline") {
+        member.vip = {
+          designated: p.designated ?? null,
+          periods: live.map(({ plan, currency, amount, renew, end }) => ({ plan, currency, amount, renew, end })),
+        };
+      }
+      sets[vipCard].push(member);
+    }
     if (ended && day(ended) >= from && day(ended) <= to) sets[6].push(member);
     if (facets[4].some((label) => tags.has(label))) loss.push(member);
   }
   let unresolved = !orders, paidOrders = 0;
   const roster: Member[] = [], unique = new Set<string>();
-  for (const o of orders ?? []) {
+  // Intake may include guests. Purchases are orders, active participants are distinct accounts.
+  const bookings = new Map(orders?.filter((o) => o.offer === "challenge").map((o) => [o.id, o]));
+  for (const o of bookings.values()) {
     const links = linked.get(o.id) ?? [], id = o.uid || links[0]?.id || "", p = peopleById.get(id);
     const match = !!p && links.length <= 1 && (!links.length || links[0].id === id);
     const tags = new Set<string>([match ? "Linked" : "Unmatched"]);
@@ -417,7 +440,11 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     if (paidOrder) paidOrders++;
     const revoked = p?.order === o.id && p.revoked;
     const validWindow = ms(o.end) - ms(o.start) === 42 * 86400000;
-    const active = paidOrder && !revoked && validWindow && ms(o.start) <= now && now < ms(o.end);
+    const granted = match && p?.order === o.id && !revoked &&
+      ms(p.start) === ms(o.start) && ms(p.end) === ms(o.end);
+    const inWindow = validWindow && ms(o.start) <= now && now < ms(o.end);
+    const active = paidOrder && granted && inWindow && p.access;
+    if (paidOrder) tags.add("Paid");
     if (o.state === "refunded") tags.add("Refunded");
     else if (o.removed || revoked || ["cancelled", "ended"].includes(o.state)) tags.add("Cancelled");
     else if (o.state === "review" || o.state === "paid" && (!paidOrder || !validWindow)) {
@@ -425,8 +452,10 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
       if (o.state === "paid") unresolved = true;
     } else if (!paidOrder) tags.add("Unpaid");
     else if (active) tags.add("Active");
-    else tags.add(ms(o.start) > now ? "Awaiting start" : "Programme elapsed");
-    if (paidOrder && !o.fulfilled) tags.add("Pending fulfilment");
+    else if (!inWindow) tags.add(ms(o.start) > now ? "Awaiting start" : "Programme elapsed");
+    if (paidOrder && validWindow && !revoked && now < ms(o.end) && (!granted || (inWindow && !p?.access))) {
+      tags.add("Pending fulfilment");
+    }
     if (match && paidOrder) {
       for (const r of P.get(id) ?? []) {
         if (
@@ -448,7 +477,7 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
       payments: [],
     };
     roster.push(row);
-    if (active && !match) unresolved = true;
+    if (paidOrder && inWindow && !match && (o.fulfilled || links.length)) unresolved = true;
     if (active && match && !unique.has(id)) {
       sets[5].push(row);
       unique.add(id);
@@ -457,13 +486,12 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
   for (const p of data.people) {
     if (
       p.order && !p.revoked && ms(p.start) <= now && ms(p.end) > now &&
-      !orders?.some((o) => o.id === p.order && o.state === "paid")
+      !bookings.has(p.order)
     ) unresolved = true;
   }
   const counts = sets.map((rows, i) =>
-    i === 5 && unresolved || (missing || unknownPaid) && [2, 3, 4, 6].includes(i) ? null : rows.length
+    i === 5 && unresolved || (missing || unknownPaid) && commercialCards.includes(i) ? null : rows.length
   );
-  const scope = q.get("scope") || "headline";
   const records = card < 0
     ? []
     : scope === "orders" && card === 5
@@ -479,7 +507,7 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     : sets[card];
   const labels = facets[card === 0 ? 0 : card === 1 ? 1 : card === 5 ? 3 : card === 6 ? 4 : 2];
   const unavailable = (!orders && card === 5) ||
-    (missing && [2, 3, 4, 6].includes(card) && ["headline", "events"].includes(scope));
+    (missing && commercialCards.includes(card) && ["headline", "events"].includes(scope));
   const trends: Record<string, number> = {};
   for (const r of records) {
     const at = card === 6 ? r.ended : card === 5 ? r.order?.registered : r.profile.created_date;
@@ -509,7 +537,7 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     counts,
     // Intake rows can include guests and repeat purchases. Only counts[5] deduplicates participants.
     sixWeek: orders ? {
-      registrations: orders.every((o) => ms(o.registered) <= now) ? orders.length : null,
+      registrations: [...bookings.values()].every((o) => ms(o.registered) <= now) ? bookings.size : null,
       paidOrders,
     } : null,
     scope,
