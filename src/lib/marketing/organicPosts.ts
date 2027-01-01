@@ -5,7 +5,11 @@ export type PostPublication = {
   asset_id: string;
   platform: string;
   published_at: string | null;
+  /** Provider publishing operation. Never a native publication identifier. */
   post_id: string | null;
+  native_id?: string | null;
+  permalink?: string | null;
+  original_content_id?: string | null;
   reviewed_original_id?: string;
   format: string | null;
   caption: string | null;
@@ -31,6 +35,43 @@ export function sumViews(rows: PostPublication[]) {
     views: values.length ? values.reduce((a, b) => a + b, 0) : null,
     partial: values.length < rows.length,
   };
+}
+
+// The database enforces (account, native post) uniqueness. Defend against
+// replayed pages and observations here too, before computing any subtotals.
+function latestPublications(input: PostPublication[]) {
+  const observed = (date: string | null) => Date.parse(date ?? "") || 0;
+  const newest = (a: PostPublication, b: PostPublication) =>
+    Number(b.views != null) - Number(a.views != null) ||
+    (observed(b.source_as_of) || observed(b.observed_at)) - (observed(a.source_as_of) || observed(a.observed_at)) ||
+    observed(b.observed_at) - observed(a.observed_at) || b.id.localeCompare(a.id);
+  const byId = new Map<string, PostPublication>();
+  const byNative = new Map<string, PostPublication>();
+  function collect(map: Map<string, PostPublication>, key: string, row: PostPublication) {
+    const old = map.get(key);
+    if (!old) { map.set(key, row); return; }
+    const [latest, previous] = [old, row].sort(newest);
+    map.set(key, {
+      ...latest,
+      native_id: latest.native_id || previous.native_id,
+      original_content_id: latest.original_content_id || previous.original_content_id,
+      permalink: latest.permalink || previous.permalink,
+      thumbnail_url: latest.thumbnail_url || previous.thumbnail_url,
+      thumbnail_alternate: latest.thumbnail_alternate || previous.thumbnail_alternate,
+      preview_url: latest.preview_url || previous.preview_url,
+      caption: latest.caption || previous.caption,
+      published_at: latest.published_at || previous.published_at,
+    });
+  }
+  for (const row of input) {
+    collect(byId, row.id, row.views != null && (!Number.isSafeInteger(row.views) || row.views < 0)
+      ? { ...row, views: null } : row);
+  }
+  for (const row of byId.values()) {
+    const key = row.native_id ? JSON.stringify([row.platform, row.account_id, row.native_id]) : row.id;
+    collect(byNative, key, row);
+  }
+  return [...byNative.values()];
 }
 
 const media = (row: PostPublication) => row.format === "reel" ? "video" : row.format;
@@ -61,14 +102,24 @@ function sameCaption(a: string[], b: string[], comparableVideo: boolean, hours: 
 type Candidate = { row: PostPublication; words: string[] };
 function compatible(a: Candidate[], b: Candidate[]) {
   const rows = [...a, ...b].map(c => c.row);
+  // A persisted original is authoritative. Never let a weak caption match
+  // bridge it to another original, even when the captions are identical.
+  if (rows.some(row => row.original_content_id)) return false;
   const format = media(rows[0]);
   if (!format || format === "story" || rows.some(r => media(r) !== format || !Number.isFinite(time(r)))) return false;
-  if (new Set(rows.map(r => r.account_id)).size !== rows.length) return false;
   const dates = rows.map(time);
   const hours = (Math.max(...dates) - Math.min(...dates)) / 3600000;
   if (hours > 30 * 24) return false;
   const lengths = rows.flatMap(r => r.duration_seconds && r.duration_seconds > 0 ? [r.duration_seconds] : []);
   if (lengths.length > 1 && Math.max(...lengths) - Math.min(...lengths) > 1.5) return false;
+  // Reports captured before original IDs were introduced can contain both a
+  // direct cross-post and a scheduled copy on the same Page. Require an
+  // independent match across accounts before bridging these older groups.
+  if (new Set(rows.map(r => r.account_id)).size !== rows.length) {
+    return format === "video" && rows.some(r => r.post_id) && a.some(x => b.some(y =>
+      x.row.account_id !== y.row.account_id && !!x.row.duration_seconds && !!y.row.duration_seconds &&
+      x.words.length >= 24 && x.words.join(" ") === y.words.join(" ")));
+  }
   // Simultaneous Meta cross-posts sometimes have a short, identical caption.
   // Compare the entire original text, including links, numbers and punctuation.
   if (hours <= 30 / 3600 && rows.length === 2 &&
@@ -92,7 +143,7 @@ function displayTitle(rows: PostPublication[]) {
 function tile(group: Candidate[], inferred: boolean) {
   const rows = group.map(c => c.row).sort(byDate);
   return {
-    id: rows[0].id, rows, inferred, title: displayTitle(rows), published: rows[0].published_at,
+    id: rows[0].original_content_id ?? rows[0].id, rows, inferred, title: displayTitle(rows), published: rows[0].published_at,
     format: media(rows[0]), ...sumViews(rows),
     breakdown: platforms.map(platform => {
       const copies = rows.filter(r => r.platform === platform);
@@ -103,13 +154,34 @@ function tile(group: Candidate[], inferred: boolean) {
 
 export type OriginalPost = ReturnType<typeof tile>;
 
+// Preserve configured account IDs, even when a channel has no publication.
+export function accountBreakdown<T extends { id: string; platform: string; native_id: string }>(
+  post: OriginalPost, roster: T[],
+) {
+  const rank = (a: T) => {
+    switch (a.platform) {
+      case "instagram": return a.native_id === "29533798776300357" ? 0 : 1;
+      case "facebook": return a.native_id === "116163783456917" ? 3 : 2;
+      case "tiktok": return 4;
+      case "youtube": return 5;
+      default: return 6;
+    }
+  };
+  return [...roster].sort((a,b) => rank(a) - rank(b)).map(account => {
+    const copies = post.rows.filter(row => row.account_id === account.id);
+    return { account, copies, ...sumViews(copies) };
+  });
+}
+
 export function originalPosts(publications: PostPublication[]) {
   // First join explicit links, including bridges between a shared asset and a
   // provider post. Key by publication ID so a repeated row cannot inflate views.
   const links = new Map<string, Candidate[]>();
-  const unique = [...new Map(publications.map(r => [r.id, r])).values()].sort(byDate);
+  const unique = latestPublications(publications).sort(byDate);
   function keys(r: PostPublication) {
-    const result = ["asset:" + r.asset_id, "publication:" + r.id];
+    if (r.original_content_id) return ["original:" + r.original_content_id];
+    const result = ["publication:" + r.id];
+    if (r.asset_id) result.push("asset:" + r.asset_id);
     if (r.post_id) result.push("post:" + r.post_id);
     if (r.reviewed_original_id) result.push("publication:" + r.reviewed_original_id);
     return result;

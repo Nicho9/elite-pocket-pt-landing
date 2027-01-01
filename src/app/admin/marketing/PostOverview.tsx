@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import { safePublicationUrl, syncLabel, type SocialAccount } from "../../../lib/marketing/organic";
 import {
-  originalPosts, platformNames, sumViews, type OriginalPost, type Platform, type PostPublication,
+  accountBreakdown, originalPosts, platformNames, type OriginalPost, type Platform, type PostPublication,
 } from "../../../lib/marketing/organicPosts";
 
 const date = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "short", year: "numeric" });
@@ -69,9 +69,52 @@ function Preview({ post }: { post: OriginalPost }) {
   </div>;
 }
 
+function AccountRows({ post, accounts, open, active }: {
+  post: OriginalPost; accounts: SocialAccount[]; open: (id: string) => void; active?: string;
+}) {
+  return <div className={active ? "divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4" :
+    "mx-4 divide-y divide-slate-100 border-t border-slate-100 pb-2"}>
+    {accountBreakdown(post, accounts).map(({ account, copies, views: count, partial }) => {
+      const platform = account.platform as Platform;
+      const status = !copies.length ? "No publication" : count == null ? "Views unavailable" :
+        views(count) + (partial ? " known views" : " views");
+      const label = [platformNames[platform], account.name, status].join(" · ");
+      const selected = copies.some(row => row.id === active);
+      return <div key={account.id} data-account={account.id} className={active ? "py-2" : "py-0.5"}>
+        <button type="button" aria-label={label} title={label} disabled={!copies.length}
+          onClick={() => open(copies[0].id)}
+          className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-sm enabled:cursor-pointer enabled:hover:bg-blue-50 enabled:hover:text-blue-700 disabled:text-slate-500 [&>svg]:shrink-0 ${selected ? "font-semibold text-blue-700" : ""}`}>
+          <Icon platform={platform}/>
+          <span className="min-w-0 wrap-anywhere">{account.name}</span>
+          {copies.length > 1 && <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{copies.length} posts</span>}
+          <span className="ml-auto font-semibold tabular-nums">{count == null
+            ? <span className="text-xs font-normal">{status}</span> : views(count) + (partial ? "+" : "")}</span>
+        </button>
+        {(active || copies.length > 1) && copies.map((row, index) => {
+          const url = safePublicationUrl(row.permalink);
+          const name = copies.length > 1 ? "Post " + (index + 1) : "Post";
+          return <div key={row.id} data-publication={row.id}
+            className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-8 pr-1 text-xs">
+            {url ? <a href={url} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${account.name} ${name} in ${platformNames[platform]}`}
+              className="font-medium text-blue-700 hover:underline">{name} ↗</a>
+              : <span className="text-slate-500">{name} · No link</span>}
+            {row.published_at && <span className="text-slate-500">{sync.format(new Date(row.published_at))}</span>}
+            <button type="button" aria-pressed={row.id === active} onClick={() => open(row.id)}
+              aria-label={`View analytics for ${account.name} ${name}`}
+              className="ml-auto rounded-md px-2 py-1.5 font-medium text-slate-700 tabular-nums hover:bg-blue-50 aria-pressed:bg-blue-50 aria-pressed:text-blue-700">
+              {row.views == null ? "Views unavailable" : views(row.views) + " views"} ›
+            </button>
+          </div>;
+        })}
+      </div>;
+    })}
+  </div>;
+}
+
 function Card({ post, accounts, open }: { post: OriginalPost; accounts: SocialAccount[]; open: (id: string) => void }) {
   return <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-md">
-    <button type="button" className="group flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-offset-[-3px] [&>div]:w-full" onClick={() => open(post.id)}>
+    <button type="button" className="group flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-offset-[-3px] [&>div]:w-full" onClick={() => open(post.rows[0].id)}>
       <Preview post={post} />
       <div className="px-5 pt-4 pb-3">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
@@ -83,33 +126,7 @@ function Card({ post, accounts, open }: { post: OriginalPost; accounts: SocialAc
         <span className="mt-2 line-clamp-2 min-h-12 text-lg leading-6 font-semibold tracking-tight wrap-anywhere group-hover:text-blue-700">{post.title}</span>
       </div>
     </button>
-    <div className="mx-4 divide-y divide-slate-100 border-t border-slate-100 pb-2">
-      {post.breakdown.map(({ platform, copies, views: count, partial }) => {
-        const channels = accounts.filter(account => account.platform === platform);
-        const multiple = channels.length > 1;
-        return <div key={platform} className={multiple ? "py-1.5" : "py-0.5"}>
-          {multiple && <div className="flex items-center gap-2 px-1 py-1 text-sm font-semibold">
-            <Icon platform={platform}/>{platformNames[platform]}
-            <span className="ml-auto tabular-nums">{views(count)}{partial && count != null && "+"}</span>
-          </div>}
-          {channels.map(channel => {
-            const rows = copies.filter(row => row.account_id === channel.id);
-            const total = sumViews(rows);
-            const value = views(total.views) + (total.partial && total.views != null ? "+" : "");
-            const status = !rows.length ? "No publication" : total.views == null ? "Views unavailable" :
-              views(total.views) + (total.partial ? " known views" : " views");
-            const label = [platformNames[platform], channel.name, status].join(" · ");
-            return <button type="button" key={channel.id} aria-label={label} title={label}
-              disabled={!rows.length} onClick={() => open(rows[0].id)}
-              className={`flex w-full items-center gap-2 rounded-lg pr-1 text-left text-sm enabled:cursor-pointer enabled:hover:bg-blue-50 enabled:hover:text-blue-700 disabled:text-slate-500 ${multiple ? "min-h-8 pl-8 text-slate-700" : "min-h-10 pl-1"}`}>
-              {!multiple && <Icon platform={platform}/>}
-              <span className="min-w-0 wrap-anywhere">{channel.name}</span>
-              <span className="ml-auto font-semibold tabular-nums">{value}</span>
-            </button>;
-          })}
-        </div>;
-      })}
-    </div>
+    <AccountRows post={post} accounts={accounts} open={open} />
   </article>;
 }
 
@@ -154,23 +171,9 @@ export default function PostOverview({ accounts, publications, loading, failed, 
     </div>
     <div className="space-y-1 text-sm text-slate-600">
       {sourceDates.length > 0 && <p>Provider timestamps · {sync.formatRange(Math.min(...sourceDates), Math.max(...sourceDates))} Dubai</p>}
-      {selected.inferred && <p>Some copies were matched by caption and publication date. Select an account to check the original.</p>}
+      {selected.inferred && <p>Some copies were matched using publication metadata. Select a post to check the original.</p>}
     </div>
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-      {accounts.flatMap(a => {
-        const copies = selected.rows.filter(r => r.account_id === a.id);
-        return (copies.length ? copies : [null]).map(row =>
-          <button type="button" key={row?.id ?? a.id} disabled={!row} aria-pressed={row?.id === active.id}
-          className="rounded-xl border border-slate-200 bg-white p-3 text-left enabled:hover:border-blue-400 disabled:opacity-60 aria-pressed:border-blue-600 aria-pressed:bg-blue-50"
-          onClick={() => row && open(row.id)}>
-          <span className="flex items-center gap-2 font-semibold"><Icon platform={a.platform as Platform}/>{row ? views(row.views) : "—"}<span className="sr-only">{a.platform}</span></span>
-          <span className="mt-2 block text-xs wrap-anywhere">{a.name}</span>
-          {!row && <span className="text-xs text-slate-500">No publication</span>}
-          {row && row.views == null && <span className="text-xs text-slate-500">Views unavailable</span>}
-          </button>
-        );
-      })}
-    </div>
+    <AccountRows post={selected} accounts={accounts} open={open} active={active.id} />
     {detail(account, active.id, close)}
   </section>;
 
