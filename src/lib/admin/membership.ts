@@ -265,7 +265,7 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
   const unknownPaid = data.terms.some((t) =>
     paid(t, data.asOf) && t.product === "unknown" && peopleById.get(t.id)?.eligible
   );
-  for (const p of data.people) {
+  for (const p of peopleById.values()) {
     if (p.order) linked.set(p.order, [...(linked.get(p.order) || []), p]);
     const profile = p.profile ?? {},
       terms = T.get(p.id) ?? [],
@@ -288,16 +288,17 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     const add = (name: string, yes: unknown) => {
       if (yes) tags.add(name);
     };
-    // Prepaid passes belong to Yearly Paid only. They have no recurring billing or renewal lifecycle.
+    // Classify once per account. A prepaid year counts as paid without creating a renewal lifecycle.
     const band = !missing && p.access && data.bandAnnual?.[p.id];
-    const showBand = card === 4 && band;
-    const monthly = live.some((t) => t.plan === "monthly"), annual = live.some((t) => t.plan === "annual");
-    const paidHere = live.length > 0 || !!showBand;
-    add("Paid", paidHere);
+    const monthly = live.some((t) => t.plan === "monthly");
+    const annual = !!band || live.some((t) => t.plan === "annual");
+    const isPaid = !!band || live.length > 0;
+    const showBand = [2, 3, 4].includes(card) && band;
+    add("Paid", isPaid);
     add("Monthly", monthly);
-    add("Annual", annual || showBand);
-    add("Both intervals", monthly && (annual || showBand));
-    add("Stripe", showBand);
+    add("Annual", annual);
+    add("Both intervals", monthly && annual);
+    add("Stripe", band);
     add("Stripe prepaid annual", showBand);
     add("Unknown plan", live.some((t) => !["monthly", "annual"].includes(t.plan)));
     for (
@@ -323,8 +324,8 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     add("Six-week", p.order && !p.revoked && ms(p.start) <= now && ms(p.end) > now);
     add("Unknown reason", p.access && !tags.size);
     add("Active status", p.status === "active");
-    add("No current payment", !missing && p.access && !paidHere);
-    add("Manual or legacy · unconfirmed", !missing && p.access && !paidHere && p.status === "active");
+    add("No current payment", !missing && p.access && !isPaid);
+    add("Manual or legacy · unconfirmed", !missing && p.access && !isPaid && p.status === "active");
     add("Payment without access", !p.access && live.length);
     add("Renewal unknown", live.some((t) => t.renew == null));
     add("Pending cancellation", live.some((t) => t.renew === false) || p.pending);
@@ -428,9 +429,9 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     }
     sets[0].push(member);
     if (p.access) sets[1].push(member);
-    if (live.length) sets[2].push(member);
+    if (isPaid) sets[2].push(member);
     if (monthly) sets[3].push(member);
-    if (annual || band) sets[4].push(member);
+    if (annual) sets[4].push(member);
     if (vip) {
       if (card === vipCard && scope === "headline") {
         member.vip = {
