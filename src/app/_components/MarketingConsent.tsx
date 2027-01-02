@@ -10,6 +10,8 @@ export default function MarketingConsent() {
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [behaviourEnabled, setBehaviourEnabled] = useState(false);
+  const [behaviour, setBehaviour] = useState(false);
   const [share, setShare] = useState(false);
   const [error, setError] = useState("");
 
@@ -32,6 +34,8 @@ export default function MarketingConsent() {
           ? data.consent
           : "undecided";
 
+        setBehaviourEnabled(data.behaviourEnabled === true);
+        setBehaviour(data.behaviour === true);
         setShare(data.sharing === true);
         setOpen(value === "undecided" && data.enabled !== false);
         setLoaded(data.enabled !== false || value === "accepted");
@@ -52,6 +56,7 @@ export default function MarketingConsent() {
         method: "POST",
         headers: {
           "x-marketing-consent": choice,
+          ...(choice === "accepted" && behaviour ? { "x-website-behaviour": "v1" } : {}),
           ...(choice === "accepted" && share ? { "x-meta-measurement": "meta-ads-v1" } : {}),
         },
         cache: "no-store",
@@ -72,7 +77,7 @@ export default function MarketingConsent() {
         new Event("eppt-marketing-consent")
       );
 
-      if (choice === "declined") setShare(false);
+      if (choice === "declined") { setShare(false); setBehaviour(false); }
       setOpen(false);
     } catch {
       setError("Unable to save your preference. Please try again.");
@@ -87,7 +92,7 @@ export default function MarketingConsent() {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        data-private-controls onClick={() => setOpen(true)}
         className="mx-auto my-6 rounded-lg bg-slate-900 px-5 py-3 text-sm text-white"
       >
         Privacy preferences
@@ -97,8 +102,9 @@ export default function MarketingConsent() {
 
   return (
     <section
+      data-private-controls
       aria-label="Marketing privacy preferences"
-      className="mx-auto my-6 w-full max-w-lg rounded-xl border border-slate-700 bg-slate-950 p-5 text-white"
+      className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-h-[80dvh] max-w-lg overflow-auto rounded-xl border border-slate-700 bg-slate-950 p-5 text-white"
     >
       <h2 className="text-lg font-semibold">
         Your privacy preferences
@@ -109,6 +115,15 @@ export default function MarketingConsent() {
         to understand which ads lead to registrations and purchases. You can
         decline and still use the site, or change your choice at any time.
       </p>
+
+      {behaviourEnabled && <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
+        <input type="checkbox" checked={behaviour} disabled={busy}
+          onChange={event => setBehaviour(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
+        Allow EPPT to measure website visits, sections, clicks, video and quiz activity
+        and connect these to verified outcomes for 30 days. Admins can see your webinar
+        activity and quiz scores alongside your registration or member account. No answers, diary content
+        or recordings. This activity stays with EPPT.
+      </label>}
 
       <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
         <input type="checkbox" checked={share} disabled={busy}

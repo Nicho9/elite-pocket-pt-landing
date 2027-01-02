@@ -9,6 +9,7 @@ import {
   verifyMarketingSessionToken,
 } from "../../../../lib/marketing/session";
 import {
+  BEHAVIOUR_COOKIE,
   MARKETING_CONSENT_VERSION,
   parseMarketingConsent,
   MARKETING_CONSENT_COOKIE,
@@ -171,6 +172,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!renewal) {
+      const allow = choice === "accepted" && request.headers.get("x-website-behaviour") === "v1"
+        && request.headers.get("sec-gpc") !== "1" && process.env.WEBSITE_BEHAVIOUR_ENABLED === "true";
+      response.cookies.set(BEHAVIOUR_COOKIE, allow ? "v1" : "", {
+        ...options, maxAge: allow ? MARKETING_SESSION_MAX_AGE : 0,
+      });
       response.cookies.set(
         MARKETING_CONSENT_COOKIE,
         `${MARKETING_CONSENT_VERSION}:${choice}`,
@@ -192,6 +198,7 @@ export async function POST(request: NextRequest) {
         }
       );
 
+      pending.cookies.set(BEHAVIOUR_COOKIE, "", { ...options, maxAge: 0 });
       pending.cookies.set(
         MARKETING_CONSENT_COOKIE,
         `${MARKETING_CONSENT_VERSION}:declined`,

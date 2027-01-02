@@ -1,3 +1,4 @@
+import { landingQuery } from "./landing";
 import { classifyReferrer } from "./sourceClassification";
 
 const UUID =
@@ -30,10 +31,11 @@ export type AcquisitionCandidate = {
 export function readAcquisitionCandidate():
   AcquisitionCandidate | null {
   const url = new URL(window.location.href);
-  const campaign = url.searchParams.get("eppt_campaign");
+  const params = landingQuery(url);
+  const campaign = params.get("eppt_campaign");
 
   function identifier(name: string): string | undefined {
-    const values = url.searchParams.getAll(name);
+    const values = params.getAll(name);
     if (values.length !== 1) return undefined;
     return /^[a-zA-Z0-9_-]{1,200}$/.test(values[0])
       ? values[0]
@@ -61,7 +63,7 @@ export function readAcquisitionCandidate():
 
 
   function readParameter(name: string): string | undefined {
-    const values = url.searchParams.getAll(name);
+    const values = params.getAll(name);
     if (values.length !== 1) return undefined;
 
     const value = values[0];
