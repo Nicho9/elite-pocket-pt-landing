@@ -7,7 +7,7 @@ import {
   type AcquisitionCandidate,
 } from "../../lib/marketing/browserCapture";
 
-import { pages, type Page } from "../../lib/marketing/behaviour";
+import { pages, webinar, type Page } from "../../lib/marketing/behaviour";
 import { landingQuery, pricingEntry } from "../../lib/marketing/landing";
 import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
@@ -154,7 +154,7 @@ function MarketingCaptureInner({
         optedIn = acquisitionEnabled && status.consent === "accepted";
         if (optedIn) {
           observeNavigation();
-          if (status.behaviour === true) void startBehaviour().catch(() => {});
+          if (status.behaviour === true && (!status.webinarOnly || pathname === webinar)) void startBehaviour().catch(() => {});
           else { stop?.(true); stop = undefined; }
         } else {
           clearPending();

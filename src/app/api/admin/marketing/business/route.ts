@@ -49,7 +49,7 @@ export async function GET(request: Request) {
           section === "payments" ? Array.isArray(data.currencies) : Number.isSafeInteger(data.clients))) {
         if (section === "webinars" && data.webinars.some((w: { slug: string }) => w.slug === "post-workout-nutrition")) {
           try {
-            const extra = await client.rpc("post_workout_report_v1", { p: {} }).abortSignal(signal);
+            const extra = await client.rpc("post_workout_report_v2", { p: {} }).abortSignal(signal);
             if (!extra.error && extra.data?.registration_coverage === "post_workout_register") {
               const { recorded_registrations, identifiable_registrants, registered_participants, registered_completions,
                 first_registration_at, last_registration_at, registration_coverage } = extra.data;

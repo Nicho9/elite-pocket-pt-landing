@@ -1009,10 +1009,11 @@ export default function VipWebinarDetailPage() {
   }
 
   // Observation only. The existing grading and save paths remain authoritative.
-  function lessonActivity(kind: "quizOpen" | "submitted" | "passed" | "completed", id: string) {
+  function lessonActivity(kind: "quizOpen" | "submitted" | "passed" | "completed", id: string,
+    score?: { correct: number; total: number }) {
     const lesson = lessons.findIndex(item => item.id === id) + 1;
     if (guided && lesson && typeof CustomEvent !== "undefined") {
-      window.dispatchEvent(new CustomEvent("eppt-lesson", { detail: { kind, lesson } }));
+      window.dispatchEvent(new CustomEvent("eppt-lesson", { detail: { kind, lesson, score } }));
     }
   }
   const pendingCompletion = useRef("");
@@ -1023,7 +1024,7 @@ export default function VipWebinarDetailPage() {
     try {
       const saved = await persistProgress(pendingPostWorkoutProgress.current, true);
       setPostWorkoutSaveStatus(saved);
-      if (saved !== "failed" && pendingCompletion.current) {
+      if ((saved === "registration" || saved === "account") && pendingCompletion.current) {
         lessonActivity("completed", pendingCompletion.current);
         pendingCompletion.current = "";
       }
@@ -1102,7 +1103,10 @@ export default function VipWebinarDetailPage() {
   async function finishPostWorkoutSection(sectionId: string, responses: PostWorkoutQuizResult["responses"], incorrectIds: string[]) {
     const passed = incorrectIds.length === 0;
     if (responses.length) {
-      lessonActivity("submitted", sectionId);
+      const total = responses.filter(response => response.correct !== null).length;
+      lessonActivity("submitted", sectionId, total ? {
+        correct: responses.filter(response => response.correct === true).length, total,
+      } : undefined);
       if (passed) lessonActivity("passed", sectionId);
     }
     if (passed && !completedSectionIds.includes(sectionId)) pendingCompletion.current = sectionId;
@@ -1759,7 +1763,10 @@ export default function VipWebinarDetailPage() {
               <PostWorkoutQuizResults result={postWorkoutResult}
                 saveStatus={postWorkoutResult.passed || ["failed", "saving"].includes(postWorkoutSaveStatus) ? postWorkoutSaveStatus : "idle"}
                 onContinue={() => leavePostWorkoutResult(true)} onClose={() => leavePostWorkoutResult(false)}
-                onReview={() => setPostWorkoutResult(null)} onRetry={savePostWorkoutProgress} />
+                onReview={() => {
+                  lessonActivity("quizOpen", postWorkoutResult.sectionId);
+                  setPostWorkoutResult(null);
+                }} onRetry={savePostWorkoutProgress} />
             ) : <>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1157D8]">Knowledge check</p>
             <h2 id={isPostWorkoutWebinar ? "pwn-quiz-title" : undefined} data-pwn-dialog-focus={isPostWorkoutWebinar || undefined} tabIndex={isPostWorkoutWebinar ? -1 : undefined} className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#101B35] sm:text-3xl">

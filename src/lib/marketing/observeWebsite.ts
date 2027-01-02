@@ -89,14 +89,23 @@ export function observeWebsite(page: Page, touch: string | null, alreadyConsente
   const queued = new Map<number, Batch>();
   let signedIn = false, ready = false, bearer = "";
 
-  function send(batch: Batch) {
+  function send(batch: Batch, retry = true) {
     // No referrer, arbitrary attributes, control text, URL or field values.
     void fetch("/api/marketing/behaviour", {
       method: "POST", credentials: "same-origin", keepalive: true, cache: "no-store",
       referrerPolicy: "no-referrer", signal: delivery.signal,
       headers: { "Content-Type": "application/json", ...(signedIn ? { Authorization: "Bearer " + bearer } : {}) },
       body: JSON.stringify(batch),
-    }).catch(() => {});
+    }).then(response => {
+      if (response.status >= 500) throw Error("Measurement unavailable");
+    }).catch(() => {
+      // Replay the same visit and sequence only. Revocation aborts pending retries.
+      if (retry && page === webinar && !delivery.signal.aborted && !cancel.signal.aborted) {
+        window.setTimeout(() => {
+          if (!delivery.signal.aborted && !cancel.signal.aborted) send(batch, false);
+        }, 750);
+      }
+    });
   }
   function flush() {
     clearTimeout(timer);
@@ -108,7 +117,7 @@ export function observeWebsite(page: Page, touch: string | null, alreadyConsente
       pending = [];
     }
     if (ready && !delivery.signal.aborted) {
-      queued.forEach(send);
+      queued.forEach(batch => send(batch));
       queued.clear();
     }
   }
@@ -230,9 +239,12 @@ export function observeWebsite(page: Page, touch: string | null, alreadyConsente
   }
   window.addEventListener("eppt-lesson", event => {
     if (page !== webinar) return;
-    const { kind, lesson } = (event as CustomEvent).detail || {};
+    const { kind, lesson, score } = (event as CustomEvent).detail || {};
     if (!lessonKinds.includes(kind) || lessonSection(lesson) === "page") return;
-    record({ kind, section: lessonSection(lesson) });
+    const result = kind === "submitted" && Number.isInteger(score?.correct) && Number.isInteger(score?.total)
+      && score.correct >= 0 && score.correct <= score.total && score.total > 0 && score.total <= 100
+      ? { score: { correct: score.correct as number, total: score.total as number } } : {};
+    record({ kind, section: lessonSection(lesson), ...result });
     if (kind === "submitted" || kind === "completed") flush();
   }, opts);
 

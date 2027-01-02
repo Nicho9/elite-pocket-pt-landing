@@ -250,7 +250,7 @@ test("Blueprint lead totals remain separate from member progress and the introdu
     registered_participants: 3, registered_completions: 2, directory: null };
   const r = route("business", {
     marketing_webinar_activity_v1: { data: { schema_version: 1, as_of: "2026-12-28", webinars } },
-    post_workout_report_v1: { data: report },
+    post_workout_report_v2: { data: report },
   });
   const result = await (await r.get("?section=webinars")).json();
   assert.equal(result.webinars[0].registered_completions, 2);

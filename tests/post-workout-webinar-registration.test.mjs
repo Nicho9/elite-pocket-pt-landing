@@ -728,7 +728,7 @@ test("private lead directory denies anonymous and non-admin requests before a se
       "@/lib/newsletterDelivery/service":{
         readObject:r=>r.json(),json:(value,code)=>Response.json(value,{status:code||200}),
         serviceClient:()=>{reads++;return {rpc:(fn,{p})=>{
-          assert.equal(fn,"post_workout_report_v1");
+          assert.equal(fn,"post_workout_report_v2");
           assert.deepEqual(plain(p),{directory:true,search:"Synthetic",offset:25});
           return {abortSignal:async()=>({data:{directory:{rows:[]}}})};
         }}},

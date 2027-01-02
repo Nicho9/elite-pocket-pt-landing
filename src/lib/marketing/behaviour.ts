@@ -43,6 +43,7 @@ export type Section = typeof sectionNames[number];
 export type Control = typeof controls[number];
 export type Signal = {
   ago?: number;
+  score?: { correct: number; total: number };
   kind: "view" | "section" | "exit" | "depth" | "click" | "start" | "pricingEntry"
     | typeof videoKinds[number] | typeof lessonKinds[number];
   section: Section;
