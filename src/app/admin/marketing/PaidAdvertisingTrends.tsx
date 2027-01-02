@@ -4,21 +4,24 @@ import { type Amount, type Group, money, number, shortDate } from "../../../lib/
 const metrics = {
   spend: "Spend",
   impressions: "Impressions",
-  clicks: "Clicks",
-  results: "Results",
+  clicks: "All clicks",
+  likes: "Net post likes",
+  results: "Meta-reported results",
   ctr: "CTR",
   links: "Link clicks",
   visits: "Landing page views",
 };
 type Metric = keyof typeof metrics;
 
-export default function PaidAdvertisingTrends({ group: g, resultKey }: { group: Group; resultKey: string }) {
+export default function PaidAdvertisingTrends({ group: g }: { group: Group }) {
   const [metric, setMetric] = useState<Metric>("spend");
   const [hover, setHover] = useState<number | null>(null);
   const id = useId();
   const data = g.days.map(({ day, values: v }) => ({
     day,
-    n: metric === "results" ? v.outcomes[resultKey]?.value ?? null : v[metric],
+    n: metric === "results"
+      ? (v.result?.observations === v.samples ? v.result.value : null)
+      : v[metric],
   }));
   const max = Math.max(0, ...data.map((d) => d.n ?? 0));
   const unit = 10 ** Math.floor(Math.log10(max || 1));
@@ -47,8 +50,8 @@ export default function PaidAdvertisingTrends({ group: g, resultKey }: { group: 
           onChange={(e) => setMetric(e.target.value as Metric)}
           className="max-w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm font-medium"
         >
-          {Object.entries(metrics).map(([k, l]) => (
-            <option key={k} value={k}>{l}{k === "spend" ? " (" + g.currency + ")" : ""}</option>
+          {Object.entries(metrics).filter(([k]) => k !== "results" || g.values.goal).map(([k, l]) => (
+            <option key={k} value={k}>{k === "results" ? "Meta · " + g.values.goal : l}{k === "spend" ? " (" + g.currency + ")" : ""}</option>
           ))}
         </select>
       </div>

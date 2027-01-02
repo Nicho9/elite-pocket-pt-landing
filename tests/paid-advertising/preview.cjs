@@ -166,7 +166,8 @@ async function run() {
   const layout = async () => {
     const over = await panel.evaluate((el) =>
       [document.documentElement, el, ...el.querySelectorAll("*")]
-        .filter((n) => n.clientWidth && n.scrollWidth > n.clientWidth + 2 && !n.classList.contains("sr-only"))
+        .filter((n) => n.clientWidth && n.scrollWidth > n.clientWidth + 2 &&
+          !(n.clientWidth === 1 && getComputedStyle(n).clipPath === "inset(50%)"))
         .map((n) => n.tagName + " " + n.textContent.slice(0, 22))
     );
     assert.deepEqual(over, []);
@@ -177,16 +178,19 @@ async function run() {
   await layout();
   await capture("desktop");
   assert.match(await panel.innerText(), /Not connected to advertising reports/);
+  await panel.getByRole("checkbox", { name: /without delivery reports/ }).check();
   await click("Next");
   assert.equal(await panel.locator("article").count(), 1);
   await click("Previous");
   await panel.getByLabel("Filter campaigns by platform").selectOption("google");
   await panel.getByText("This platform is not connected to advertising reports.").waitFor();
   await panel.getByLabel("Filter campaigns by platform").selectOption("meta");
-  await panel.getByLabel("Result category").selectOption({ index: 1 });
-  await panel.getByLabel("Trend metric").selectOption("results");
+  assert.equal(await panel.getByLabel("Result category").count(), 0);
+  assert.equal(await panel.locator('option[value="results"]').count(), 0);
+  await panel.getByLabel("Trend metric").selectOption("likes");
   await panel.getByRole("slider").press("ArrowLeft");
-  await panel.locator("div > span").filter({ hasText: /^Mobile app installs$/ }).first().waitFor();
+  assert.match(await panel.getByRole("slider").getAttribute("aria-label"), /Net post likes/);
+  assert.match(await panel.innerText(), /Last successful sync/);
   for (const w of [390, 320, 768]) {
     await page.setViewportSize({ width: w, height: 844 });
     await layout();
@@ -200,13 +204,20 @@ async function run() {
   await click("Open Six-week transformation");
   await panel.getByRole("button", { name: "Open Dubai athletes" }).waitFor();
   await selected("Meta Ads");
+  await panel.getByLabel("Trend metric").selectOption("results");
+  await panel.getByRole("slider").waitFor();
   await click("Open Dubai athletes");
-  await click("Open Training film");
+  await click("Open C01 Training film");
   await panel.getByText("Ad performance", { exact: false }).first().waitFor();
+  await layout();
+  assert.match(await panel.locator("article").innerText(), /C01 Training film/);
+  assert.match(await panel.locator("article").innerText(), /Purchases/);
+  await panel.locator("article summary").click();
+  assert.match(await panel.locator("article").innerText(), /All clicks/);
   await layout();
   await capture("mobile-ad");
   await page.goBack();
-  await panel.getByRole("button", { name: "Open Training film" }).waitFor();
+  await panel.getByRole("button", { name: "Open C01 Training film" }).waitFor();
   await click("Campaigns");
   await ready();
   for (const name of ["Apple Ads", "Google Ads"]) {
@@ -224,6 +235,17 @@ async function run() {
     await done;
     await ready();
     assert.equal(seen.at(-1).p_period, p);
+    if (p === "today" || p === "yesterday") {
+      const cells = name => panel.locator("article").filter({ hasText: name })
+        .locator(":scope > div:first-child > span").evaluateAll(nodes => nodes.map(n => n.lastChild.textContent));
+      const purchases = await cells("Six-week transformation");
+      assert.deepEqual((await cells("VIP Coaching")).slice(-2), ["Not reported", "—"]);
+      if (p === "today") assert.deepEqual(purchases.slice(-2), ["0", "—"]);
+      else {
+        assert.ok(Number(purchases[6]) > 0);
+        assert.equal(purchases[7], "AED " + (Number(purchases[0]) / Number(purchases[6])).toFixed(2));
+      }
+    }
   }
   await panel.getByLabel("Reporting period").selectOption("custom");
   await panel.getByLabel("From", { exact: true }).fill("2026-03-01");
@@ -231,6 +253,7 @@ async function run() {
   await layout();
   await click("Apply");
   await panel.getByText(/No delivery measurements reported for the selected/).waitFor();
+  assert.match(await panel.innerText(), /Missing reporting days · 31/);
   slow = true;
   await click("Refresh");
   await panel.getByText(/Loading advertising/).waitFor();
@@ -250,7 +273,7 @@ async function run() {
   assert.equal(await page.getByRole("navigation", { name: "Marketing reports" }).getByRole("button").count(), 3);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS platform comparison, category and trend switching, navigation, pagination, drill-down, seven date choices, no data, loading, retry, revoked session, desktop + mobile layout",
+    "PASS platform comparison, goal-specific results and trends, navigation, pagination, drill-down, seven date choices, no data, loading, retry, revoked session, desktop + mobile layout",
   );
 }
 run().catch((e) => {

@@ -17,7 +17,7 @@ import {
   validDates,
 } from "../../../lib/marketing/paidAdvertising";
 import PaidAdvertisingTrends from "./PaidAdvertisingTrends";
-import PaidAdvertisingBreakdown, { connectionLabels, PlatformComparison } from "./PaidAdvertisingBreakdown";
+import PaidAdvertisingBreakdown, { connectionLabels, displayName, PlatformComparison } from "./PaidAdvertisingBreakdown";
 
 const button =
   "min-h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 shadow-xs hover:border-blue-400 focus-visible:outline-blue-600";
@@ -28,9 +28,9 @@ const icons = {
   apple: "M19 8c-4-3-5-1-7-1S8 5 5 8c-4 5 2 14 4 13q3-1 6 0 3 1 5-5Q14 12 19 8ZM12 5q0-3 4-4Q16 4 12 5",
   google: "M8 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M3 16l7-12a3 3 0 0 1 5 0l7 12a3 3 0 0 1-5 3L10 6 M8 18l4-7",
   spend: "M20 8H5a2 2 0 0 1 0-4h12v4M3 6v12a2 2 0 0 0 2 2h15V8M20 12h-6v4h6",
-  active: "M3 11l14-6v13L3 13z M6 15l2 6h3l-2-6 M21 10v4",
+  likes: "M12 21 3 12C-2 5 7-1 12 6 17-1 26 5 21 12Z",
   views: "M2 12Q12-4 22 12Q12 28 2 12 M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
-  result: "M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12l9-9m-5 1v4h4",
+  links: "M9 15l6-6 M10 7l2-2a5 5 0 0 1 7 7l-2 2 M14 17l-2 2a5 5 0 0 1-7-7l2-2",
 };
 function Icon({ name }: { name: keyof typeof icons }) {
   return (
@@ -53,7 +53,7 @@ function Dates({ s, change }: { s: Selection; change: Change }) {
   const [custom, setCustom] = useState(s.period === "custom");
   const [from, setFrom] = useState(s.from), [to, setTo] = useState(s.to);
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <>
       <select
         className={button}
         aria-label="Reporting period"
@@ -74,42 +74,39 @@ function Dates({ s, change }: { s: Selection; change: Change }) {
             e.preventDefault();
             if (validDates(from, to)) change({ period: "custom", from, to });
           }}
-          className="flex flex-wrap items-end gap-2 text-xs"
+          className="order-last col-span-full grid grid-cols-2 items-end gap-2 text-xs min-[380px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:order-none md:flex md:flex-wrap"
         >
-          <label>
+          <label className="min-w-0">
             From<input
-              className={button + " block max-w-40 px-1"}
+              className={button + " block w-full min-w-0 px-1 max-md:text-xs md:w-36"}
               type="date"
               required
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
           </label>
-          <label>
+          <label className="min-w-0">
             To<input
-              className={button + " block max-w-40 px-1"}
+              className={button + " block w-full min-w-0 px-1 max-md:text-xs md:w-36"}
               type="date"
               required
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />
           </label>
-          <button disabled={!validDates(from, to)} className={button + " disabled:opacity-50"}>Apply</button>
+          <button disabled={!validDates(from, to)} className={button + " col-span-2 min-[380px]:col-span-1 disabled:opacity-50"}>Apply</button>
           {from && to && !validDates(from, to) && <span role="alert">Choose up to 366 days in date order.</span>}
         </form>
       )}
-    </div>
+    </>
   );
 }
 function Controls({ s, change, refresh }: { s: Selection; change: Change; refresh: () => void }) {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold tracking-[.16em] text-blue-700 uppercase">Marketing</p>
-          <h2 id="paid-title" className="mt-0.5 text-2xl font-semibold tracking-tight sm:text-3xl">Paid advertising</h2>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
+        <h2 id="paid-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Paid advertising</h2>
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:flex md:w-auto md:flex-wrap">
           <Dates key={s.period + s.from + s.to} s={s} change={change} />
           <button className={button + " inline-flex items-center gap-2"} onClick={refresh}>
             <Icon name="refresh" />Refresh
@@ -137,6 +134,29 @@ function Controls({ s, change, refresh }: { s: Selection; change: Change; refres
     </>
   );
 }
+function MissingDays({ days }: { days: Group["days"] }) {
+  const gaps: { first: string; last: string }[] = [];
+  let count = 0;
+  days.forEach(({ day, values }, i) => {
+    if (values.samples) return;
+    count++;
+    if (i && !days[i - 1].values.samples) gaps[gaps.length - 1].last = day;
+    else gaps.push({ first: day, last: day });
+  });
+  if (!days.length) return null;
+  if (!count) return <span>Missing reporting days · None</span>;
+  return (
+    <details open={gaps.length <= 3} className="text-amber-800">
+      <summary className="w-fit cursor-pointer font-semibold">Missing reporting days · {count}</summary>
+      <p className="mt-1">
+        {gaps.map(({ first, last }) => first === last ? shortDate(first, true) :
+          shortDate(first, true) + " – " + shortDate(last, true)).join(", ")}
+      </p>
+      <p>No delivery rows for these dates. Totals cover reported days only.</p>
+    </details>
+  );
+}
+
 function Summary(
   { group: g, s, change, available }: {
     group: Group;
@@ -145,31 +165,15 @@ function Summary(
     change: Change;
   },
 ) {
-  const [key, setKey] = useState("");
   const t = g.values;
-  const options = Object.entries(t.outcomes).sort(([, a], [, b]) =>
-    Number(b.basis.startsWith("Reported")) - Number(a.basis.startsWith("Reported")) ||
-    b.observations - a.observations || a.name.localeCompare(b.name)
-  );
-  const resultKey = Object.hasOwn(t.outcomes, key) ? key : options[0]?.[0] ?? "";
-  const result = t.outcomes[resultKey];
-  const duplicateNames = new Set<string>(), names = new Set<string>();
-  for (const [, r] of options) {
-    if (names.has(r.name)) duplicateNames.add(r.name);
-    names.add(r.name);
-  }
   const stats = [
-    ["spend", "Total spend", money(t.spend, g.currency)],
-    ["active", s.campaign ? "Active across account" : "Active campaigns", number(g.active)],
-    ["views", "Impressions", number(t.impressions)],
-    ["result", result?.name ?? "Reported results", number(result?.value)],
+    ["spend", "Total spend", money(t.spend, g.currency),
+      s.campaign ? "Active across account" : "Active campaigns now", number(g.active)],
+    ["views", "Impressions", number(t.impressions), "All clicks", number(t.clicks)],
+    ["likes", "Net post likes", t.likes == null ? "Not reported" : number(t.likes),
+      "Rows reporting likes", t.likeSamples + " of " + t.samples],
+    ["links", "Link clicks", number(t.links), "Cost per link click", money(t.costPerLink, g.currency)],
   ] as const;
-  const other = [
-    ["All clicks", number(t.clicks)],
-    ["Link clicks", number(t.links)],
-    ["Landing page views", number(t.visits)],
-    ["Cost per result", money(result?.cost, g.currency)],
-  ];
   const path = g.sources[0].path;
   const updating = g.sources.some((p) => p.partial);
   return (
@@ -182,69 +186,55 @@ function Summary(
           <button className="cursor-pointer underline" onClick={() => change(noDrill)}>Campaigns</button>
           <span>›</span>
           <button className="cursor-pointer wrap-anywhere underline" onClick={() => change({ adset: "", ad: "" })}>
-            {path[0] || "Selected campaign"}
+            {displayName(path[0] || "Selected campaign")}
           </button>
           {s.adset && (
             <>
               <span>›</span>
               <button className="cursor-pointer wrap-anywhere underline" onClick={() => change({ ad: "" })}>
-                {path[1] || "Selected ad set"}
+                {displayName(path[1] || "Selected ad set")}
               </button>
             </>
           )}
           <span>›</span>
           <span className="wrap-anywhere">
-            {s.ad ? (path[2] || "Selected advertisement") : s.adset ? "Advertisements" : "Ad sets"}
+            {s.ad ? displayName(path[2] || "Selected advertisement") : s.adset ? "Advertisements" : "Ad sets"}
           </span>
         </nav>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1.5 text-xs text-slate-600">
-          {g.sources.map((p) => (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1" key={p.platform}>
-              <span
-                className={"inline-flex items-center gap-1.5 font-semibold " +
-                  (p.connection === "connected" ? "text-emerald-700" : "text-amber-800")}
-              >
-                <i className="size-2 rounded-full bg-current" />
-                {platforms[p.platform]} · {connectionLabels[p.connection]}
-              </span>
-              <span className={p.freshness === "stale" ? "font-semibold text-amber-800" : ""}>
-                {p.freshness === "stale" ? "Stale · " : p.freshness === "fresh" ? "Up to date · " : ""}
-                {p.completed && p.timezone
-                  ? "Last sync " +
-                    new Date(p.completed).toLocaleString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: p.timezone,
-                    })
-                  : "No completed sync"}
-              </span>
-            </div>
-          ))}
-          <p>
-            {g.from && g.to
-              ? shortDate(g.from, true) + (g.from === g.to ? "" : " – " + shortDate(g.to, true))
-              : "Reporting dates unavailable"} · {g.timezone || "Timezone unavailable"}
-            {g.to && g.to === g.today ? " · Today is provisional" : ""}
-          </p>
-        </div>
-        {options.length > 0 && (
-          <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
-            Result category<select
-              aria-label="Result category"
-              className={button + " min-w-36 max-w-full sm:max-w-80"}
-              value={resultKey}
-              onChange={(e) => setKey(e.target.value)}
+      <div className="space-y-1.5 text-xs text-slate-600">
+        <p className="text-sm font-semibold text-slate-900">
+          {g.from && g.to
+            ? shortDate(g.from, true) + (g.from === g.to ? "" : " – " + shortDate(g.to, true))
+            : "Reporting dates unavailable"} · {g.timezone || "Timezone unavailable"}
+          {g.to && g.to === g.today ? " · Today is provisional" : ""}
+        </p>
+        {g.sources.map((p) => (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1" key={p.platform}>
+            <span
+              className={"inline-flex items-center gap-1.5 font-semibold " +
+                (p.connection === "connected" ? "text-emerald-700" : "text-amber-800")}
             >
-              {options.map(([k, r]) => (
-                <option key={k} value={k}>{r.name}{duplicateNames.has(r.name) ? " · " + r.basis : ""}</option>
-              ))}
-            </select>
-          </label>
-        )}
+              <i className="size-2 rounded-full bg-current" />
+              {platforms[p.platform]} · {connectionLabels[p.connection]}
+            </span>
+            <span className={p.freshness === "stale" ? "font-semibold text-amber-800" : ""}>
+              {p.freshness === "stale" ? "Stale · " : p.freshness === "fresh" ? "Up to date · " : ""}
+              {p.completed && p.timezone
+                ? "Last successful sync " +
+                  new Date(p.completed).toLocaleString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: p.timezone,
+                  })
+                : "No completed sync"}
+            </span>
+          </div>
+        ))}
+        <MissingDays days={g.days} />
       </div>
       {updating && (
         <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -258,79 +248,76 @@ function Summary(
         </p>
       )}
       {t.samples > 0 && (
-        <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-            {stats.map(([icon, label, value], i) => (
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+          {stats.map(([icon, label, value, secondary, detail], i) => (
+            <div
+              key={icon}
+              className={"min-w-0 rounded-2xl border p-3 shadow-xs sm:p-4 " + (i
+                ? "border-slate-200 bg-white"
+                : "border-blue-800 bg-gradient-to-br from-blue-700 to-blue-900 text-white")}
+            >
               <div
-                key={icon}
-                className={"min-w-0 rounded-2xl border p-3 shadow-xs sm:p-4 " + (i
-                  ? "border-slate-200 bg-white"
-                  : "border-blue-800 bg-gradient-to-br from-blue-700 to-blue-900 text-white")}
+                className={"flex items-center justify-between gap-1 text-xs font-medium sm:text-sm " +
+                  (i ? "text-slate-600" : "text-blue-100")}
               >
-                <div
-                  className={"flex items-center justify-between gap-1 text-xs font-medium sm:text-sm " +
-                    (i ? "text-slate-600" : "text-blue-100")}
+                <span className="wrap-anywhere">{label}</span>
+                <span
+                  className={"hidden rounded-lg p-1.5 sm:inline-block " +
+                    (i ? "bg-blue-50 text-blue-700" : "bg-white/15")}
                 >
-                  <span className="wrap-anywhere">{label}</span>
-                  <span
-                    className={"hidden rounded-lg p-1.5 sm:inline-block " +
-                      (i ? "bg-blue-50 text-blue-700" : "bg-white/15")}
-                  >
-                    <Icon name={icon} />
-                  </span>
-                </div>
-                <div className="mt-1 text-[clamp(1.05rem,4.3vw,1.65rem)] font-semibold tracking-tight wrap-anywhere tabular-nums">
-                  {value}
-                </div>
-                <div className={"mt-2.5 border-t pt-2.5 " + (i ? "border-slate-100" : "border-white/20")}>
-                  <div className={"text-xs " + (i ? "text-slate-500" : "text-blue-100")}>{other[i][0]}</div>
-                  <div className="mt-1 text-base font-semibold wrap-anywhere tabular-nums">{other[i][1]}</div>
-                </div>
+                  <Icon name={icon} />
+                </span>
               </div>
-            ))}
-          </div>
-          <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
-            <PaidAdvertisingTrends group={g} resultKey={resultKey} />
-            <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <h3 className="font-semibold tracking-tight">Delivery &amp; cost</h3>
-              <dl className="mt-2 flex-1 divide-y divide-slate-100 text-sm">
-                {[
-                  ["CPM", money(t.cpm, g.currency)],
-                  ["CPC", money(t.cpc, g.currency)],
-                  ["CTR", number(t.ctr) + (t.ctr === null ? "" : "%")],
-                  ["Reach", t.samples > 1 ? "By day" : number(t.reach)],
-                  ["Frequency", t.samples > 1 ? "By day" : number(t.frequency)],
-                ].map(([name, value]) => (
-                  <div key={name} className="flex items-center justify-between gap-3 py-2">
-                    <dt className="text-slate-600">{name}</dt>
-                    <dd className="font-semibold tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                See daily reach and frequency in{" "}
-                <a href="#paid-breakdown" className="text-blue-700 underline">row details</a>. Audiences can overlap.
-              </p>
-            </section>
-          </div>
-        </>
+              <div className="mt-1 text-[clamp(1.05rem,4.3vw,1.65rem)] font-semibold tracking-tight wrap-anywhere tabular-nums">
+                {value}
+              </div>
+              <div className={"mt-2.5 border-t pt-2.5 " + (i ? "border-slate-100" : "border-white/20")}>
+                <div className={"text-xs " + (i ? "text-slate-500" : "text-blue-100")}>{secondary}</div>
+                <div className="mt-1 text-base font-semibold wrap-anywhere tabular-nums">{detail}</div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
-      {s.platform === "all" && <PlatformComparison group={g} available={available} resultKey={resultKey} />}
-      <PaidAdvertisingBreakdown group={g} resultKey={resultKey} selection={s} change={change} />
+      <p className="text-sm leading-relaxed text-slate-600">
+        Meta results are separate from verified EPPT website registrations and purchases.
+        {" "}<strong>Not reported</strong> means Meta supplied no matching count.
+      </p>
+      <PaidAdvertisingBreakdown group={g} selection={s} change={change} />
+      {s.platform === "all" && <PlatformComparison group={g} available={available} />}
+      {t.samples > 0 && g.days.length > 1 && (
+        <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+          <PaidAdvertisingTrends group={g} />
+          <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <h3 className="font-semibold tracking-tight">Delivery &amp; cost</h3>
+            <dl className="mt-2 flex-1 divide-y divide-slate-100 text-sm">
+              {[
+                ["CPM", money(t.cpm, g.currency)],
+                ["CPC", money(t.cpc, g.currency)],
+                ["CTR", number(t.ctr) + (t.ctr === null ? "" : "%")],
+                ["Reach", t.samples > 1 ? "By day" : number(t.reach)],
+                ["Frequency", t.samples > 1 ? "By day" : number(t.frequency)],
+              ].map(([name, value]) => (
+                <div key={name} className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-slate-600">{name}</dt>
+                  <dd className="font-semibold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              See daily reach and frequency in{" "}
+              <a href="#paid-breakdown" className="text-blue-700 underline">row details</a>. Audiences can overlap.
+            </p>
+          </section>
+        </div>
+      )}
       <footer className="space-y-1 text-xs leading-relaxed text-slate-600">
-        {result && (
-          <p>
-            <b>{result.name}</b> · {result.basis} · Reported in {result.observations} of {t.samples}{" "}
-            daily records. Costs are weighted by matching results.
-          </p>
-        )}
         <p>
-          Results are platform-reported events. They do not confirm a paying customer. Active campaigns reflect the
-          latest account inventory.
+          Unit costs divide spend by link clicks or campaign goal results. A dash indicates missing data,
+          partial coverage or a zero denominator.
         </p>
         <p>
-          CPM uses 1,000 impressions. CPC and CTR use all clicks. A dash means unavailable. Missing days are gaps in the
-          chart.
+          CPC and CTR in Details use all clicks. Active campaign counts reflect the latest account inventory.
         </p>
         {t.unsupported.length > 0 && (
           <p>Unsupported by the provider · {t.unsupported.map((k) => k.replaceAll("_", " ")).join(", ")}</p>
