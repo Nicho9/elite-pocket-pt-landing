@@ -17,6 +17,7 @@ const sections = [
     ],
   },
   {
+    id: "six-week-transformation",
     title: "Six-Week Transformation",
     body: [
       "The standard price is $199 USD once. INTENT50 reduces the price of your first Six-Week Transformation Challenge to $99.50 USD. There is no automatic renewal.",
@@ -123,7 +124,7 @@ export default function TermsPage() {
 
           <div className="space-y-8 p-6 sm:p-10">
             {sections.map((section) => (
-              <section key={section.title} className="border-l-2 border-[#1157D8]/20 pl-5">
+              <section key={section.title} id={section.id} className="border-l-2 border-[#1157D8]/20 pl-5">
                 <h2 className="text-xl font-bold text-[#0B1220]">{section.title}</h2>
                 <div className="mt-3 space-y-3 text-base font-medium leading-7 text-[#4B5563]">
                   {section.body.map((paragraph) => (

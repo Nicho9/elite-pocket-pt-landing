@@ -240,21 +240,27 @@ test("server render uses the same open window for signup and the registration fo
   }).default;
   const Form = load("src/app/6-week-transformation/Registration.tsx", {
     react: React, "react/jsx-runtime": require("react/jsx-runtime"), "next/link": "a",
-    "@/lib/commercialOffers": config, "./useChallengeWindow":hooks, "./ChallengeDates":load("src/app/6-week-transformation/ChallengeDates.tsx", {"react/jsx-runtime": require("react/jsx-runtime")}),
-    "@/lib/transformationDates":{},
+    "@/lib/commercialOffers": config, "./useChallengeWindow":hooks,
   }).default;
   const render = initial => renderToStaticMarkup(React.createElement(hooks.ChallengeWindowProvider,
     {initial, verifiedAt:Date.parse("2026-12-30T12:00:00+04:00")},
     React.createElement(View,{placement:"landing",idPrefix:"offer"}), React.createElement(Form)));
   const info = {registration:true,checkout:true,code:"INTENT50",activationHours:168};
   const html = render(info);
-  for (const term of ["Registration open","Join the Six-Week Transformation", "/6-week-transformation#registration",
-    "Challenge registration", "$199", "$99.50", "INTENT50", "Sign in within 7 days of payment", "42 consecutive days", "midnight Dubai time after day 42", "Set Up My Account", "Continue to Stripe"])
+  for (const term of ["Registration open","Join the Six-Week Transformation", "/6-week-transformation#registration"])
     assert.ok(html.includes(term),term);
+  const form = html.match(/<form\b.*?<\/form>/s)[0];
+  for (const term of ["Start Your Six-Week Transformation", "Six weeks of training, nutrition and education with Elite Pocket PT.",
+    "$99.50 USD", "<s>$199</s>", "50% off", "Pay once. No recurring payments.", "How it works",
+    "Complete your registration and payment.", "Download the app and set up your account.",
+    "Start your transformation within seven days.", "Full name", "Email address", "I agree to the ",
+    'href="/terms#six-week-transformation"', "purchase terms", "Start My Transformation — $99.50",
+    "Secure payment. Six weeks of full access."]) assert.ok(form.includes(term),term);
+  assert.doesNotMatch(form, /INTENT50|168 hours?|midnight|Dubai|newsletter|Set Up My Account|Continue to Stripe/i);
   assert.doesNotMatch(html, /type="date"|name="startOn"|Checking registration|Coming soon|Explore Webinars|Payment is closed/i);
   for (const initial of [null, {...info, checkout:false}, {...info, code:"OLD"}, {...info, activationHours:24}]) {
     const pending = render(initial);
     assert.match(pending,/Checking registration availability/);
-    assert.doesNotMatch(pending,/Coming soon|Explore Webinars|Payment is closed|#registration|Continue to Stripe|<form/);
+    assert.doesNotMatch(pending,/Coming soon|Explore Webinars|Payment is closed|#registration|Start My Transformation|<form/);
   }
 });

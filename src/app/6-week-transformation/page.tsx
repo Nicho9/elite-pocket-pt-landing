@@ -1,7 +1,6 @@
 import CommercialPage from "../_components/CommercialPage";
 import Image from "next/image";
 import Registration from "./Registration";
-import { offers } from "@/lib/commercialOffers";
 import Link from "next/link";
 import PublicHeader from "../_components/PublicHeader";
 import { ClientResults } from "../_components/MemberTestimonials";
@@ -28,7 +27,7 @@ export default function Challenge() {
         <div className={width+" grid items-center gap-7 py-8 sm:py-14 lg:grid-cols-[1.3fr_1fr] lg:gap-14 lg:py-14"}>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#9bc4ff]">Six-Week Transformation Challenge</p>
-            <h1 className="mt-4 text-[2rem] leading-[1.09] font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] text-balance">{offers.challenge.promo}</h1>
+            <h1 className="mt-4 text-[2rem] leading-[1.09] font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] text-balance">Get 50% off your first Six-Week Transformation Challenge.</h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#d7e4ff] sm:text-xl">Train with Coach Mike for six weeks. Sign in to the app within 7 days of payment to start your 42 days.</p>
           <div className="mt-6"><CoachingVideo id="challenge" /></div>
           </div>
