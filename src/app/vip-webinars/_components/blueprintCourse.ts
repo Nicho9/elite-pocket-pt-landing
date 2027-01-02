@@ -55,10 +55,9 @@ export function resumeLesson(completed: string[], hash: string) {
   return requested >= 0 && requested <= last ? requested : last;
 }
 
-// Consolidate repeated timing, protein, refuelling and fat prompts. Retire the
+// Keep all three published Lesson 1 questions. Consolidate later prompts and retire the
 // sales quiz. New author questions pass through without positional filtering.
 const redundant = new Set([
-  "0df66185-afbe-4326-86a9-dc5767b081f3", "24d00cd3-b26a-43f5-b007-a7ea2d9ffa00",
   "b3e3bcf6-ed03-4382-bdb1-b49373e382bf", "a1b409f1-3309-4bd1-8400-06375a67d891",
   "b5a06a80-d7dc-4cfa-a641-0bf86b198d7d", "b3c9ad91-0b55-4cb1-ab18-987230ae8a2c",
   "8913ac62-7c35-43ba-a408-3f65fd34357d",

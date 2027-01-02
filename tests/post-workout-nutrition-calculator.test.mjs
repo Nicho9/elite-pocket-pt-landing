@@ -1715,7 +1715,7 @@ test("Blueprint keeps the science, figures, all references and qualifiers in the
     const html = renderToStaticMarkup(tree);
     const copy = readableHtml(html);
     assert.equal((html.match(/data-pwn-chapter=/g)||[]).length,1);
-    assert.equal(guidedProps(tree).questions,[1,2,2,1,2,0,0][index]);
+    assert.equal(guidedProps(tree).questions,[3,2,2,1,2,0,0][index]);
     assert.doesNotMatch(html,/data-pwn-practice=|Coach Mike video coming soon/);
     if (index < 6) assert.doesNotMatch(html,/TO BE ADDED|data-sales-testimonials/);
     else checkMedia(html,stories);
@@ -1748,7 +1748,7 @@ test("all published keys match a unique choice, including the four corrected ans
     const q=qs.find(row=>row.id.startsWith(prefix));
     assert.equal(q.options[0],q.correct_answer);
   }
-  assert.equal(qs.filter(q=>course.keepQuestion(q.id)).length,8);
+  assert.equal(qs.filter(q=>course.keepQuestion(q.id)).length,10);
   assert.ok(course.keepQuestion("future-author-question"));
 });
 
@@ -1799,7 +1799,7 @@ test('locked post-workout chapters defer educational rendering until existing co
   }
   await nodes(tree,n=>n.type==='button'&&n.props.children==='Check answers')[0].node.props.onClick();
   tree=driver.render();
-  assert.equal(resultNode(tree).props.result.graded,1);
+  assert.equal(resultNode(tree).props.result.graded,3);
   resultNode(tree).props.onContinue();
   assert.equal(guidedProps(driver.render()).index,1);
   guidedProps(driver.render()).onSelect(0);
