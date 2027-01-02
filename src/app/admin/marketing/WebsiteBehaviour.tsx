@@ -18,7 +18,8 @@ const when = (time:string|null|undefined) => time ? new Date(time).toLocaleStrin
 }) : "Unavailable";
 const percent = (n:number,d:number) => d ? Number((100*n/d).toFixed(1))+"%" : "—";
 const pretty = (name:string) => name.replaceAll("-"," ").replace(/^./,v=>v.toUpperCase());
-type Result = {state:"disabled"|"limit"|"history";first?:string} | {state:"ok";report:WebsiteReport;partial:boolean};
+type Result = {state:"disabled"|"limit"} | {state:"history";coverageFrom:string}
+  | {state:"ok";report:WebsiteReport;partial:boolean;coverageFrom:string};
 
 function Table({columns,rows,empty="No recorded activity"}:{columns:string[];rows:ReactNode[][];empty?:string}) {
   return rows.length ? <div className={s.scroll} tabIndex={0}><table>
@@ -181,10 +182,12 @@ export default function WebsiteBehaviour({getToken}:{getToken:()=>Promise<string
     {state.loading && <p role="status">Loading website activity…</p>}
     {result && <h3>{pageNames[applied.page as keyof typeof pageNames]} · {applied.from} – {applied.to}</h3>}
     {result?.state==="disabled" && <p>Website behaviour tracking is off. Counts are unavailable.</p>}
-    {result?.state==="history" && <p>Tracking unavailable for this period. {result.first && "Earliest retained visit "+when(result.first)+" Dubai."}</p>}
+    {result?.state==="history" && <p>This period predates available tracking. Coverage starts {when(result.coverageFrom)} Dubai.</p>}
     {result?.state==="limit" && <p>Too many events to report accurately. Choose a shorter date range.</p>}
     {result?.state==="ok" && <>
-      <p>Opted-in browsers only · {result.partial?"Partial coverage from "+when(result.report.first):"Within retained coverage"} · Last activity {when(result.report.last)} · Updated {when(state.retrievedAt)} Dubai</p>
+      <p>{!state.failed && "Tracking enabled · "}{result.partial?"Partial coverage from "+when(result.coverageFrom)+" Dubai":"Within retained coverage"}
+        {result.report.last && " · Last site activity "+when(result.report.last)+" Dubai"} · Updated {when(state.retrievedAt)} Dubai</p>
+      {result.report.total===0 && <p>No consented visits recorded for this selection.</p>}
       <p>Each signed 30-day browser session counts as one visitor. Earlier history, visits without permission and unlinked outcomes are outside these counts.</p>
       <Breakdown key={applied.page} report={result.report} page={applied.page}/>
     </>}

@@ -6,6 +6,11 @@ import { websiteReport, type Source } from "@/lib/marketing/behaviourReport";
 import { pageNames } from "@/lib/marketing/behaviour";
 import { verifiedFacts } from "@/lib/marketing/websiteOutcomes";
 
+// First production promotion of the consented website collector (dpl_F6rk5Uw79J5WYzLH1mZiBvsPvwyA).
+// The earliest event can move or disappear after exclusions, revocation or expiry.
+const activatedAt = Date.parse("2027-01-02T05:15:37.139Z");
+const retentionMs = 30 * 86400000; // marketing_attribution.website_report
+
 const filter = z.string().regex(/^[a-zA-Z0-9_-]{0,200}$/).default("");
 const schema = z.strictObject({
   from:z.iso.date(), to:z.iso.date(), page:z.enum(Object.keys(pageNames) as (keyof typeof pageNames)[]),
@@ -24,7 +29,8 @@ export async function GET(request: Request) {
     const {from,to,...filters} = query.data;
     const lo = Date.parse(from+"T00:00:00+04:00");
     const hi = Date.parse(to+"T00:00:00+04:00")+86400000;
-    if (hi<=lo || hi-lo>366*86400000 || lo>Date.now()) return reply({},400);
+    const now = Date.now();
+    if (hi<=lo || hi-lo>366*86400000 || lo>now) return reply({},400);
     const respond = (data:unknown) => reply({schema_version:1,data,retrieved_at:new Date().toISOString()});
     if (!behaviourEnabled()) return respond({state:"disabled"});
     const {data,error} = await createMarketingClient().rpc("marketing_website_report_v1",{
@@ -32,10 +38,12 @@ export async function GET(request: Request) {
     }).abortSignal(AbortSignal.any([request.signal,AbortSignal.timeout(10000)]));
     if (error || !Array.isArray(data?.facts) || !Array.isArray(data?.batches)) throw Error();
     const source: Source = data;
-    if (!source.first || Date.parse(source.first)>=hi) return respond({state:"history",first:source.first});
+    const start = Math.max(activatedAt, now-retentionMs);
+    const coverageFrom = new Date(start).toISOString();
+    if (hi<=start) return respond({state:"history",coverageFrom});
     if (source.batches.length>20000) return respond({state:"limit"});
     const verified = await verifiedFacts(source.facts,hi);
-    return respond({state:"ok",partial:lo<Date.parse(source.first),
+    return respond({state:"ok",coverageFrom,partial:lo<start,
       report:websiteReport({...source,facts:verified.facts},filters,verified.unavailable)});
   } catch { return reply({error:"Website behaviour unavailable"},503); }
 }

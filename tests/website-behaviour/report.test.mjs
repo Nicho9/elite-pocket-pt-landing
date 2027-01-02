@@ -2,6 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
+import {z} from "zod";
+import {load as loadRoute} from "../helpers/marketing-director-harness.mjs";
 
 function load(name,deps={},env={}) {
   const code=readFileSync("src/lib/marketing/"+name+".ts","utf8");
@@ -44,6 +46,48 @@ const setup=(order=payment,session,paid=when(7))=>load("websiteOutcomes",{
   }})}
 },{STRIPE_SECRET_KEY:"synthetic",STRIPE_FULL_APP_PRICE_ID:"price_eppt"});
 const hi=Date.parse(when(10));
+
+// Exercise the admin handler independently of today's date and any live records.
+async function dashboard(day,{now="2027-01-02T06:00:00Z",enabled=true,error=null,
+  data={first:null,last:null,batches:[],facts:[]}}={}) {
+  const {GET}=loadRoute("app/api/admin/marketing/behaviour/route.ts",{
+    zod:{z}, "../../newsletter/auth":{requireNewsletterAdmin:async()=>({})},
+    "@/lib/marketing/behaviourServer":{behaviourEnabled:()=>enabled},
+    "@/lib/marketing/server":{createMarketingClient:()=>({rpc:()=>({abortSignal:async()=>({data,error})})})},
+    "@/lib/marketing/behaviourReport":{websiteReport},
+    "@/lib/marketing/behaviour":behaviour,
+    "@/lib/marketing/websiteOutcomes":{verifiedFacts:async facts=>({facts,unavailable:[]})},
+  },undefined,{Date:class extends Date {static now(){return Date.parse(now)}}});
+  const res=await GET(new Request("https://eppt.invalid/?page=/&from="+day+"&to="+day));
+  return {status:res.status,...(await res.json()).data};
+}
+test("Dubai launch day returns zero visits before any eligible batch and after withdrawal",async()=>{
+  const r=await dashboard("2027-01-02");
+  assert.equal(r.state,"ok");
+  assert.equal(r.coverageFrom,"2027-01-02T05:15:37.139Z");
+  assert.equal(r.partial,true);
+  assert.deepEqual([r.report.total,r.report.visitors,r.report.clicks,r.report.last],[0,0,0,null]);
+  assert.equal((await dashboard("2027-01-01")).state,"history");
+});
+test("a later first visit does not hide an earlier covered day and retained activity still counts",async()=>{
+  const now="2027-01-05T08:00:00Z",first="2027-01-04T09:00:00Z";
+  const r=await dashboard("2027-01-03",{now,data:{first,last:first,batches:[],facts:[]}});
+  assert.equal(r.state,"ok");
+  assert.equal(r.partial,false);
+  assert.equal(r.report.total,0);
+  const row=batch("visit",1,[click("membership")],{recorded:first});
+  const active=await dashboard("2027-01-04",{now,data:{first,last:first,batches:[row],facts:[]}});
+  assert.deepEqual([active.report.total,active.report.visitors,active.report.clicks],[1,1,1]);
+});
+test("retention cutoff, disabled collection and database failures stay distinct from zero",async()=>{
+  const now="2027-02-10T03:00:00Z";
+  assert.equal((await dashboard("2027-01-10",{now})).state,"history");
+  const partial=await dashboard("2027-01-11",{now});
+  assert.equal(partial.partial,true);
+  assert.equal(partial.coverageFrom,"2027-01-11T03:00:00.000Z");
+  assert.equal((await dashboard("2027-01-02",{enabled:false})).state,"disabled");
+  assert.equal((await dashboard("2027-01-02",{error:"offline"})).status,503);
+});
 
 test("pricing fragment, query and safe redirect parameters",()=>{
   assert.equal(landing.landingQuery(new URL("https://example.invalid/#pricing?ad_id=24")).get("ad_id"),"24");
