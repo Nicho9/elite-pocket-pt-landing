@@ -78,5 +78,10 @@ try {
   await query("delete from marketing_attribution.website_activity where session_id=$1",[sid]);
   assert.equal(await one("select count(*)::int from webinar_access.activity"),0);
   assert.equal((await report()).registered_completions,1);
+  const qaSession=await session();
+  assert.equal(await call([event("opened")],0,"f".repeat(32),null,qaSession),true);
+  assert.equal((await detail(tagged.id)).count,1);
+  const site=await one("select public.marketing_website_report_v1(now()-interval '1 hour',statement_timestamp()+interval '1 hour')");
+  assert.ok(!site.batches.some(b=>b.visitor===qaSession),"QA on a new device must stay out of customer funnels");
   console.log("PASS test-session suppression, pagination, withdrawal, cascade and preservation of completed lessons");
 } finally {await close();}

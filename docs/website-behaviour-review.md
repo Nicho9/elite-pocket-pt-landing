@@ -1,5 +1,7 @@
 # Elite Pocket PT website behaviour and funnels
 
+> Historical review evidence. The combined release supersedes the standalone rollout instructions below. Use only [the combined migration](../supabase/migrations/20270102050455_combined_marketing_analytics.sql). Both feature flags share one collector. To stop collection, disable both flags and redeploy, or restore the previous deployment. Retain the tables and expiry job.
+
 Owner review · 2 January 2027 · Local only
 
 **Decision requested** — Review the local website changes, the distinct Lesson 1 selection fix and the proposed database objects separately. No production release, migration, feature activation, payment, email, advertising or mobile app change took place. The dashboard opens under Admin → Marketing → Website behaviour & funnels. The screenshots and test counts in the accompanying folder are synthetic. The attribution audit below uses read-only aggregates and creative settings.

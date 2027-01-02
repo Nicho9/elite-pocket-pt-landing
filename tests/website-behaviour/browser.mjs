@@ -57,7 +57,8 @@ async function open(profile,role) {
     if (u.pathname==="/api/post-workout-webinar/progress") {
       const {sections}=r.request().postDataJSON();
       if(sections.length) writes.push(sections);
-      for(const id of sections) if(!progress.includes(id)) progress.push(id);
+      const saved=await f.progress(sections,null);
+      progress.splice(0,progress.length,...saved.sections);
       return r.fulfill({json:{sections:progress,member:true}});
     }
     if (u.pathname==="/api/analysis") return r.fulfill({json:{active:false}});
@@ -99,7 +100,10 @@ async function summary(page="/",opts={}) {
 const results={};
 async function home(profile,url,id) {
   const page=await open(profile,"customer");
-  await consent(page);
+  // Finish consent in a separate tab so WebKit cannot reload /privacy mid-redirect.
+  const preferences=await page.context().newPage();
+  await consent(preferences);
+  await preferences.close();
   await go(page,url);
   await page.waitForTimeout(400);
   const link=page.locator('[data-area=hero] a[href="#pricing"]');
@@ -241,7 +245,7 @@ try {
   const checked=(await summary(web)).report;
   console.log("quiz",checked.lessons[0],checked.videos,checked.controls);
   assert.deepEqual(checked.videos[0].counts.map(c=>c.total),[2,0,1,1,1,1,0]);
-  assert.deepEqual(checked.lessons[0].map(c=>c.total),[1,1,1,2,1,1,1]);
+  assert.deepEqual(checked.lessons[0].map(c=>c.total),[1,1,2,2,1,1,1]);
   await learner.reload();
   await learner.locator("[data-pwn-chapter='2']").waitFor();
   assert.deepEqual(writes,[[id]]);
@@ -254,7 +258,10 @@ try {
   assert.equal((await learner.request.post(base+path,{headers:{origin:base},data:{...posted.at(-1),email:"forbidden"}})).status(),400);
   assert.equal((await learner.request.post(base+path,{headers:{origin:base},data:{...posted.at(-1),events:[{kind:"purchase"}]}})).status(),400);
   await learner.context().close();
-  assert.ok(!/secret text|@|answer|correct|email|http:|password|#pricing|ad_id=/.test(JSON.stringify(posted)));
+  assert.deepEqual(posted.flatMap(b=>b.events).filter(e=>e.score).map(e=>[e.kind,e.score]),
+    [["submitted",{correct:2,total:3}],["submitted",{correct:3,total:3}]]);
+  assert.ok(!/secret text|@|answer|email|http:|password|#pricing|ad_id=/.test(JSON.stringify(posted)));
+  assert.equal(await f.one("select count(*)::int from marketing_attribution.website_activity where data::text like '%score%'"),0);
   if (process.env.LESSON_ONLY) console.log("PASS lesson");
   else {
   const management=await open("desktop","admin");

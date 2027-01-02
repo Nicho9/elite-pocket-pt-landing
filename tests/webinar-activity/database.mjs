@@ -1,5 +1,5 @@
 // Disposable local PG17 only. Run inside one rollback-only test transaction.
-import {readFileSync as read} from "node:fs";
+import {readFileSync as read, readdirSync} from "node:fs";
 import {randomUUID} from "node:crypto";
 import assert from "node:assert/strict";
 import {Client} from "pg";
@@ -44,9 +44,18 @@ export async function setup() {
     await query("insert into marketing_attribution.lead_registrations select $1,gen_random_uuid(),waitlist_id,registered_at,'webinar','post-workout-nutrition' from webinar_access.registrations where id=$2",[qaSid,qa.id]);
     const snapshot = ()=>one("select jsonb_build_array((select jsonb_agg(r order by id) from webinar_access.registrations r),(select jsonb_agg(p order by browser_key) from webinar_access.progress p),(select jsonb_agg(m order by id) from public.vip_webinar_user_progress m))");
     const before = await snapshot();
-    await db.query(tx("docs/sql/website-behaviour.proposed.sql"));
-    await db.query(tx("supabase/migrations/20270102034000_post_workout_activity.sql"));
-    assert.deepEqual(await snapshot(),before,"no existing row changed by either migration");
+    const matches = readdirSync("supabase/migrations").filter(f=>f.endsWith("_combined_marketing_analytics.sql"));
+    assert.equal(matches.length,1);
+    const migration = tx("supabase/migrations/"+matches[0]);
+    await db.query("savepoint before_analytics");
+    await db.query(migration);
+    assert.deepEqual(await snapshot(),before,"migration preserved every old row");
+    await db.query("rollback to before_analytics");
+    assert.equal(await one("select to_regclass('marketing_attribution.website_activity')"),null);
+    assert.equal(await one("select to_regclass('webinar_access.activity')"),null);
+    assert.deepEqual(await snapshot(),before,"rollback preserved every old row");
+    await db.query(migration);
+    assert.deepEqual(await snapshot(),before,"reapply preserved every old row");
     return {db,query,one,register,progress,session,sid,qaSid,id,qa,snapshot,close:async()=>{await db.query("rollback");await db.end();}};
   } catch (e) { await db.end(); throw e; }
 }

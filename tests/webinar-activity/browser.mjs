@@ -78,7 +78,8 @@ try{
   process.env.WEBSITE_BEHAVIOUR_ENABLED="true";
   assert.equal((await activity(request(home,{cookie}))).status,403);
   assert.equal((await activity(request(home,{cookie:cookie.replace("webinar-v1","v1")}))).status,204);
-  process.env.WEBSITE_BEHAVIOUR_ENABLED="false";
+  // Exercise the wider approved grant with both switches live for the full journey.
+  const combinedCookie=cookie.replace("webinar-v1","v1");
   for(const invalid of [{...batch,registration_id:id},{...batch,page:"/"},
     {...batch,events:[{...batch.events[0],answer:"private"}]},
     {...batch,events:[{...batch.events[0],score:{correct:2,total:1}}]}]){
@@ -95,8 +96,8 @@ try{
     try{if((await fetch(base+"/api/marketing/status")).ok)break;}catch{}
     await wait(125);
   }
-  const status=await (await fetch(base+"/api/marketing/status",{headers:{cookie}})).json();
-  assert.equal(status.webinarOnly,true);
+  const status=await (await fetch(base+"/api/marketing/status",{headers:{cookie:combinedCookie}})).json();
+  assert.equal(status.webinarOnly,false);
   assert.equal(status.behaviour,true);
   const direct=await fetch(base+"/api/post-workout-webinar/progress",{method:"POST",
     headers:{"content-type":"application/json",cookie,origin:base},body:JSON.stringify({sections:[]})});
@@ -123,7 +124,7 @@ try{
     if(u.pathname==="/api/marketing/status")return json(consent ? status : {consent:"declined",behaviour:false,enabled:true});
     if(u.pathname==="/api/marketing/behaviour"){
       const b=req.postDataJSON();
-      const r=await activity(request(b,{cookie}));
+      const r=await activity(request(b,{cookie:combinedCookie}));
       if(r.status!==204)errors.push("collector status "+r.status);
       received.push(b);return route.fulfill({status:r.status});
     }
@@ -154,7 +155,7 @@ try{
         for(const q of data.quizQuestions.filter(q=>q.section_id===data.sections[i-1].id)){
           const choices=dialog.locator('input[name="'+q.id+'"]');
           if(!await choices.count())continue;
-          await choices.nth((q.options.indexOf(q.correct_answer)+(wrong?1:0))%q.options.length).check();
+          await choices.nth((q.options.indexOf(q.correct_answer)+(wrong && q.id===data.quizQuestions.find(item=>item.section_id===data.sections[0].id).id?1:0))%q.options.length).check();
         }
         await dialog.getByText("Check answers",{exact:true}).click();
       };
@@ -178,6 +179,15 @@ try{
   assert.equal(result.lessons.length,7);
   assert.equal(result.lessons[0].video,100);
   assert.equal(result.lessons[0].attempts,2);
+  const scores=result.history.filter(e=>e.lesson===1 && e.kind==="submitted").map(e=>[e.correct,e.total]);
+  assert.deepEqual(scores,[[3,3],[2,3]]);
+  const website=await one("select public.marketing_website_report_v1(now()-interval '1 hour',statement_timestamp()+interval '1 hour')");
+  const ev=website.batches.flatMap(b=>b.events).filter(e=>e.section==="lesson-1");
+  assert.equal(ev.filter(e=>e.kind==="submitted").length,2);
+  assert.equal(ev.filter(e=>e.kind==="passed").length,1);
+  assert.equal(ev.filter(e=>e.kind==="completed").length,1);
+  assert.ok(!JSON.stringify(website).includes('"score"'));
+  console.log("PASS combined 2/3 and 3/3 reconcile to two submissions, one pass and one completion. No score in website batches");
   assert.equal(result.lessons[0].passes,1);
   assert.equal(result.history.filter(e=>e.kind==="submitted").length,6);
   assert.equal(result.history.filter(e=>e.kind==="completed").length,7);
@@ -204,8 +214,8 @@ try{
   assert.equal(await p.getByText(/customer@example.org/).count(),0);
   await filter.selectOption("customer");
   await p.getByText("View lesson activity").click();
-  await p.getByText(/Quiz submitted · 0\/1 · Retry needed/).waitFor();
-  await p.getByText(/Quiz submitted · 1\/1 · Passed/).first().waitFor();
+  await p.getByText(/Quiz submitted · 2\/3 · Retry needed/).waitFor();
+  await p.getByText(/Quiz submitted · 3\/3 · Passed/).first().waitFor();
   await p.getByText(/Lesson video 100%/).waitFor();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   assert.deepEqual(errors,[]);

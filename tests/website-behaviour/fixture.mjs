@@ -1,22 +1,12 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { setup } from "../webinar-activity/database.mjs";
 import { createServer } from "node:http";
-import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 
 export const admin = "11111111-1111-4111-8111-111111111111";
 export const customer = "22222222-2222-4222-8222-222222222222";
 export async function fixture() {
-  const db = new Client({host:"/private/tmp/eppt-behaviour-pg17",port:54679,database:"postgres",user:process.env.USER});
-  await db.connect();
-  const query = async (sql,args=[]) => (await db.query(sql,args)).rows;
-  const one = async (sql,args) => Object.values((await query(sql,args))[0])[0];
-  const read = name => fs.readFileSync(name,"utf8");
-  await db.query("begin");
-  await db.query(read("tests/website-behaviour/fixture.sql"));
-  const proposal = read("docs/sql/website-behaviour.proposed.sql").replace(/^begin;$/m,"").replace(/^commit;$/m,"");
-  assert(!/^(commit|end);/im.test(proposal));
-  await db.query(proposal);
+  const {db,query,one,progress,close}=await setup();
   for (const role of ["anon","authenticated","service_role"]) {
     for (const name of ["append","report","paid"]) {
       assert.equal(await one("select has_function_privilege($1,oid,'EXECUTE') from pg_proc where proname=$2",
@@ -39,6 +29,7 @@ export async function fixture() {
       const path = req.url.split("?")[0];
       if (path==="/auth/v1/user") return send({id:auth==="Bearer fixture-admin"?admin:customer,role:"authenticated"});
       if (path==="/rest/v1/User") return send({role:auth==="Bearer fixture-admin"?"admin":"user"});
+      if (path==="/rest/v1/v_user_has_active_subscription") return send({has_access:true});
       const chunks=[];
       for await(const chunk of req) chunks.push(chunk);
       const body=JSON.parse(Buffer.concat(chunks).toString() || "{}");
@@ -56,6 +47,9 @@ export async function fixture() {
             body.p_source || "eppt",body.p_link_code]);
           observations.push(body);
           return send(true);
+        case "post_workout_activity_v1":
+          return send(await one("select public.post_workout_activity_v1($1,$2,$3,$4,$5)",
+            [body.sid,body.payload,body.actor,body.country,body.learner_key]));
         case "marketing_website_append_v1":
           return send(await one("select public.marketing_website_append_v1($1,$2,$3,$4)",[body.sid,body.payload,body.actor,body.country]));
         case "marketing_website_report_v1":
@@ -65,8 +59,8 @@ export async function fixture() {
     } catch(e) { problems.push(e.message);res.statusCode=500;send({error:e.message}); }
   });
   await new Promise(resolve=>api.listen(43129,"127.0.0.1",resolve));
-  return {db,query,one,observations,problems,async close(){
-    api.close(); await db.query("rollback"); await db.end();
+  return {db,query,one,progress,observations,problems,async close(){
+    api.close(); await close();
   }};
 }
 
@@ -79,9 +73,7 @@ export async function receiptChecks({query,one}) {
   const app = {kind:"vip",ref:randomUUID()};
   await call(app);await call(app);
   const id = randomUUID();
-  await query("insert into public.vip_webinars values($1,'post-workout-nutrition')",[id]);
-  await query("insert into webinar_access.registrations values($1,$1,statement_timestamp(),null)",[id]);
-  await query("insert into marketing_attribution.lead_registrations select $1,null,waitlist_id,registered_at,'webinar','post-workout-nutrition' from webinar_access.registrations",[sid]);
+  await query("insert into marketing_attribution.lead_registrations select $1,null,waitlist_id,registered_at,'webinar','post-workout-nutrition' from webinar_access.registrations where name='customer'",[sid]);
   await query("insert into analysis48.diary values($1,statement_timestamp(),statement_timestamp(),statement_timestamp(),null),($1,null,now(),now(),null)",[sid]);
   const report = () => one("select public.marketing_website_report_v1(now()-interval '1 hour',statement_timestamp()+interval '1 hour')");
   assert.deepEqual((await report()).facts.map(f=>f.kind).sort(),["analysis","diary","vip","webinar"]);

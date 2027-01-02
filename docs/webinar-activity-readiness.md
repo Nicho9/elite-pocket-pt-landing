@@ -1,5 +1,7 @@
 # Post-Workout Nutrition Masterclass · production readiness
 
+> Historical review evidence. The combined release supersedes the standalone rollout instructions below. Use only [the combined migration](../supabase/migrations/20270102050455_combined_marketing_analytics.sql). Both feature flags share one collector. To stop collection, disable both flags and redeploy, or restore the previous deployment. Retain the tables and expiry job.
+
 **2 January 2027 · Awaiting approval.** The webinar candidate is ready for review. It has not been deployed. No production migration, test signup or progress change was performed.
 
 | Release reference | Value |
