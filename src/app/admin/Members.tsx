@@ -79,15 +79,16 @@ function Facts({ fields }: { fields: Fields }) {
 }
 function RecordRow({ row: r, missing }: { row: Member; missing?: boolean }) {
   const p = r.profile;
+  const activeBand = r.tags.includes("Stripe prepaid annual");
   return (
     <details className={s.record}>
       <summary>
         <span>
           <b>{p.full_name || p.email || "Unnamed profile"}</b>
           <small>{p.email || r.id || "No app link"}</small>
-          {r.tags.includes("Stripe prepaid annual") && <small>Stripe prepaid annual · Elite Band</small>}
+          {activeBand && <small>Stripe prepaid annual · Elite Band</small>}
         </span>
-        <StatusPill value={String(r.order?.state || p.lifecycle_status || "unknown")} />
+        <StatusPill value={activeBand ? "active" : String(r.order?.state || p.lifecycle_status || "unknown")} />
         {!r.order && <span className={s.badge}>{r.access ? "App access" : "No access"}</span>}
         {r.order && <span>{r.tags.join(" · ")}</span>}
         {r.ended && <time>{displayTime(r.ended)}</time>}
