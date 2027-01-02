@@ -88,7 +88,8 @@ export type Source = {
   partial: boolean;
   active: number | null;
   grain: "campaign" | "adset" | "ad";
-  path: string[];
+  path: (string | null)[];
+  campaignId?: string;
   inventory: Entity[];
   rows: Observation[];
 };
@@ -99,6 +100,11 @@ export type Totals = {
   impressions: Amount;
   clicks: Amount;
   links: Amount;
+  costPerLink: Amount;
+  likes: Amount;
+  likeSamples: number;
+  goal: string | null;
+  result: Outcome | null;
   visits: Amount;
   cpm: Amount;
   cpc: Amount;
@@ -113,6 +119,7 @@ type Daily = { day: string; values: Totals };
 export type Breakdown = Entity & {
   platform: Platform;
   values: Totals;
+  engagement: { name: string; value: number; observations: number }[];
   audience: { day: string; reach: Amount; frequency: Amount }[];
 };
 export type Summary = Omit<Source, "rows" | "inventory"> & { values: Totals };
@@ -147,6 +154,16 @@ export const resultNames: Record<string, string> = {
   mobile_app_install: "Mobile app installs",
   omni_app_install: "App installs (all sources)",
   app_install: "App installs",
-  landing_page_view: "Landing page views",
+  complete_registration: "Registrations",
+  submit_application: "Applications submitted",
+  subscribe: "Subscriptions",
+  start_trial: "Trial starts",
+  contact: "Contacts",
+  omni_purchase: "Purchases (all sources)",
+  "offsite_conversion.fb_pixel_lead": "Website leads",
+  "offsite_conversion.fb_pixel_complete_registration": "Website registrations",
+  "offsite_conversion.fb_pixel_purchase": "Website purchases",
+  subscribe_website: "Website subscriptions",
+  submit_application_website: "Website applications",
   purchase: "Purchases",
 };

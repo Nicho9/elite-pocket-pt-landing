@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     if (error?.code === "54000") return reply({ error: "Select a shorter period" }, 413);
     if (error?.code === "22023") return reply({ error: "Invalid date range" }, 400);
     if (error || data?.version !== 1) throw Error();
-    return reply(buildReport([{ ...data, platform: "meta" }]));
+    return reply(buildReport([{ ...data, platform: "meta", campaignId: s.campaign }]));
   } catch {
     return reply({ error: "Advertising reporting unavailable" }, 503);
   }
