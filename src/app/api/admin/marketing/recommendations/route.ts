@@ -22,6 +22,32 @@ export async function GET(request: Request) {
   try {
     const auth = await authorized(request); if ("error" in auth) return auth.error;
     const p = new URL(request.url).searchParams;
+    if (p.size === 1 && p.get("view") === "today-reel") {
+      // Keep ordinary inbox reads and reviews independent of the Reel view.
+      const [{ dubaiDate }, { todaysReel }] = await Promise.all([
+        import("../../../../../lib/marketing/organic"),
+        import("../../../../../lib/marketing/reelReview"),
+      ]);
+      const day = dubaiDate(new Date());
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+      let before: string | null = null, beforeId: string | null = null;
+      // Same verified user and bounded newest-first look-ahead as the admin inbox.
+      for (let page = 0; page < 10; page++) {
+        const result = await auth.client.rpc("marketing_director_recommendations_v2", {
+          p_status: null, p_priority: null, p_before: before, p_before_id: beforeId, p_limit: pageSize,
+        }).abortSignal(signal);
+        if (result.error || result.data?.schema_version !== 2 || !Array.isArray(result.data.items))
+          return reply({ error: "Recommendations unavailable" }, result.error?.code === "42501" ? 403 : 503);
+        const items = result.data.items.slice(0, pageSize);
+        const brief = todaysReel(items, day);
+        const last: { created_at: string; id: string } = items.at(-1);
+        if (brief !== undefined || result.data.items.length <= pageSize || dubaiDate(last.created_at) < day)
+          return reply({ day, brief: brief ?? null });
+        before = last.created_at;
+        beforeId = last.id;
+      }
+      return reply({ error: "Recommendation search incomplete" }, 503);
+    }
     if ([...p.keys()].some(k => !["status", "priority", "before", "before_id"].includes(k)) || [...p.keys()].some(k => p.getAll(k).length !== 1)) return reply({ error: "Invalid filter" }, 400);
     const priority = p.get("priority");
     const status = p.get("status"), before = p.get("before"), beforeId = p.get("before_id");

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import PostOverview from "./PostOverview";
-import type { PostPublication } from "../../../lib/marketing/organicPosts";
+import { reelNumbers, type ReelIdea } from "../../../lib/marketing/reelReview";
+import type { PostPublication, OriginalPost } from "../../../lib/marketing/organicPosts";
 import { useMarketingNavigation } from "../../../lib/marketing/navigation";
 import { refreshMessage, syncLabel, periodComparison, publicationComparison, datedMeasurements, safePublicationUrl, type Comparison, latestFollowers, accountMeasurements, comparisonGroup, dubaiDate, filterPublications, lifetimeMetric, metricLabel,
   metricValue, reportingRange, retentionSeries, type CurvePoint, type DateRange, type Measurement,
@@ -39,6 +40,91 @@ function useReport<T>(path: string | null, getToken: () => Promise<string>, revi
   return { data: saved?.path === path ? saved.data : null, loading: !!path && (state.path !== path || state.loading),
     failed: state.path === path && state.failed, refresh: () => setRetry(v => v + 1) };
 }
+function TodayReel({ getToken, revision }: { getToken: () => Promise<string>; revision: number }) {
+  const [day, setDay] = useState(() => dubaiDate(new Date()));
+  const report = useReport<{ day: string; brief: ReelIdea | null }>(
+    "/api/admin/marketing/recommendations?view=today-reel", getToken, revision + Number(day.replaceAll("-", ""))
+  );
+  const refresh = report.refresh;
+  const missing = !report.data?.brief || report.failed;
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = new Date(), today = dubaiDate(now);
+      if (today !== day) setDay(today);
+      else if (!document.hidden && missing && !report.loading) {
+        // The author runs at 06:30 Dubai. Check private storage only, not the provider.
+        const minutes = (now.getUTCHours() + 4) % 24 * 60 + now.getUTCMinutes();
+        if (minutes >= 390 && minutes < 420) refresh();
+      }
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [day, missing, report.loading, refresh]);
+  const brief = report.data?.day === day && !report.failed ? report.data.brief : null;
+  return <aside className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm text-slate-800 wrap-anywhere" aria-label="Today’s Reel recommendation">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold text-blue-800">Today’s Reel recommendation</h3>
+      <button type="button" disabled={report.loading} className="font-medium text-blue-700" onClick={refresh}>Refresh idea</button>
+    </div>
+    {brief ? <>
+      <h4 className="mt-2 text-xl font-semibold">{brief.topic}</h4>
+      <p className="mt-1">{brief.idea}</p>
+      <p className="mt-2"><strong>Why today: </strong>{brief.why}</p>
+      {(brief.action || brief.measure) && <details className="mt-3">
+        <summary className="cursor-pointer font-medium text-blue-800">What to try and how to judge it</summary>
+        {brief.action && <p className="mt-2">{brief.action}</p>}
+        {brief.measure && <p className="mt-2">{brief.measure}</p>}
+      </details>}
+    </> : <p className="mt-2" role="status">{report.failed ? "Couldn’t load today’s recommendation." :
+      report.loading ? "Checking today’s recommendation…" : "No recommendation yet for today. Daily review: 06:30 Dubai."}</p>}
+  </aside>;
+}
+
+type ReelProps = { getToken: () => Promise<string>; revision: number };
+const decimal = (v?: number | null, unit = "") => v == null ? "—" : v.toFixed(1) + unit;
+
+function InstagramCopy({ account, row, getToken, revision, copy }: ReelProps & {
+  account: SocialAccount; row: PostPublication; copy: string;
+}) {
+  const report = useReport<Base & { publications: Publication[] }>(
+    `/api/admin/marketing/social?section=detail&account=${account.id}&publication=${row.id}`, getToken, revision);
+  const post = report.data?.publications.find(p => p.id === row.id && p.platform === "instagram");
+  const n = !report.failed && post ? reelNumbers(post) : null;
+  return <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+    <h4 className="font-semibold wrap-anywhere">{account.name}{copy}</h4>
+    {n ? <>
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+        {[
+          ["Skipped in 3s", decimal(n.skip, "%"), "Lower is better"],
+          ["Average watch", decimal(n.seconds, " s"), "of " + decimal(post?.duration_seconds, " s")],
+          ["Shares per 100", decimal(n.shareRate), (n.shares ?? "—") + " shares"],
+          ["Likes per 100", decimal(n.likeRate), (n.likes ?? "—") + " likes"],
+        ].map(([label, value, hint], i) => <div key={label}>
+          <dt className="text-slate-600">{label}</dt>
+          <dd className={i === 0 ? "text-2xl font-semibold text-blue-700" : "text-2xl font-semibold"}>{value}</dd>
+          <dd className="text-xs text-slate-500">{hint}</dd>
+        </div>)}
+      </dl>
+      <p className="mt-3 text-sm">Reach {n.reach ?? "—"} · Saves {n.saves ?? "—"} · Comments {n.comments ?? "—"}</p>
+    </> : report.loading ? <p>Loading…</p> : <button className="text-blue-700" type="button" onClick={report.refresh}>Unavailable · Retry</button>}
+  </article>;
+}
+
+function ReelReview({ post, accounts, ...props }: ReelProps & { post: OriginalPost; accounts: SocialAccount[] }) {
+  const instagram = accounts.filter(a => a.platform === "instagram");
+  if (!instagram.length) return null;
+  return <section aria-label="Instagram Reel performance">
+    <h3 className="text-lg font-semibold">Instagram · First 3 seconds</h3>
+    <p className="mb-3 text-sm text-slate-600">Shares and likes per 100 accounts reached. Shares are not a count of private sends.</p>
+    <div className="grid gap-3 md:grid-cols-2">{instagram.map(account => {
+      const rows = post.rows.filter(r => r.platform === "instagram" && r.account_id === account.id);
+      return rows.length ? rows.map((row, i) => <InstagramCopy key={row.id} row={row} account={account}
+        copy={rows.length > 1 ? " · Copy " + (i + 1) : ""} {...props} />) :
+        <p className="rounded-xl border border-slate-200 p-4 text-sm" key={account.id}>{account.name} · No matched copy</p>;
+    })}</div>
+    <p className="mt-3 text-xs text-slate-600">— means unavailable or not comparable, not zero. View sources aren’t in this import. Check the Reel in Instagram Insights.</p>
+  </section>;
+}
+
 function Panel<T>({ title, report, children }: { title: string; report: Loader<T>; children?: ReactNode }) {
   return <section className={box} aria-label={title}>
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-semibold">{title}</h3><button type="button" className={control} onClick={report.refresh}>Refresh {title.toLowerCase()}</button></div>
@@ -667,6 +753,8 @@ export default function OrganicSocial({ getToken, revision, onBack }: { getToken
     accounts={report.data?.accounts} publications={posts.data?.publications}
     loading={collecting || report.loading || posts.loading} failed={report.failed || posts.failed}
     refresh={manualRefresh} refreshKey={refresh} checkedAt={report.data?.retrieved_at} notice={notice}
+    recommendation={<TodayReel getToken={getToken} revision={revision+refresh} />}
+    reelReview={(post, accounts) => <ReelReview post={post} accounts={accounts} getToken={getToken} revision={revision+refresh} />}
     detail={(account, id, close) => <ContentDetail embedded account={account} publication={id}
       getToken={getToken} revision={revision+refresh} close={close}/>}
   />;

@@ -139,10 +139,12 @@ type Props = {
   notice?: string;
   checkedAt?: string;
   refreshKey?: number;
+  recommendation?: ReactNode;
+  reelReview?: (post: OriginalPost, accounts: SocialAccount[]) => ReactNode;
   detail: (account: SocialAccount, id: string, close: () => void) => ReactNode;
 };
 
-export default function PostOverview({ accounts, publications, loading, failed, refresh, notice, checkedAt, refreshKey, detail }: Props) {
+export default function PostOverview({ accounts, publications, loading, failed, refresh, notice, checkedAt, refreshKey, detail, recommendation, reelReview }: Props) {
   const { navigation, updateNavigation } = useMarketingNavigation();
   const [stories, setStories] = useState(false);
   const [search, setSearch] = useState("");
@@ -173,6 +175,7 @@ export default function PostOverview({ accounts, publications, loading, failed, 
       {sourceDates.length > 0 && <p>Provider timestamps · {sync.formatRange(Math.min(...sourceDates), Math.max(...sourceDates))} Dubai</p>}
       {selected.inferred && <p>Some copies were matched using publication metadata. Select a post to check the original.</p>}
     </div>
+    {selected.format === "video" && reelReview?.(selected, accounts)}
     <AccountRows post={selected} accounts={accounts} open={open} active={active.id} />
     {detail(account, active.id, close)}
   </section>;
@@ -215,6 +218,7 @@ export default function PostOverview({ accounts, publications, loading, failed, 
           onClick={() => updateNavigation({ socialTab: "overview", socialPost: "" })}>Account analytics →</button>
       </div>
     </div>
+    {!stories && recommendation}
     {warning}
     {notice && !failed && <p role="status" className="text-sm text-slate-600">{notice}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3">
