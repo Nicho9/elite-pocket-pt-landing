@@ -66,6 +66,7 @@ type Person = {
 };
 export type Snapshot = {
   commercialUnavailable?: boolean;
+  bandAnnual?: Record<string, { order: string; start: string; end: string; paidAt: string; amount: number }>;
   asOf: string;
   people: Person[];
   terms: Term[];
@@ -287,11 +288,17 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     const add = (name: string, yes: unknown) => {
       if (yes) tags.add(name);
     };
+    // Prepaid passes belong to Yearly Paid only. They have no recurring billing or renewal lifecycle.
+    const band = !missing && p.access && data.bandAnnual?.[p.id];
+    const showBand = card === 4 && band;
     const monthly = live.some((t) => t.plan === "monthly"), annual = live.some((t) => t.plan === "annual");
-    add("Paid", live.length);
+    const paidHere = live.length > 0 || !!showBand;
+    add("Paid", paidHere);
     add("Monthly", monthly);
-    add("Annual", annual);
-    add("Both intervals", monthly && annual);
+    add("Annual", annual || showBand);
+    add("Both intervals", monthly && (annual || showBand));
+    add("Stripe", showBand);
+    add("Stripe prepaid annual", showBand);
     add("Unknown plan", live.some((t) => !["monthly", "annual"].includes(t.plan)));
     for (
       const [label, key] of Object.entries({
@@ -316,8 +323,8 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     add("Six-week", p.order && !p.revoked && ms(p.start) <= now && ms(p.end) > now);
     add("Unknown reason", p.access && !tags.size);
     add("Active status", p.status === "active");
-    add("No current payment", !missing && p.access && !live.length);
-    add("Manual or legacy · unconfirmed", !missing && p.access && !live.length && p.status === "active");
+    add("No current payment", !missing && p.access && !paidHere);
+    add("Manual or legacy · unconfirmed", !missing && p.access && !paidHere && p.status === "active");
     add("Payment without access", !p.access && live.length);
     add("Renewal unknown", live.some((t) => t.renew == null));
     add("Pending cancellation", live.some((t) => t.renew === false) || p.pending);
@@ -406,6 +413,13 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
       events: events.map(clean),
       payments: payments.map(clean),
     };
+    if (showBand) {
+      member.terms.unshift({
+        ...showBand, product: "Elite Band", provider: "stripe", plan: "annual", billing: "Prepaid",
+        status: "paid", verified: true, currency: "USD",
+        remainingDays: Math.ceil((ms(showBand.end) - now) / 86400000),
+      });
+    }
     all.push(member);
     people.set(p.id, member);
     if (!p.eligible || ms(p.registered) > now) {
@@ -416,7 +430,7 @@ export function membership(data: Snapshot, orders: Order[] | null, q: URLSearchP
     if (p.access) sets[1].push(member);
     if (live.length) sets[2].push(member);
     if (monthly) sets[3].push(member);
-    if (annual) sets[4].push(member);
+    if (annual || band) sets[4].push(member);
     if (vip) {
       if (card === vipCard && scope === "headline") {
         member.vip = {

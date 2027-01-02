@@ -85,6 +85,7 @@ function RecordRow({ row: r, missing }: { row: Member; missing?: boolean }) {
         <span>
           <b>{p.full_name || p.email || "Unnamed profile"}</b>
           <small>{p.email || r.id || "No app link"}</small>
+          {r.tags.includes("Stripe prepaid annual") && <small>Stripe prepaid annual · Elite Band</small>}
         </span>
         <StatusPill value={String(r.order?.state || p.lifecycle_status || "unknown")} />
         {!r.order && <span className={s.badge}>{r.access ? "App access" : "No access"}</span>}

@@ -31,6 +31,34 @@ for (const [i, count] of [46, 22, 15, 11, 5, 1, 2, 2].entries()) {
     assert.equal(new Set(records.map((x) => x.id)).size, count);
   });
 }
+test("Yearly Paid merges active Band passes by account without creating subscriptions", () => {
+  const input = sample(), before = members(input).counts;
+  const pass = {
+    order: "ABCD1234", amount: 269, paidAt: "2026-12-01T00:00:00Z",
+    start: "2026-12-01T00:00:01Z", end: "2027-12-01T00:00:01Z",
+  };
+  // Existing annual, prepaid-only, no app access, excluded account.
+  input.data.people[46].access = true;
+  input.data.bandAnnual = { member2: pass, member20: pass, member28: pass, member46: pass };
+  const expected = [...before];
+  expected[4]++;
+  assert.deepEqual(members(input).counts, expected);
+  const report = members(input, { card: 4 });
+  assert.equal(report.total, expected[4]);
+  assert.equal(report.rows.filter((r) => r.id === "member2").length, 1);
+  const stripe = members(input, { card: 4, tag: "Stripe", q: "member20" });
+  assert.equal(stripe.matched, 1);
+  const [row] = stripe.rows;
+  assert.ok(row.tags.includes("Stripe prepaid annual") && row.tags.includes("Annual"));
+  for (const tag of ["No current payment", "Pending cancellation", "Renewal unknown"]) {
+    assert.ok(!row.tags.includes(tag));
+  }
+  assert.equal(row.terms[0].order, pass.order);
+  assert.equal(row.terms[0].end, pass.end);
+  assert.equal(row.terms[0].provider, "stripe");
+  assert.equal(row.terms[0].billing, "Prepaid");
+  assert.equal(members(input, { card: 3, q: "member20" }).matched, 0);
+});
 test("Count VIP subscriptions and deduplicate overlapping app plans", () => {
   const input = sample();
   assert.equal(members(input, { card: 2, tag: "Both intervals" }).matched, 1);

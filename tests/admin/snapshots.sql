@@ -36,6 +36,27 @@ insert into commercial_reporting.observations select user_id,lineage_key,provide
 insert into website_intake.orders(id,offer,session,state,paid_at,payment) select gen_random_uuid(),'challenge',s,'paid',now(),'payment' from unnest(array['cs_live_fixture','cs_test_fixture']) s;
 insert into meta_paid.daily select 'a','c',current_date,'Asia/Dubai',22,'AED',now(),'Sample',g from unnest(array['campaign','adset','ad']) g;
 \ir ../../supabase/migrations/20261228030005_admin_membership_reports.sql
+create schema elite_band;
+create table elite_band.orders(id uuid default gen_random_uuid(),owner_id uuid,sku text,state text,cents int,
+  session_id text,payment_id text,charge_id text,paid_at timestamptz,activated_at timestamptz,expires_at timestamptz);
+\ir ../../supabase/migrations/20270102094949_admin_yearly_paid_band.sql
+do $$ declare u uuid:=(select id from public."User"); b jsonb;
+begin
+ insert into elite_band.orders(owner_id,sku,state,cents,session_id,payment_id,charge_id,paid_at,activated_at,expires_at)
+ select case when n<2 then u when n<>2 then gen_random_uuid() end,
+  case when n=3 then 'member' else 'bundle' end,
+  case n when 4 then 'refunded' when 5 then 'disputed' when 6 then 'held' else 'paid' end,
+  case when n=7 then 10400 else 26900 end,case when n=8 then 'cs_test_fake' else 'cs_live_fixture' end,
+  case when n<>9 then 'pi_fixture' end,case when n<>10 then 'ch_fixture' end,case when n<>11 then start_at end,
+  start_at,start_at+interval '12 months'
+ from generate_series(0,14) n cross join lateral (select case n when 12 then now()-interval '12 months'
+   when 13 then now()+interval '1 day' when 14 then null else now()-n*interval '1 day' end start_at) t;
+ b:=admin_membership_snapshot_v1(false,false)->'bandAnnual';
+ assert b=admin_membership_snapshot_v1(true,false)->'bandAnnual';
+ assert (select count(*) from jsonb_object_keys(b))=1;
+ assert (b->u::text->>'start')::timestamptz=now() and (b->u::text->>'amount')::numeric=269;
+ assert b::text !~ 'pi_fixture|ch_fixture|cs_live_fixture';
+end $$;
 \ir ../../supabase/migrations/20261228030006_admin_finance.sql
 \ir ../../commercial-admin/intake/supabase/migrations/20261228025951_admin_intake_read.sql
 do $$ declare r text; f regprocedure; begin
