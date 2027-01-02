@@ -1,5 +1,6 @@
 import { controls, lessonKinds, lessonSection, pageJourney, sectionNames, webinar,
   type Batch, type Control, type Page, type Section, type Signal } from "./behaviour";
+import { dailyTags, pageCounters, type Region } from "./dailyCounts";
 import { pricingEntry } from "./landing";
 
 const selector = "[data-area],#pricing,#registration,section[id],header,footer,[data-pwn-chapter],[data-placement],[data-pwn-quiz],nav[aria-label='Your lessons']";
@@ -71,13 +72,27 @@ export function playedSeconds(ranges: TimeRanges, duration: number) {
   return seconds;
 }
 
-export function observeWebsite(page: Page, touch: string | null, alreadyConsented: boolean) {
-  const visit = crypto.randomUUID();
+export function observeWebsite(page: Page, touch: string | null, alreadyConsented: boolean, region?: Region) {
+  const visit = region ? "" : crypto.randomUUID();
   const device = matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
   const diary = page === "/48-hour-analysis/diary";
   const entry = new URL(location.href);
   const test = entry.searchParams.has("eppt_test") || entry.searchParams.has("preview")
     || /^(owner_qa|test|synthetic)(_|$)/i.test(entry.searchParams.get("utm_source") || "");
+  const daily = region && pageCounters();
+  const tags = region && dailyTags(entry, region);
+  function signedBrowser() {
+    const project = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+    try { return Object.hasOwn(localStorage, "sb-" + project + "-auth-token"); }
+    catch { return true; }
+  }
+  if (daily) {
+    const fragments = new URLSearchParams(pricingEntry(entry) ? entry.hash.slice(9) : "");
+    const labels = ["utm_source","utm_campaign","campaign_id","ad_id"]
+      .flatMap(k => [...entry.searchParams.getAll(k), ...fragments.getAll(k)]);
+    if (test || signedBrowser() || fragments.has("eppt_test") || fragments.has("preview") ||
+        labels.some(value => /(^|_)(owner_qa|qa|test|synthetic)(_|-|$)/i.test(value))) return;
+  }
   const cancel = new AbortController();
   const delivery = new AbortController();
   const opts = { capture: true, signal: cancel.signal };
@@ -110,6 +125,20 @@ export function observeWebsite(page: Page, touch: string | null, alreadyConsente
   function flush() {
     clearTimeout(timer);
     timer = 0;
+    if (daily && pending.length) {
+      seq += pending.length;
+      const {counts, prices} = daily(pending);
+      pending = [];
+      if (delivery.signal.aborted || signedBrowser() || !Object.keys(counts).length) return;
+      // Deltas have no replay key. A failed delivery is never retried.
+      void fetch("/api/marketing/behaviour", {
+        method: "POST", credentials: "same-origin", keepalive: true, cache: "no-store",
+        referrerPolicy: "no-referrer", signal: delivery.signal,
+        headers: { "Content-Type": "application/json", "X-EPPT-Counts": "1" },
+        body: JSON.stringify({ page, device, ...tags, counts, prices }),
+      }).catch(() => {});
+      return;
+    }
     if (pending.length) {
       for (const event of pending) event.ago = Math.min(60000, Math.max(0, Date.now() - event.ago!));
       queued.set(seq, { page, device, visit, touch, seq, events: pending, test });
@@ -123,13 +152,13 @@ export function observeWebsite(page: Page, touch: string | null, alreadyConsente
   }
   function record(signal: Signal) {
     if (cancel.signal.aborted || seq + pending.length >= 1200) return;
-    pending.push({ ...signal, ago: Date.now() });
+    pending.push(daily ? signal : { ...signal, ago: Date.now() });
     if (pending.length >= 32) flush();
     else if (!timer) timer = window.setTimeout(flush, 2200);
   }
 
   // Reuse the established website session. Never copy a user identifier into events.
-  void import("../supabaseClient").then(async ({ createBrowserSupabaseClient }) => {
+  if (!daily) void import("../supabaseClient").then(async ({ createBrowserSupabaseClient }) => {
     // Do not initialise authentication on a guest landing, particularly on token links.
     const project = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
     if (!Object.hasOwn(localStorage, "sb-" + project + "-auth-token")) {

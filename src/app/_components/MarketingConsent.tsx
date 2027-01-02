@@ -97,6 +97,7 @@ function PrivacyPreferences() {
 
   return (
     <div data-private-controls className="w-full bg-[#F5F7FB] px-4 text-center text-slate-700">
+      <span className="text-xs">We use anonymous page and interaction counts to improve the site where permitted. </span>
       <button
         type="button"
         aria-expanded={open}
@@ -117,7 +118,8 @@ function PrivacyPreferences() {
           </h2>
 
           <p className="mt-2 text-sm text-slate-300">
-            We count public page views to improve the site. Choose <strong>Decline optional</strong> to stop
+            We use public page totals and, where permitted, anonymous counts of clicks, scrolling, video views
+            and steps towards signup or checkout to improve the site. Choose <strong>Decline optional</strong> to stop
             these counts and optional tracking in this browser. Choose <strong>Allow attribution</strong> to let
             EPPT use a browser cookie and campaign IDs to connect ads to registrations and purchases.
             The options below are separate. You can change your choices at any time.
@@ -127,7 +129,7 @@ function PrivacyPreferences() {
             <input type="checkbox" checked={behaviour} disabled={busy}
               onChange={event => setBehaviour(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
             {webinarOnly ? "Allow EPPT to measure activity in the Post-Workout Nutrition Masterclass for 30 days."
-              : "Allow EPPT to measure website visits, sections, clicks, video and quiz activity and connect these to verified outcomes for 30 days."}
+              : "Allow EPPT to link website visits, sections, clicks, video and quiz activity to verified outcomes for 30 days."}
             {" "}Admins can see your webinar
             activity and quiz scores alongside your registration or member account. No answers, diary content
             or recordings. This activity stays with EPPT.

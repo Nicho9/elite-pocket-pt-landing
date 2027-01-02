@@ -42,8 +42,13 @@ export async function GET(request: Request) {
     const coverageFrom = new Date(start).toISOString();
     if (hi<=start) return respond({state:"history",coverageFrom});
     if (source.batches.length>20000) return respond({state:"limit"});
+    const daily = await createMarketingClient().rpc("marketing_website_totals_v1",{
+      lo:from,hi:to,selected:filters.page,
+    }).abortSignal(AbortSignal.any([request.signal,AbortSignal.timeout(10000)]));
+    if (daily.error || !Array.isArray(daily.data)) throw Error();
+    if (daily.data.length>20000) return respond({state:"limit"});
     const verified = await verifiedFacts(source.facts,hi);
     return respond({state:"ok",coverageFrom,partial:lo<start,
-      report:websiteReport({...source,facts:verified.facts},filters,verified.unavailable)});
+      report:websiteReport({...source,facts:verified.facts},filters,verified.unavailable,daily.data)});
   } catch { return reply({error:"Website behaviour unavailable"},503); }
 }

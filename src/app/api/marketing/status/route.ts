@@ -6,6 +6,8 @@ import {
   parseMarketingConsent,
 } from "../../../../lib/marketing/consent";
 
+import { dailyRegion } from "@/lib/marketing/dailyServer";
+
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -31,6 +33,7 @@ export async function GET(request: NextRequest) {
     {
       consent,
       sharing,
+      dailyRegion: dailyRegion(request),
       publicPageviews: consent !== "declined" && request.headers.get("sec-gpc") !== "1" && request.headers.get("dnt") !== "1",
       behaviourEnabled,
       webinarOnly: !website || grant === "webinar-v1",
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
     {
       headers: {
         "Cache-Control": "private, no-store",
-        "Vary": "Cookie, Sec-GPC, DNT",
+        "Vary": "Cookie, Sec-GPC, DNT, X-Vercel-IP-Country",
       },
     }
   );

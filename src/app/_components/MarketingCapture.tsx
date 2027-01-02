@@ -10,6 +10,7 @@ import {
 
 import { pages, webinar, type Page } from "../../lib/marketing/behaviour";
 import { landingQuery, pricingEntry } from "../../lib/marketing/landing";
+import { publicPages, type Region } from "../../lib/marketing/dailyCounts";
 import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
 const pending: AcquisitionCandidate[] = [];
@@ -38,12 +39,20 @@ function MarketingCaptureInner({
     let stop: ((withdrawn: boolean) => void) | undefined;
     let newlyConsented = false;
 
-    async function startBehaviour() {
-      if (!Object.hasOwn(pages, pathname) || stop) return;
+    let mode: Region | "individual" | undefined;
+    async function startBehaviour(region?: Region) {
+      if (!Object.hasOwn(pages, pathname) || (region && !publicPages.some(path => path === pathname))) return;
+      const next = region ?? "individual";
+      if (mode !== next) {
+        stop?.(true);
+        stop = undefined;
+        mode = next;
+      }
+      if (stop) return;
       const started = revision;
       const { observeWebsite } = await import("../../lib/marketing/observeWebsite");
-      if (!active || !optedIn || started !== revision || stop || location.pathname !== pathname) return;
-      stop = observeWebsite(pathname as Page, touch, !newlyConsented);
+      if (!active || mode !== next || (!region && !optedIn) || started !== revision || stop || location.pathname !== pathname) return;
+      stop = observeWebsite(pathname as Page, region ? null : touch, !newlyConsented, region);
     }
     function observeNavigation() {
       if (!active || !optedIn) return;
@@ -145,6 +154,7 @@ function MarketingCaptureInner({
       const requested = ++check;
       try {
         const response = await fetch("/api/marketing/status", {
+          referrerPolicy: "no-referrer",
           cache: "no-store",
           signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)])
         });
@@ -160,6 +170,11 @@ function MarketingCaptureInner({
           observeNavigation();
           if (status.behaviour === true && (!status.webinarOnly || pathname === webinar)) void startBehaviour().catch(() => {});
           else { stop?.(true); stop = undefined; }
+        } else if (status.consent === "undecided" && status.publicPageviews === true &&
+            (status.dailyRegion === "AE" || status.dailyRegion === "GB") &&
+            !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl) && navigator.doNotTrack !== "1") {
+          if (mode !== status.dailyRegion) clearPending();
+          void startBehaviour(status.dailyRegion).catch(() => {});
         } else {
           clearPending();
         }
@@ -174,9 +189,7 @@ function MarketingCaptureInner({
       } catch {
         if (active && requested === check) {
           setPublicPage(null);
-          optedIn = false;
-          stop?.(true);
-          stop = undefined;
+          clearPending();
         }
       }
     }
@@ -239,6 +252,7 @@ function MarketingCaptureInner({
     function clearPending() {
       stop?.(true);
       stop = undefined;
+      mode = undefined;
       touch = null;
       revision++;
       optedIn = false;

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { setup } from "../webinar-activity/database.mjs";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -6,12 +7,29 @@ import { randomUUID } from "node:crypto";
 export const admin = "11111111-1111-4111-8111-111111111111";
 export const customer = "22222222-2222-4222-8222-222222222222";
 export async function fixture() {
-  const {db,query,one,progress,close}=await setup();
+  const {db,query,one,progress,close,snapshot}=await setup();
+  const before=await snapshot();
+  const files=readdirSync("supabase/migrations").filter(f=>f.endsWith("_anonymous_website_counts.sql"));
+  assert.equal(files.length,1);
+  const ddl=readFileSync("supabase/migrations/"+files[0],"utf8").replace(/^begin;$/im,"").replace(/^commit;$/im,"");
+  assert.doesNotMatch(ddl,/^(commit|rollback|end);/im);
+  await db.query(`create schema meta_paid;
+    create table meta_paid.daily(ad_id text, campaign_id text, report_day date);
+    create table meta_paid.campaigns(campaign_id text);
+    insert into meta_paid.campaigns values ('7001');
+    insert into meta_paid.daily select id::text, '7001',current_date from generate_series(101,103) id;
+    savepoint daily;`);
+  await db.query(ddl);
+  await db.query("rollback to daily");
+  assert.equal(await one("select to_regclass('marketing_attribution.website_daily')"),null);
+  await db.query(ddl);
+  assert.deepEqual(await snapshot(),before);
   for (const role of ["anon","authenticated","service_role"]) {
-    for (const name of ["append","report","paid"]) {
+    for (const name of ["append","report","paid","count","totals"]) {
       assert.equal(await one("select has_function_privilege($1,oid,'EXECUTE') from pg_proc where proname=$2",
         [role,"marketing_website_"+name+"_v1"]),role==="service_role");
     }
+    assert.equal(await one("select has_table_privilege($1,'marketing_attribution.website_daily','SELECT')",[role]),false);
     assert.equal(await one("select has_table_privilege($1,'marketing_attribution.website_activity','SELECT')",[role]),false);
   }
   await db.query("set local role service_role");
@@ -52,6 +70,10 @@ export async function fixture() {
             [body.sid,body.payload,body.actor,body.country,body.learner_key]));
         case "marketing_website_append_v1":
           return send(await one("select public.marketing_website_append_v1($1,$2,$3,$4)",[body.sid,body.payload,body.actor,body.country]));
+        case "marketing_website_count_v1":
+          return send(await one("select public.marketing_website_count_v1($1,$2)",[body.payload,body.region]));
+        case "marketing_website_totals_v1":
+          return send(await one("select public.marketing_website_totals_v1($1,$2,$3)",[body.lo,body.hi,body.selected]));
         case "marketing_website_report_v1":
           return send(await one("select public.marketing_website_report_v1($1,$2)",[body.lo,body.hi]));
         default:throw Error("Unexpected fixture call "+path);

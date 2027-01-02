@@ -105,13 +105,23 @@ async function summary(page="/",opts={}) {
   return (await res.json()).data;
 }
 const results={};
+const anonymous=process.env.AGGREGATE_ONLY==="1";
 async function home(profile,url,id) {
-  const page=await open(profile,"customer");
+  const page=await open(profile,anonymous?undefined:"customer");
+  if (!anonymous) {
   // Finish consent in a separate tab so WebKit cannot reload /privacy mid-redirect.
   const preferences=await page.context().newPage();
   await consent(preferences);
   await preferences.close();
+  }
   await go(page,url);
+  if (anonymous) {
+    assert.equal(await page.getByRole("button",{name:"Privacy preferences"}).getAttribute("aria-expanded"),"false");
+    assert.equal(await page.getByRole("region",{name:"Marketing privacy preferences"}).count(),0);
+    assert.equal(await page.locator("dialog[open]").count(),0);
+    assert.equal((await page.context().cookies()).filter(c=>c.name.startsWith("eppt_")).length,0);
+    await page.evaluate(()=>dispatchEvent(new Event("focus")));
+  }
   await page.waitForTimeout(400);
   const link=page.locator('[data-area=hero] a[href="#pricing"]');
   await link.click(); await link.click();
@@ -127,6 +137,8 @@ async function home(profile,url,id) {
     await page.locator("dialog input").first().fill("secret text never collect");
     await page.locator('dialog [data-control=stripe]').click();
     await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  }
+  if (profile==="desktop" || anonymous) {
     const hero=page.locator("video[data-auto]");
     await hero.evaluate(v=>v.scrollIntoView());
     await page.waitForFunction(()=>!document.querySelector("video[data-auto]").paused);
@@ -141,9 +153,43 @@ async function home(profile,url,id) {
   assert.equal(data.report.total,1);
   assert.equal(data.report.controls.find(c=>c.name.startsWith("hero / pricing"))?.total,2);
   assert.equal(data.report.controls.find(c=>c.name.startsWith("footer / pricing"))?.total,1);
-  if(profile==="desktop") assert.deepEqual(data.report.videos.find(v=>v.name.startsWith("hero / video")).counts.map(c=>c.total),[1,1,1,1,1,1,0]);
+  if(profile==="desktop" || anonymous) assert.deepEqual(data.report.videos.find(v=>v.name.startsWith("hero / video")).counts.map(c=>c.total),[1,1,1,1,1,1,0]);
+  if (anonymous) {
+    assert.deepEqual([data.report.anonymous,data.report.visitors,data.report.exits],[1,0,1]);
+    assert.deepEqual(data.report.attribution,[{source:"meta",campaign:"7001",ad:id,visitors:0,total:1}]);
+    assert.ok(data.report.locations.some(p=>p.device===(profile==="desktop"?"desktop":"mobile")));
+    assert.equal(data.report.depth[2],1);
+    assert.equal(data.report.steps[0].cta,1);
+    assert.equal(data.report.steps[0].start,Number(profile==="desktop"));
+    assert.equal(data.report.funnels[0].verified,0);
+  }
   results[profile]={visits:data.report.total,pricing:data.report.pricingEntries,clicks:data.report.clicks};
   await page.context().close();
+}
+async function checkQuiz(learner) {
+  await learner.locator("[data-pwn-completion]").click();
+  const id=source.sections[0].id;
+  const questions=source.quizQuestions.filter(q=>q.section_id===id);
+  assert.equal(questions.length,3);
+  async function answer(q,wrong=false) {
+    const inputs=learner.locator('input[name="'+q.id+'"]');
+    await inputs.first().waitFor();
+    const values=await inputs.evaluateAll(items=>items.map(i=>i.value));
+    await inputs.nth(values.findIndex(v=>wrong?v!==q.correct_answer:v===q.correct_answer)).check();
+  }
+  for (const [index,question] of questions.entries()) await answer(question,index===2);
+  await learner.getByRole("button",{name:"Check answers"}).click();
+  await learner.getByText("2/3",{exact:true}).waitFor();
+  console.log("Lesson 1 · 2/3, progress writes",writes.length);
+  assert.deepEqual(progress,[]);
+  await learner.getByRole("button",{name:"Review and try again"}).click();
+  await answer(questions[2]);
+  await learner.getByRole("button",{name:"Check answers"}).click();
+  await learner.getByText("3/3",{exact:true}).waitFor();
+  await learner.waitForTimeout(2600);
+  assert.deepEqual(progress,[id]);
+  console.log("Lesson 1 · 3/3, progress writes",writes.length);
+  return id;
 }
 try {
   await receiptChecks(f);
@@ -154,6 +200,64 @@ try {
   assert.equal((await fetch(base+report,{headers:{Authorization:"Bearer fixture-customer"}})).status,403);
   assert.equal((await fetch(base+report,{headers:adminHeaders})).status,400);
   const q="utm_source=meta&utm_medium=paid_social&campaign_id=7001&ad_id=";
+  if (anonymous) {
+    const stored=await f.one("select count(*) from marketing_attribution.website_activity");
+    await home("desktop","/?"+q+"101&fbclid=discard&email=discard#pricing","101");
+    await home("Android","/#pricing?"+q+"102","102");
+    await home("iPhone","/go/"+randomUUID()+"?section=pricing&"+q+"103","103");
+    const combined=(await summary()).report;
+    const video=combined.videos.find(v=>v.name.startsWith("hero / video")).counts.map(c=>c.total);
+    console.log("anonymous",JSON.stringify({results,depth:combined.depth,exits:combined.exits,video,steps:combined.steps[0]}));
+    assert.deepEqual([combined.total,combined.anonymous,combined.clicks,combined.visitors,combined.pricingEntries],[3,3,23,0,3]);
+    assert.deepEqual(video,[3,3,3,3,3,3,0]);
+    assert.deepEqual([(await summary("pricing")).report.total,(await summary("/",{campaign:"7001",country:"AE",device:"mobile"})).report.total],[3,2]);
+    assert.equal(await f.one("select count(*) from marketing_attribution.website_activity"),stored);
+    assert.equal(f.observations.length,0);
+    assert.equal(await f.one("select sum(n)::int from marketing_attribution.website_daily where page='/' and metric='view'"),3);
+    assert.equal(await f.one("select sum(n)::int from marketing_attribution.website_daily where page='/' and metric like 'click/%'"),23);
+    assert.ok(!/secret text|@|answer|email|http:|password|#pricing|ad_id=|discard|fbclid|visit|touch|ago|token|score|events|seq/i.test(JSON.stringify(posted)));
+    const management=await open("desktop","admin");
+    await management.goto(base+"/admin/marketing?section=behaviour",{waitUntil:"domcontentloaded",timeout:90000});
+    await management.locator("[data-map=desktop]").waitFor({timeout:65000});
+    for (const device of ["desktop","mobile"]) {
+      const n=combined.locations.filter(p=>p.device===device).reduce((a,p)=>a+p.hits,0);
+      assert.match(await management.locator("[data-map="+device+"]").innerText(),new RegExp(n+" mapped clicks"));
+      assert.ok(n>0);
+      console.log(device,n,"rendered map clicks");
+    }
+    const dashboard=await management.locator("body").innerText();
+    assert.match(dashboard,/3 anonymous visits/);
+    assert.match(dashboard,/Hero \/ pricing.*6/);
+    assert.match(dashboard,/Hero \/ video.*0 \/ 3/);
+    for (const ad of ["101","102","103"]) assert.ok(dashboard.includes(ad));
+    await management.addStyleTag({content:"nextjs-portal {display:none}"});
+    await management.screenshot({path:out+"/aggregate.png",fullPage:true,animations:"disabled"});
+    await management.setViewportSize({width:390,height:844});
+    assert.ok(await management.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await management.screenshot({path:out+"/aggregate-mobile.png",fullPage:true,animations:"disabled"});
+    await management.context().close();
+    const headers={origin:base,"content-type":"application/json","x-eppt-counts":"1"};
+    const send=async (payload,extra={})=>(await fetch(base+path,{method:"POST",headers:{...headers,...extra},body:JSON.stringify(payload)})).status;
+    for (const extra of [{"sec-gpc":"1"},{dnt:"1"},{cookie:"eppt_marketing_consent=v1:declined"},
+      {cookie:"eppt_marketing_consent=v1:accepted"},{authorization:"Bearer unneeded"},{origin:"https://example.org"}])
+      assert.equal(await send(posted[0],extra),403);
+    for (const extra of [{page:web},{email:"forbidden"},{counts:{"quiz/answer":1}},{counts:{purchase:1}},{ad:"private"}])
+      assert.equal(await send({...posted[0],...extra}),400);
+    const guest=await open("Android","customer");
+    const before=posted.length;
+    await guest.goto(base+web,{waitUntil:"domcontentloaded",timeout:90000});
+    await guest.locator("[data-pwn-chapter='1']").waitFor();
+    assert.equal((await guest.context().cookies()).filter(c=>c.name.startsWith("eppt_marketing")).length,0);
+    const lesson=await checkQuiz(guest);
+    await guest.reload();
+    await guest.locator("[data-pwn-chapter='2']").waitFor();
+    assert.deepEqual(writes,[[lesson]]);
+    assert.equal(posted.length,before);
+    await guest.context().close();
+    assert.deepEqual(problems,[]);
+    assert.deepEqual(f.problems,[]);
+    console.log("PASS untouched desktop, Android, iPhone, admin, daily counters and preferences");
+  } else {
   if (!process.env.LESSON_ONLY) {
   await home("desktop","/?"+q+"101#pricing","101");
   await home("Android","/#pricing?"+q+"102","102");
@@ -227,28 +331,7 @@ try {
   assert.deepEqual(skip.videos[0].counts.slice(2,6).map(v=>v.total),[0,0,0,0]);
   await player.evaluate(async v=>{v.currentTime=0;await v.play()});
   await learner.waitForTimeout(5550);
-  await learner.locator("[data-pwn-completion]").click();
-  const id=source.sections[0].id;
-  const questions=source.quizQuestions.filter(q=>q.section_id===id);
-  assert.equal(questions.length,3);
-  async function answer(q,wrong=false) {
-    const inputs=learner.locator('input[name="'+q.id+'"]');
-    await inputs.first().waitFor();
-    const values=await inputs.evaluateAll(items=>items.map(i=>i.value));
-    await inputs.nth(values.findIndex(v=>wrong?v!==q.correct_answer:v===q.correct_answer)).check();
-  }
-  for (const [index,question] of questions.entries()) await answer(question,index===2);
-  await learner.getByRole("button",{name:"Check answers"}).click();
-  await learner.getByText("2/3",{exact:true}).waitFor();
-  console.log("Lesson 1 · 2/3, progress writes",writes.length);
-  assert.deepEqual(progress,[]);
-  await learner.getByRole("button",{name:"Review and try again"}).click();
-  await answer(questions[2]);
-  await learner.getByRole("button",{name:"Check answers"}).click();
-  await learner.getByText("3/3",{exact:true}).waitFor();
-  await learner.waitForTimeout(2600);
-  assert.deepEqual(progress,[id]);
-  console.log("Lesson 1 · 3/3, progress writes",writes.length);
+  const id=await checkQuiz(learner);
   const checked=(await summary(web)).report;
   console.log("quiz",checked.lessons[0],checked.videos,checked.controls);
   assert.deepEqual(checked.videos[0].counts.map(c=>c.total),[2,0,1,1,1,1,0]);
@@ -313,6 +396,7 @@ try {
   assert.deepEqual(problems,[]);
   assert.deepEqual(f.problems,[]);
   console.log("PASS dashboard and interactions");
+  }
   }
 } finally {
   if(f.problems.length || problems.length) console.log("problems",f.problems,problems.slice(0,3));

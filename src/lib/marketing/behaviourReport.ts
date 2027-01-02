@@ -37,7 +37,8 @@ function visitsOf(rows: Row[]): Visit[] {
   }).sort(byTime);
 }
 
-export function websiteReport(source: Source, filters: Filters, unavailable: Journey[] = []) {
+type Daily = Pick<Row, typeof dimensions[number]> & {metric:string; n:number};
+export function websiteReport(source: Source, filters: Filters, unavailable: Journey[] = [], daily: Daily[] = []) {
   if (source.batches.length > 20000) throw Error("Choose a shorter reporting window");
   const visits = visitsOf(source.batches);
   const pricing = filters.page === "pricing";
@@ -123,7 +124,9 @@ export function websiteReport(source: Source, filters: Filters, unavailable: Jou
     return { journey, cta, start, verified, inline, inlineSubmit, inlineVerified,
       anyVerified, diary, completed, unavailable: unavailable.includes(journey) };
   });
-  return {
+  const report = {
+    anonymous:0,
+    steps:journeys.map(journey => ({journey,cta:0,start:0,inline:0,inlineSubmit:0})),
     first:source.first, last:source.last, options, ...count(selected), sections, controls,
     clicks:clicks.length, locations, videos, lessons, attribution, funnels,
     pricingEntries:selected.filter(v => v.events.some(e => e.kind === "pricingEntry")).length,
@@ -135,5 +138,62 @@ export function websiteReport(source: Source, filters: Filters, unavailable: Jou
       v.events.some(e => e.kind === "depth" && e.depth! >= limit)).length),
     outbound:["apple","google","stripe"].map(id => ({ id, ...count(clicks.filter(e => e.control === id)) })),
   };
+
+  // Mix additive counts only. No invented visitors, identity joins or conversion credit.
+  for (const k of dimensions) options[k] = [...new Set([...options[k], ...daily.map(d=>d[k])])].sort();
+  const totals = new Map<string,number>();
+  const tags = new Map(attribution.map(a=>[JSON.stringify([a.source,a.campaign,a.ad]),a]));
+  const points = new Map(locations.map(p=>[[p.device,p.section,p.x,p.y].join("/"),p]));
+  for (const row of daily) {
+    if (!dimensions.every(k=>!filters[k] || row[k]===filters[k])) continue;
+    const {metric,n,device,source,campaign,ad} = row;
+    if (!Number.isSafeInteger(n) || n<1) throw Error("Invalid daily total");
+    if (metric==="view") {
+      report.anonymous+=n;
+      report.total+=n;
+      if (ad!=="unknown") report.attributed+=n;
+      if (source!=="unknown") report.sourced+=n;
+      const id=JSON.stringify([source,campaign,ad]);
+      const a=tags.get(id) ?? {source,campaign,ad,visitors:0,total:0};
+      a.total+=n;
+      tags.set(id,a);
+    } else if (metric.startsWith("point/")) {
+      const [,section,x,y]=metric.split("/");
+      const id=[device,section,x,y].join("/");
+      const p=points.get(id) ?? {device,section:section as Signal["section"],x:+x,y:+y,hits:0};
+      p.hits+=n;
+      points.set(id,p);
+    } else totals.set(metric,(totals.get(metric) ?? 0)+n);
+  }
+  report.attribution=[...tags.values()].sort((a,b)=>b.total-a.total);
+  report.locations=[...points.values()];
+  const add = (key:string) => totals.get(key) ?? 0;
+  report.pricingEntries+=add("pricingEntry");
+  report.depth=report.depth.map((n,i)=>n+add("depth/"+((i+1)*25)));
+  for (const step of report.steps) for (const key of ["cta","start","inline","inlineSubmit"] as const)
+    step[key]=add(key+"/"+step.journey);
+  for (const [key,n] of totals) {
+    const [kind,section,control,slot,event]=key.split("/");
+    const name=section+" / "+control+" · "+slot;
+    if (kind==="section" || kind==="exit") {
+      let item=sections.find(s=>s.name===section);
+      if (!item) sections.push(item={name:section,visitors:0,total:0,exits:0});
+      if (kind==="section") item.total+=n;
+      else { item.exits+=n; report.exits+=n; }
+    } else if (kind==="click") {
+      let item=controls.find(c=>c.name===name);
+      if (!item) controls.push(item={name,total:0,visitors:0});
+      item.total+=n;
+      report.clicks+=n;
+      const store=report.outbound.find(s=>s.id===control);
+      if (store) store.total+=n;
+    } else if (kind==="video") {
+      let item=videos.find(v=>v.name===name);
+      if (!item) videos.push(item={name,counts:videoKinds.map(()=>({visitors:0,total:0}))});
+      item.counts[videoKinds.findIndex(k=>k===event)].total+=n;
+    }
+  }
+  controls.sort((a,b)=>b.total-a.total);
+  return report;
 }
 export type WebsiteReport = ReturnType<typeof websiteReport>;

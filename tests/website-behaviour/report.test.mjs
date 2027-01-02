@@ -18,7 +18,8 @@ function load(name,deps={},env={}) {
 const behaviour=load("behaviour");
 const landing=load("landing");
 const {websiteReport}=load("behaviourReport",{"./behaviour":behaviour});
-const {playedSeconds}=load("observeWebsite",{"./behaviour":behaviour,"./landing":landing});
+const daily=load("dailyCounts",{"./behaviour":behaviour,"./landing":landing});
+const {playedSeconds}=load("observeWebsite",{"./behaviour":behaviour,"./landing":landing,"./dailyCounts":daily});
 const when=i=>new Date(Date.UTC(2027,0,1,12,0,i)).toISOString();
 const visitor="visit-a";
 const page="/";
@@ -53,7 +54,7 @@ async function dashboard(day,{now="2027-01-02T06:00:00Z",enabled=true,error=null
   const {GET}=loadRoute("app/api/admin/marketing/behaviour/route.ts",{
     zod:{z}, "../../newsletter/auth":{requireNewsletterAdmin:async()=>({})},
     "@/lib/marketing/behaviourServer":{behaviourEnabled:()=>enabled},
-    "@/lib/marketing/server":{createMarketingClient:()=>({rpc:()=>({abortSignal:async()=>({data,error})})})},
+    "@/lib/marketing/server":{createMarketingClient:()=>({rpc:name=>({abortSignal:async()=>({data:name==="marketing_website_totals_v1"?[]:data,error})})})},
     "@/lib/marketing/behaviourReport":{websiteReport},
     "@/lib/marketing/behaviour":behaviour,
     "@/lib/marketing/websiteOutcomes":{verifiedFacts:async facts=>({facts,unavailable:[]})},
@@ -87,6 +88,40 @@ test("retention cutoff, disabled collection and database failures stay distinct 
   assert.equal(partial.coverageFrom,"2027-01-11T03:00:00.000Z");
   assert.equal((await dashboard("2027-01-02",{enabled:false})).state,"disabled");
   assert.equal((await dashboard("2027-01-02",{error:"offline"})).status,503);
+});
+
+test("no silent escalation from a browser choice, private mode or unknown deployment location",()=>{
+  const consent=load("consent");
+  const {dailyRegion}=load("dailyServer",{"server-only":{},"./consent":consent},{
+    WEBSITE_BEHAVIOUR_ENABLED:"true", MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED:"true",
+    NODE_ENV:"production",VERCEL:"1",VERCEL_ENV:"production",
+  });
+  const region=(code="",headers={},cookies=[])=>dailyRegion({
+    headers:new Headers({"x-vercel-ip-country":code,...headers}),cookies:new Set(cookies),
+  });
+  assert.equal(region("AE"),"AE");
+  assert.equal(region("GB"),"GB");
+  for (const code of ["","DE","XX","AE,US"]) assert.equal(region(code),null);
+  for (const key of ["dnt","sec-gpc","authorization"]) assert.equal(region("AE",{[key]:"1"}),null);
+  for (const name of [consent.BEHAVIOUR_COOKIE,consent.MARKETING_CONSENT_COOKIE,consent.MARKETING_SESSION_COOKIE])
+    assert.equal(region("AE",{},[name]),null);
+  const url=new URL("https://example.invalid/#pricing?utm_source=meta&campaign_id=123&ad_id=212&fbclid=discard");
+  assert.deepEqual(daily.dailyTags(url,"AE"),{source:"meta",campaign:"123",ad:"212"});
+  assert.deepEqual(daily.dailyTags(url,"GB"),{source:"unknown",campaign:"unknown",ad:"unknown"});
+});
+test("aggregate totals and opted-in paths coexist without inventing verified or identifiable visitors",()=>{
+  const delta=daily.pageCounters();
+  const view={kind:"view",section:"page"};
+  const a=delta([view,start("analysis"),click("analysis"),click("analysis"),{kind:"depth",depth:50}]);
+  assert.deepEqual(a.counts,{view:1,"inline/analysis":1,"inlineSubmit/analysis":1,
+    "click/hero/analysis/1":2,"depth/25":1,"depth/50":1});
+  assert.deepEqual(delta([click("analysis"),{kind:"depth",depth:75}]).counts,
+    {"click/hero/analysis/1":1,"depth/75":1});
+  const rows=Object.entries(a.counts).map(([metric,n])=>({metric,n,source:"meta",campaign:"1",ad:"9",country:"AE",device:"desktop"}));
+  const r=websiteReport({batches:[batch("one",1,[click("analysis"),start("analysis")])],facts:[fact("analysis")]},filter,[],rows);
+  assert.deepEqual([r.total,r.anonymous,r.visitors,r.controls[0].total,r.attribution[0].total],[2,1,1,3,2]);
+  assert.equal(r.funnels.find(f=>f.journey==="analysis").verified,1);
+  assert.equal(r.steps.find(f=>f.journey==="analysis").inlineSubmit,1);
 });
 
 test("pricing fragment, query and safe redirect parameters",()=>{

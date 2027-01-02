@@ -4,6 +4,8 @@
 .report h3 {font-size:19px}
 .report h4 {font-size:16px;margin-top:20px}
 .report p {font-size:13px;color:#50647c}
+.report p a {color:#1757d4;text-decoration:underline;text-underline-offset:2px}
+@media(min-width:901px){.report .flow:has(>div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .report section p {margin-top:8px}
 .report p[role=alert] {color:#ad381a}
 .report section,.report form,.stats>div {min-width:0;background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px}

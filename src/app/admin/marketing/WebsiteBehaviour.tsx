@@ -59,15 +59,15 @@ function ClickMap({report,device}:{report:WebsiteReport;device:Device}) {
   </figure>;
 }
 
-function Flow({labels,values}:{labels:string[];values:(number|null)[]}) {
+function Flow({labels,values,anonymous=false}:{labels:string[];values:(number|null)[];anonymous?:boolean}) {
   return <div className={s.flow}>{labels.map((name,i)=>{
     const value=values[i], previous=values[i-1], first=values[0] || 0;
     return <div key={name}>
       <span>{name}</span>
       <strong>{value ?? "—"}</strong>
       <div className={s.bar}><div style={{width:(value && first?value/first*100:0)+"%"}}/></div>
-      <small>{value===null?"Verification unavailable":!i?"Distinct visitors":previous ?
-        percent(value,previous)+" advanced · "+(previous-value)+" lost ("+percent(previous-value,previous)+")":"No previous visitors"}</small>
+      <small>{value===null?"Verification unavailable":!i?(anonymous?"Page loads":"Distinct visitors"):previous && previous >= value ?
+        percent(value,previous)+" advanced · "+(previous-value)+" lost ("+percent(previous-value,previous)+")":"Rate unavailable"}</small>
     </div>;
   })}</div>;
 }
@@ -75,6 +75,7 @@ function Flow({labels,values}:{labels:string[];values:(number|null)[]}) {
 function Breakdown({report:r,page}:{report:WebsiteReport;page:string}) {
   const [target,setTarget] = useState<Journey>(pageJourney(page as Page) ?? "membership");
   const f = r.funnels.find(row=>row.journey===target)!;
+  const steps = r.steps.find(row=>row.journey===target)!;
   const paired = ({visitors,total}:{visitors:number;total:number}) => visitors+" / "+total;
   return <>
     <div className={s.stats}>
@@ -88,6 +89,15 @@ function Breakdown({report:r,page}:{report:WebsiteReport;page:string}) {
           {r.funnels.map(row=><option key={row.journey} value={row.journey}>{titles[row.journey]}</option>)}
         </select>
       </div>
+      {r.anonymous>0 && <>
+        <h4>Anonymous visits · same page</h4>
+        <Flow anonymous labels={["Page loads","CTA clicked","Form or checkout started"]}
+          values={[r.anonymous,steps.cta,steps.start]}/>
+        {steps.inline>0 && <Flow anonymous labels={["Page loads","Form started","CTA clicked"]}
+          values={[r.anonymous,steps.inline,steps.inlineSubmit]}/>}
+        <p>One count per step per page load. Following a link ends this path. Registrations and purchases cannot be matched to anonymous visits.</p>
+      </>}
+      <h4>Consented visitors · across pages</h4>
       <Flow labels={["Selected page","CTA clicked","Form or checkout started","Verified outcome"]}
         values={[r.visitors,f.cta,f.start,f.unavailable?null:f.verified]}/>
       {f.inline>0 && <>
@@ -104,6 +114,8 @@ function Breakdown({report:r,page}:{report:WebsiteReport;page:string}) {
         <div>Completed diaries <b>{r.funnels.find(row=>row.journey==="analysis")?.diary}</b></div>
       </div>
       <p>Verified visitors include those missing an intermediate step. A checkout return or store click alone never confirms payment.</p>
+      <p>For records independent of tracking choices, see <a href="?section=webinars">Webinars</a> for registrations and saved progress,
+        {" "}<a href="?section=overview">Overview</a> for subscriptions and <a href="?section=revenue">Revenue</a> for payments.</p>
     </section>
     <section>
       <h3>Click maps</h3>
@@ -145,7 +157,8 @@ function Breakdown({report:r,page}:{report:WebsiteReport;page:string}) {
     </div>
     <section>
       <h3>Traffic and attribution</h3>
-      <p>{r.matched} of {r.total} visits matched an EPPT touchpoint. {r.total-r.sourced} have unknown source.
+      <p>Anonymous UAE visits use recognised campaign and ad IDs from the landing link. UK anonymous counts exclude advertising tags.
+        {" "}{r.matched} of {r.total} visits matched an EPPT touchpoint. {r.total-r.sourced} have unknown source.
         {page==="/" || page==="pricing" ? " "+r.pricingEntries+" direct pricing entries." : ""} Exit observed for {r.exits} visits.</p>
       <Table columns={["Source","Campaign","Ad ID","Visitors","Visits"]}
         rows={r.attribution.map(a=>[a.source,a.campaign,a.ad,a.visitors,a.total])}/>
@@ -186,9 +199,10 @@ export default function WebsiteBehaviour({getToken}:{getToken:()=>Promise<string
     {result?.state==="limit" && <p>Too many events to report accurately. Choose a shorter date range.</p>}
     {result?.state==="ok" && <>
       <p>{!state.failed && "Tracking enabled · "}{result.partial?"Partial coverage from "+when(result.coverageFrom)+" Dubai":"Within retained coverage"}
-        {result.report.last && " · Last site activity "+when(result.report.last)+" Dubai"} · Updated {when(state.retrievedAt)} Dubai</p>
-      {result.report.total===0 && <p>No consented visits recorded for this selection.</p>}
-      <p>Each signed 30-day browser session counts as one visitor. Earlier history, visits without permission and unlinked outcomes are outside these counts.</p>
+        {result.report.last && " · Last consented activity "+when(result.report.last)+" Dubai"} · Updated {when(state.retrievedAt)} Dubai</p>
+      {result.report.total===0 && <p>No visits recorded for this selection.</p>}
+      <p>{result.report.anonymous} anonymous visits included. Visits and event totals include eligible public page counts from 2 January 2027.
+        Visitor columns count only identifiable, consented browsers over 30 days. See <a href="?section=traffic">Website traffic</a> for aggregate audience statistics.</p>
       <Breakdown key={applied.page} report={result.report} page={applied.page}/>
     </>}
   </div>;
