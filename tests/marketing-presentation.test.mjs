@@ -21,6 +21,7 @@ function load(file, imports, fetch) {
       const [navigation,updateNavigation]=react.useState({section:"overview"});
       return {navigation,updateNavigation};
     }};
+    imports["./WebsiteBehaviour"]=()=>null;
     imports["./MarketingDirectorRecommendations"]=()=>null;
     imports["./AnalysisPanel"]={default:()=>null,analysisUrl:"/api/admin/marketing/analysis"};
     imports["./useReportSection"]=load(file.replace("page.tsx","useReportSection.tsx"),imports,fetch);

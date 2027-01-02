@@ -186,6 +186,12 @@ export async function submit(r: Request, wait = false) {
       const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
       await recordMeasurement(r, "vip", result.id);
     } catch { console.error("measurement_vip_unavailable"); }
+    if (process.env.WEBSITE_BEHAVIOUR_ENABLED === "true") {
+      try {
+        const { observeReceipt } = await import("@/lib/marketing/behaviourServer");
+        observeReceipt(r, "vip", result.id);
+      } catch { /* Optional observation only. */ }
+    }
   }
   if (!wait && result.created === true && raw.newsletterConsent === true &&
       process.env.COMMERCIAL_MODE === "production") {

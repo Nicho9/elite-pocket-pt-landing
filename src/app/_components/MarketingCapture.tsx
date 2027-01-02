@@ -7,12 +7,15 @@ import {
   type AcquisitionCandidate,
 } from "../../lib/marketing/browserCapture";
 
+import { pages, type Page } from "../../lib/marketing/behaviour";
+import { landingQuery, pricingEntry } from "../../lib/marketing/landing";
 import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
 const pending: AcquisitionCandidate[] = [];
 let lastAcquisitionUrl = "";
 let initialAcquisitionObserved = false;
 let revision = 0;
+let touch: string | null = null;
 
 function MarketingCaptureInner({
   acquisitionEnabled
@@ -23,14 +26,29 @@ function MarketingCaptureInner({
   const search = useSearchParams().toString();
 
   useEffect(() => {
+    if (pathname === "/" && /^#pricing[?&]/.test(location.hash)) {
+      document.getElementById("pricing")?.scrollIntoView({ block: "start" });
+    }
     let active = true;
     let optedIn = false;
     let submitting = false;
     const cancel = new AbortController();
+    let stop: ((withdrawn: boolean) => void) | undefined;
+    let newlyConsented = false;
+
+    async function startBehaviour() {
+      if (!Object.hasOwn(pages, pathname) || stop) return;
+      const started = revision;
+      const { observeWebsite } = await import("../../lib/marketing/observeWebsite");
+      if (!active || !optedIn || started !== revision || stop || location.pathname !== pathname) return;
+      stop = observeWebsite(pathname as Page, touch, !newlyConsented);
+    }
     function observeNavigation() {
       if (!active || !optedIn) return;
       const currentUrl =
-        window.location.pathname + window.location.search;
+        window.location.pathname + window.location.search +
+        (pricingEntry(new URL(location.href)) && location.hash.length > 8
+          ? landingQuery(new URL(location.href)).toString() : "");
 
       if (currentUrl !== lastAcquisitionUrl) {
         lastAcquisitionUrl = currentUrl;
@@ -44,8 +62,13 @@ function MarketingCaptureInner({
           if (
             next &&
             pending.length < 50 &&
-            (!initialAcquisitionObserved || next.linkCode || next.utm || next.advertising?.fbclid)
+            (!initialAcquisitionObserved || next.linkCode || next.utm || next.advertising?.adId || next.advertising?.fbclid)
           ) {
+            // A hard navigation between EPPT pages can generate an anonymous referral.
+            // Keep the original acquisition for the website funnel without changing the touch RPC.
+            const internal = document.referrer.startsWith(location.origin + "/") && !next.utm
+              && !next.linkCode && !Object.values(next.advertising ?? {}).some(Boolean);
+            touch = internal ? null : next.eventKey;
             pending.push(next);
           }
 
@@ -131,6 +154,8 @@ function MarketingCaptureInner({
         optedIn = acquisitionEnabled && status.consent === "accepted";
         if (optedIn) {
           observeNavigation();
+          if (status.behaviour === true) void startBehaviour().catch(() => {});
+          else { stop?.(true); stop = undefined; }
         } else {
           clearPending();
         }
@@ -143,7 +168,11 @@ function MarketingCaptureInner({
           });
         }
       } catch {
-        if (active && requested === check) optedIn = false;
+        if (active && requested === check) {
+          optedIn = false;
+          stop?.(true);
+          stop = undefined;
+        }
       }
     }
 
@@ -203,6 +232,9 @@ function MarketingCaptureInner({
     }
 
     function clearPending() {
+      stop?.(true);
+      stop = undefined;
+      touch = null;
       revision++;
       optedIn = false;
       pending.length = 0;
@@ -211,6 +243,7 @@ function MarketingCaptureInner({
     }
 
     function changedConsent() {
+      newlyConsented = true;
       clearPending();
       void refreshConsent();
     }
@@ -236,6 +269,7 @@ function MarketingCaptureInner({
     window.history.replaceState = replaceState;
 
     window.addEventListener("popstate", observeNavigation);
+    window.addEventListener("hashchange", observeNavigation);
 
     document.addEventListener("click", recordStoreClick);
 
@@ -254,6 +288,8 @@ function MarketingCaptureInner({
 
     return () => {
       active = false;
+      stop?.(false);
+      window.removeEventListener("hashchange", observeNavigation);
       cancel.abort();
       window.removeEventListener("storage", otherTab);
       if (window.history.pushState === pushState) {

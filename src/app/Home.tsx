@@ -282,7 +282,7 @@ export default function Home() {
       <PublicHeader home />
 
       <main className="min-h-screen bg-[#F5F7FB] text-[#111827] wrap-anywhere">
-      <section className="bg-[#080A0D] px-5 pb-10 pt-24 text-white lg:pb-16">
+      <section data-area="hero" className="bg-[#080A0D] px-5 pb-10 pt-24 text-white lg:pb-16">
         <div className="mx-auto w-full max-w-7xl">
           <div className="grid items-center gap-9 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:gap-12">
             <div className="max-w-xl lg:py-6">
@@ -310,7 +310,7 @@ export default function Home() {
             </div>
             <div className="relative overflow-hidden rounded-[2rem] bg-[#111418] shadow-[0_32px_100px_rgba(0,0,0,0.46)] ring-1 ring-white/[0.06] lg:-mr-4">
               <video
-                ref={heroVideoRef}
+                data-auto ref={heroVideoRef}
                 poster="/hero/landing-hero-poster.jpg"
                 aria-label="Elite Pocket PT app demonstration"
                 onPlay={() => setPaused(false)}
@@ -327,7 +327,7 @@ export default function Home() {
                 />
                 <source src="/hero/landing-hero-video.mp4" type="video/mp4" />
               </video>
-              <button type="button" aria-label={paused ? "Play hero video" : "Pause hero video"}
+              <button data-control="hero-play" type="button" aria-label={paused ? "Play hero video" : "Pause hero video"}
                 onClick={() => {
                   const video = heroVideoRef.current;
                   if (!video) return;
@@ -339,7 +339,7 @@ export default function Home() {
               </button>
               <button
                 type="button"
-                onClick={handleToggleHeroSound}
+                data-control="hero-sound" onClick={handleToggleHeroSound}
                 aria-label={soundEnabled ? "Mute hero video" : "Play hero video sound"}
                 className="absolute bottom-5 right-5 z-20 flex size-11 items-center justify-center rounded-full border border-white/10 bg-black/75 text-white backdrop-blur-md transition hover:bg-black/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1157D8]/30 sm:size-12"
               >
@@ -478,7 +478,7 @@ export default function Home() {
                     </label>;
                   })}
                 </fieldset>
-                <button type="button" className="mt-3 min-h-12 rounded-full bg-[#1157D8] px-5 py-2 font-bold" ref={webTrigger} onClick={openCheckout}>Start web checkout</button>
+                <button type="button" className="mt-3 min-h-12 rounded-full bg-[#1157D8] px-5 py-2 font-bold" data-control="web-checkout" ref={webTrigger} onClick={openCheckout}>Start web checkout</button>
                 <p className="mt-3 text-sm leading-6 text-slate-300">Create your account, then pay securely with Stripe. Manage your subscription online.</p>
               </div>
             </div>
@@ -601,7 +601,7 @@ export default function Home() {
 
       <AnalysisPromotion />
 
-      <section className="overflow-hidden bg-[#0B1220] px-5 py-20 text-white">
+      <section data-area="readiness" className="overflow-hidden bg-[#0B1220] px-5 py-20 text-white">
         <div className="mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
             <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#9BC4FF]">Elite Readiness</p>
@@ -925,7 +925,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-[#0B1220] px-5 py-14 text-center sm:py-16">
+      <section data-area="coaching" className="bg-[#0B1220] px-5 py-14 text-center sm:py-16">
         <div className="mx-auto max-w-5xl">
           <p className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
             This isn&apos;t ChatGPT writing your workouts and meal plans.
@@ -936,7 +936,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-[#0B1220] px-5 py-16 text-white">
+      <section data-area="resources" className="bg-[#0B1220] px-5 py-16 text-white">
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2">
           <div>
             <h2 className="text-3xl font-bold">Webinars</h2>
@@ -965,7 +965,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <section className="bg-[#F5F7FB] px-5 pb-20">
+      <section data-area="newsletter" className="bg-[#F5F7FB] px-5 pb-20">
         <div className="mx-auto max-w-7xl">
           <Link
             href="/elite-band"
@@ -1030,7 +1030,7 @@ export default function Home() {
       </main>
 
       {checkoutOpen && (
-        <dialog ref={dialogRef} onCancel={event => { event.preventDefault(); closeCheckout(); }}
+        <dialog data-area="checkout" ref={dialogRef} onCancel={event => { event.preventDefault(); closeCheckout(); }}
           className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 text-white backdrop:bg-black/75 open:flex open:items-center open:justify-center"
           role="dialog" aria-modal="true" aria-labelledby="checkout-title">
           <button
@@ -1127,7 +1127,7 @@ export default function Home() {
 
               <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_auto]">
                 <button
-                  type="submit"
+                  data-control="stripe" type="submit"
                   disabled={checkoutStatus === "loading"}
                   className="min-h-12 rounded-full sm:min-h-14 bg-[#1157D8] px-7 text-base font-bold text-white shadow-[0_16px_40px_rgba(17,87,216,0.3)] transition hover:bg-[#0A39A8] disabled:cursor-wait disabled:opacity-70"
                 >

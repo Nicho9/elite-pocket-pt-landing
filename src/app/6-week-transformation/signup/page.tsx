@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
+import { forwardCampaign } from "@/lib/marketing/landing";
 
-export default function Closed() {
-  redirect("/6-week-transformation");
+export default async function Closed({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  redirect(forwardCampaign("/6-week-transformation", await searchParams));
 }

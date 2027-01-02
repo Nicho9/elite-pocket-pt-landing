@@ -1,0 +1,49 @@
+.report {display:grid;gap:14px;color:#142844;color-scheme:light;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;min-width:0;grid-template-columns:minmax(0,1fr)}
+.report :is(h2,h3,h4) {letter-spacing:-.025em;font-weight:650;line-height:1.25}
+.report h2 {font-size:clamp(21px,3vw,29px)}
+.report h3 {font-size:19px}
+.report h4 {font-size:16px;margin-top:20px}
+.report p {font-size:13px;color:#50647c}
+.report section p {margin-top:8px}
+.report p[role=alert] {color:#ad381a}
+.report section,.report form,.stats>div {min-width:0;background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px}
+.report form,.stats,.flow,.outcomes {display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
+.page {grid-column:span 2}
+.report :is(input,select,button) {background:white;color:#142844;max-width:100%;border:1px solid #cbd8e6;padding:9px 11px;border-radius:8px;font-size:14px;font-weight:500;min-height:42px}
+.report :is(select,button) {cursor:pointer}
+.report :is(button,select):hover {border-color:#2462de}
+.report button[type=submit] {color:white;background:#1757d4;border-color:#1757d4}
+.report label {display:grid;gap:6px;min-width:0;font-size:12px;font-weight:600}
+.report label :is(select,input) {width:100%;min-width:0}
+.stats span,.flow span {font-weight:550;color:#50647c;font-size:13px}
+.stats strong,.flow strong {display:block;font-weight:650;font-size:27px;letter-spacing:-.04em}
+.line,.report figcaption,.outcomes>* {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.flow,.outcomes {margin:16px 0 8px;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}
+.flow>div {padding:14px;border-radius:10px;background:#f2f7ff;display:flex;flex-direction:column}
+.flow>div:last-child {background:#e7f8f5}
+.flow strong {margin-top:auto}
+.flow small {display:block;margin-top:9px;color:#42566f}
+.outcomes>* {font-size:13px!important;text-align:left;padding:10px;border-radius:8px;background:#f4f7fa}
+.outcomes button[aria-pressed=true] {border-color:#1757d4;color:#1757d4;background:#f3f7ff}
+.bar {background:#dbe6f7;border-radius:9px;overflow:hidden;height:7px}
+.bar div {background:#2462de;height:100%}
+.flow>div:last-child .bar div {background:#037d75}
+.depth {display:grid;gap:10px;align-items:center;grid-template-columns:44px 1fr auto;margin:14px 0;font-size:13px}
+.scroll {overflow:auto;max-height:500px;margin-top:14px}
+.report table {width:100%;font-size:13px;border-collapse:collapse}
+.report :is(td,th) {text-align:right;white-space:nowrap;padding:11px 12px;border-bottom:1px solid #e1e8f1}
+.report :is(td,th):first-child {text-align:left}
+.report th {font-weight:600;background:#f2f6fb;color:#405470;position:sticky;top:0}
+.split,.maps {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.maps {margin-top:16px;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.report figure {background:#11243f;color:#eef7ff;padding:16px;border-radius:11px}
+.report figcaption {font-weight:600;font-size:16px}
+.report figcaption span,.report figure p {font-size:12px;color:#b7cbe8}
+.strip {display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:12px;margin-top:14px;font-size:12px}
+.grid {height:92px;position:relative;border-radius:6px;border:1px solid #476282;background-color:#1a3456;
+background-image:linear-gradient(#b8d0f312 1px,transparent 1px),linear-gradient(90deg,#b8d0f312 1px,transparent 1px);
+background-size:5% 5%;margin:auto}
+.grid span {display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;color:#10223b;font-weight:700;box-shadow:0 0 0 4px #ffd39222,0 0 12px #f6bd6a54}
+.grid span:hover {z-index:1}
+@media(max-width:900px){.report form,.stats,.flow,.outcomes{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.maps{grid-template-columns:minmax(0,1fr)}.report section,.report form,.stats>div{padding:14px}}
+@media(max-width:480px){.report{gap:10px}.report form,.stats,.flow,.outcomes{gap:8px}.flow>div{padding:10px}.stats span,.flow span{font-size:12px}.strip{grid-template-columns:68px minmax(0,1fr)}.report figure{padding:12px}.report select,.report input{padding:7px}.outcomes{grid-template-columns:minmax(0,1fr)}}

@@ -63,7 +63,7 @@ export function Checkout({offer,registrationEmail,mode}:{offer:Offer;mode?:"live
       {vip?"I agree to pay the monthly amount shown at Stripe Checkout after any promotion code, until I cancel.":"I agree to pay $99.50 USD once with INTENT50."} {vip?"I understand that my VIP subscription activates automatically after successful payment.":"I understand that Coach Mike activates access manually."}</label>
     {vip && !token && <p>Open the full private link from Coach Mike, including everything after the #. If the link is missing, ask him to resend it.</p>}
     {message && <p role="alert">{message}</p>}
-    <button className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
+    <button data-control="stripe" className={button} type="button" disabled={!accepted || busy || (vip && !token)} onClick={pay}>
       {busy?(vip?"Opening Stripe Checkout…":"Checking your account…"):"Continue to Stripe"}
     </button>
   </div>;

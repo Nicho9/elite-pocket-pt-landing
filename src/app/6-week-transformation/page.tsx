@@ -24,7 +24,7 @@ export default function Challenge() {
   return <CommercialPage><div className="bg-white text-[#0B1930] [&_a:focus-visible]:outline-4 [&_a:focus-visible]:outline-offset-4">
     <PublicHeader/>
     <main className="pt-16 min-[480px]:pt-[72px]">
-      <section className="bg-[radial-gradient(ellipse_at_top_left,#163f80,#0b1930_64%)] text-white">
+      <section data-area="hero" className="bg-[radial-gradient(ellipse_at_top_left,#163f80,#0b1930_64%)] text-white">
         <div className={width+" grid items-center gap-7 py-8 sm:py-14 lg:grid-cols-[1.3fr_1fr] lg:gap-14 lg:py-14"}>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#9bc4ff]">Six-Week Transformation Challenge</p>
@@ -37,7 +37,7 @@ export default function Challenge() {
           </div>
         </div>
       </section>
-      <section className={width+" py-10"}>
+      <section data-area="benefits" className={width+" py-10"}>
         <h2 className="text-3xl font-bold tracking-tight">What you get from day one</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">{benefits.map(([title,text])=><article key={title} className="rounded-2xl border border-[#dde9fc] bg-linear-to-br from-white to-[#f0f4fb] p-6 shadow-[0_12px_28px_-16px_#15376a35]"><h3 className="text-lg font-bold">{title}</h3><p className="mt-2 leading-relaxed text-slate-700">{text}</p></article>)}</div>
         <h2 className="mt-10 text-2xl font-bold">Inside the app</h2>
@@ -52,7 +52,7 @@ export default function Challenge() {
         <Link href="/elite-8-week-transformation" className="ml-5 inline-block py-3 underline">Previous programme archive</Link>
       </section>
       <OfferComparison idPrefix="january" placement="landing" />
-      <section className="bg-white"><ClientResults /></section>
+      <section data-area="testimonials" className="bg-white"><ClientResults /></section>
     </main>
   </div></CommercialPage>;
 }

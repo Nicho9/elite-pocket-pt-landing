@@ -38,7 +38,7 @@ export default function ProfileForm({ save, busy }: { save: (value: object) => v
     }
     setImperial(next);
   }
-  return <form className={s.profile} onSubmit={e=>{
+  return <form data-registration className={s.profile} onSubmit={e=>{
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const age = Number(data.get("age"));

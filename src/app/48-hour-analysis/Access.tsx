@@ -122,10 +122,10 @@ export default function Access() {
     >
       {continuation}
       <div className={s.accessModes} role="group" aria-label="Diary access">
-        <button type="button" aria-pressed={!resume} disabled={busy} onClick={() => setResume(false)}>
+        <button type="button" data-control="analysis" aria-pressed={!resume} disabled={busy} onClick={() => setResume(false)}>
           Start Your Free Analysis
         </button>
-        <button type="button" aria-pressed={resume} disabled={busy} onClick={() => setResume(true)}>
+        <button type="button" data-control="open-diary" aria-pressed={resume} disabled={busy} onClick={() => setResume(true)}>
           Resume My Diary
         </button>
       </div>

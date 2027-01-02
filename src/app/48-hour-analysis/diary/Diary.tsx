@@ -118,7 +118,7 @@ export default function Diary() {
         {message}
         {link ? <>
           <p>Tap “Open my diary” to verify this browser. Choose “Exit Diary” when you leave so you can return without another link.</p>
-          <button className={s.primary} disabled={busy} onClick={()=>change("redeem",{token:link})}>Open my diary <Icon name="arrow_forward"/></button>
+          <button data-control="open-diary" className={s.primary} disabled={busy} onClick={()=>change("redeem",{token:link})}>Open my diary <Icon name="arrow_forward"/></button>
         </> : <Access/>}
       </div>
       <div className={s.screens}>{["food","exercise"].map((v,i)=>
@@ -134,7 +134,7 @@ export default function Diary() {
   </div>;
   if (report) return <>
     <div className={base.wrap}>
-      <div className={base.row}><strong>Elite Pocket PT</strong><button className={base.link} disabled={busy} onClick={exit}>Exit Diary</button></div>
+      <div className={base.row}><strong>Elite Pocket PT</strong><button data-control="exit-diary" className={base.link} disabled={busy} onClick={exit}>Exit Diary</button></div>
       <p role="status">Both days submitted. Look for your confirmation now and the full report by email within 24 hours.</p>
       <AssessmentReport report={report}/>{message}{forget}
     </div>
@@ -206,9 +206,9 @@ export default function Diary() {
           {reviewReady(diary)&&<div className={s.card}><h2>Ready to send both days?</h2>
             <p>You can reopen a day to make changes. Submitting locks both days and emails your report.</p>
             {confirm==="submit"?<>
-              <button className={s.primary} disabled={busy} onClick={()=>change("submit",{confirm:true})}>Confirm submission</button>
+              <button data-control="confirm-diary" className={s.primary} disabled={busy} onClick={()=>change("submit",{confirm:true})}>Confirm submission</button>
               <button className={s.link} onClick={()=>setConfirm(null)}>Go back</button>
-            </>:<button className={s.primary} disabled={busy} onClick={()=>setConfirm("submit")}>Submit both days →</button>}
+            </>:<button data-control="submit-diary" className={s.primary} disabled={busy} onClick={()=>setConfirm("submit")}>Submit both days →</button>}
           </div>}
         </div>
       </div>

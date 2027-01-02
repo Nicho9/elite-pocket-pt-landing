@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  BEHAVIOUR_COOKIE,
   MARKETING_CONSENT_COOKIE,
   MARKETING_SESSION_COOKIE,
   parseMarketingConsent,
@@ -22,10 +23,14 @@ export async function GET(request: NextRequest) {
     } catch { /* The preferences and withdrawal controls must remain usable. */ }
   }
 
+  const behaviourEnabled = process.env.WEBSITE_BEHAVIOUR_ENABLED === "true"
+    && request.headers.get("sec-gpc") !== "1";
   return NextResponse.json(
     {
       consent,
       sharing,
+      behaviourEnabled,
+      behaviour: behaviourEnabled && consent === "accepted" && request.cookies.get(BEHAVIOUR_COOKIE)?.value === "v1",
       enabled: process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true",
       withdrawalPending:
         consent === "declined" &&

@@ -271,6 +271,12 @@ export async function POST(request: Request) {
         const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
         await recordMeasurement(request, "checkout", session.id, { member: userId, price: priceId });
       } catch { console.error("measurement_membership_unavailable"); }
+      if (process.env.WEBSITE_BEHAVIOUR_ENABLED === "true") {
+        try {
+          const { observeReceipt } = await import("@/lib/marketing/behaviourServer");
+          observeReceipt(request, "membership", session.id, userId);
+        } catch { /* Optional observation only. */ }
+      }
     }
     return jsonResponse({ success: true, url: session.url }, 200);
   } catch {

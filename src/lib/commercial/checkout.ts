@@ -66,7 +66,14 @@ export async function checkout(_request:Request,offer:"vip",proofValue:string) {
      order.email!==email || order.uid!==null || order.vip_candidate!==account.uid ||
      order.customer!==customer || order.cents!==19900 || !["creating","open"].includes(order.state) ||
      !(Date.parse(order.expires_at)<=Date.parse(proof.deadline))) conflict();
-  return openSession(stripe,order);
+  const url = await openSession(stripe,order);
+  if (liveMode() && process.env.WEBSITE_BEHAVIOUR_ENABLED === "true") {
+    try {
+      const { observeReceipt } = await import("@/lib/marketing/behaviourServer");
+      observeReceipt(_request, "invitation", order.id, order.vip_candidate ?? null);
+    } catch { /* Optional observation only. */ }
+  }
+  return url;
 }
 
 type Registration = {name:string; email:string; consent:true; code:string; attempt:string};
@@ -87,6 +94,12 @@ export async function guestCheckout(request:Request,{attempt,...details}:Registr
       const { recordMeasurement } = await import("@/lib/marketing/metaConversions");
       await recordMeasurement(request, "checkout", order.id);
     } catch { console.error("measurement_challenge_unavailable"); }
+    if (process.env.WEBSITE_BEHAVIOUR_ENABLED === "true") {
+      try {
+        const { observeReceipt } = await import("@/lib/marketing/behaviourServer");
+        observeReceipt(request, "challenge", order.id);
+      } catch { /* Optional observation only. */ }
+    }
   }
   return checkout;
 }

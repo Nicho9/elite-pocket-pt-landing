@@ -13,7 +13,7 @@ export default function Landing() {
   return (
     <main className={s.page}>
       <PublicHeader />
-      <div className={s.hero}>
+      <div data-area="hero" className={s.hero}>
         <div>
           <p className={s.overline}>Free personal review · 18+</p>
           <h1>
@@ -27,7 +27,7 @@ export default function Landing() {
         </div>
         <HeroCarousel />
       </div>
-      <section className={s.steps}>
+      <section data-area="steps" className={s.steps}>
         {[
           [
             "Choose your two days",

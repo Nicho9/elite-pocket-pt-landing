@@ -7,6 +7,7 @@ import AnalysisPanel,{analysisUrl} from "./AnalysisPanel";
 import {useReportSection,reportFeedback} from "./useReportSection";
 import ActivityReport from "./ActivityReport";
 import CustomerJourneys from "./CustomerJourneys";
+import WebsiteBehaviour from "./WebsiteBehaviour";
 import TrafficAnalytics from "./TrafficAnalytics";
 import MarketingDirectorRecommendations from "./MarketingDirectorRecommendations";
 import { useAdminAccess } from "../_components/useAdminAccess";
@@ -168,6 +169,7 @@ const marketingSections = [
   ["newsletter", "Newsletter"],
   ["consultations", "Consultations"],
   ["traffic", "Website traffic"],
+  ["behaviour", "Website behaviour & funnels"],
   ["webinars", "Webinars"],
   ["social", "Organic social"],
   ["advertising", "Paid advertising"],
@@ -405,13 +407,14 @@ function MarketingPage() {
           <button className="ml-2 text-blue-700" onClick={()=>setActiveSection("revenue")}>Inspect attribution</button>
         </details>}
         {activeSection==="leads"&&<AnalysisPanel analysis={analysis} getBusinessToken={getBusinessToken} revision={revision}/>}
+        {activeSection === "behaviour" && <WebsiteBehaviour getToken={getBusinessToken} />}
         {activeSection === "traffic" && (
           <TrafficAnalytics getToken={getBusinessToken} />
         )}
 
         {activeSection === "recommendations" && <MarketingDirectorRecommendations getToken={getBusinessToken} />}
 
-        {activeSection !== "traffic" &&
+        {activeSection !== "behaviour" && activeSection !== "traffic" &&
           activeSection !== "recommendations" &&
           activeSection !== "campaigns" &&
           activeSection !== "revenue" && (

@@ -34,7 +34,7 @@ function Confirmation() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   return (
-    <section className={styles.confirmation} aria-labelledby="application-received">
+    <section data-area="confirmation" className={styles.confirmation} aria-labelledby="application-received">
       <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" fill="none">
         <circle cx="32" cy="32" r="32" fill="#1157d8" />
         <path d="m18 32 9 9 19-19" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
@@ -141,7 +141,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
   if (done && !wait) return <Confirmation />;
   return (
     <div className={styles.grid}>
-      <section className={styles.summary}>
+      <section data-area="hero" className={styles.summary}>
         <p className={styles.eyebrow}>Personal coaching with Mike</p>
         <h1>{wait ? "VIP waiting list" : "Apply for VIP Coaching"}</h1>
         <div className={styles.price}>{usd(offer.monthlyCents)} USD per month</div>
@@ -160,7 +160,7 @@ export default function IntakeForm({ wait = false }: { wait?: boolean }) {
             : <p>{snapshot ? "Applications closed" : "Checking availability…"}</p>}
         </div>
       </section>
-      <section className={styles.panel}>
+      <section data-area="application" className={styles.panel}>
         {done
           ? (
             <div role="status">

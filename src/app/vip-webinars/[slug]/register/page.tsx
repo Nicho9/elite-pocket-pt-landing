@@ -169,7 +169,7 @@ export default function FreeWebinarRegistrationPage() {
           ← Back to webinars
         </Link>
 
-        <section className="mt-6 overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-white shadow-[0_22px_64px_rgba(15,23,42,0.10)]">
+        <section data-area="registration" className="mt-6 overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-white shadow-[0_22px_64px_rgba(15,23,42,0.10)]">
           <div className="bg-[linear-gradient(135deg,#FFFFFF_0%,#EEF4FF_70%,#F7FAFC_100%)] p-6 sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1157D8]">Free webinar</p>
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#0B1220] sm:text-4xl">Get free access</h1>

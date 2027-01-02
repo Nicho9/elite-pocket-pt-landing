@@ -1,3 +1,4 @@
+export const BEHAVIOUR_COOKIE = "eppt_website_behaviour";
 export const MARKETING_CONSENT_VERSION = "v1";
 
 export const MARKETING_CONSENT_COOKIE =

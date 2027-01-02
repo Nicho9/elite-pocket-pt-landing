@@ -1,3 +1,4 @@
+import { campaignQuery } from "@/lib/marketing/landing";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createMarketingClient } from "../../../lib/marketing/server";
 
@@ -32,7 +33,7 @@ export async function GET(
     if (
       typeof path !== "string" ||
       path.length > 500 ||
-      !/^\/[a-zA-Z0-9/_-]*$/.test(path) ||
+      (path !== "/#pricing" && !/^\/[a-zA-Z0-9/_-]*$/.test(path)) ||
       path.startsWith("//")
     ) {
       return new NextResponse("Link not found", { status: 404 });
@@ -41,20 +42,12 @@ export async function GET(
     const destination = new URL(path, request.nextUrl.origin);
     destination.searchParams.set("eppt_campaign", code);
 
-    for (const key of [
-      "campaign_id", "adset_id", "ad_id",
-      "fbclid", "gclid", "msclkid", "ttclid"
-    ]) {
-      const values = request.nextUrl.searchParams.getAll(key);
-
-      if (
-        values.length === 1 &&
-        /^[a-zA-Z0-9_-]{1,200}$/.test(values[0])
-      ) {
-        destination.searchParams.set(key, values[0]);
-      }
+    for (const [name, value] of campaignQuery(request.nextUrl.searchParams)) {
+      if (name !== "eppt_campaign") destination.searchParams.set(name, value);
     }
-
+    if (path === "/" && request.nextUrl.searchParams.get("section") === "pricing") {
+      destination.hash = "pricing";
+    }
 
     const response = NextResponse.redirect(destination, 302);
 

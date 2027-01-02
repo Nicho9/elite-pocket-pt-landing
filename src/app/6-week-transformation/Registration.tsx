@@ -66,7 +66,7 @@ export default function Registration() {
       <label><input type="checkbox" required name="consent" /> I agree to pay $99.50 USD once, to the 7-day activation window and to Elite Pocket PT using my details for this purchase. This does not sign me up for the newsletter.</label>
       <Link className="underline" href="/privacy">Privacy policy</Link>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending} className="rounded-full bg-[#1157D8] p-3 font-bold text-white">
+      <button data-control="stripe" type="submit" disabled={pending} className="rounded-full bg-[#1157D8] p-3 font-bold text-white">
         {pending ? "Submitting…" : "Continue to Stripe"}
       </button>
     </form>

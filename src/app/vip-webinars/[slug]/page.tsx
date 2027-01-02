@@ -675,7 +675,12 @@ export default function VipWebinarDetailPage() {
           } | null;
           if (!isMounted) return;
           if (response.status === 403) {
-            router.replace(`/vip-webinars/${POST_WORKOUT_WEBINAR_SLUG}/register`);
+            const path = `/vip-webinars/${POST_WORKOUT_WEBINAR_SLUG}/register`;
+            if (!window.location?.search) router.replace(path);
+            else {
+              const { forwardCampaign } = await import("@/lib/marketing/landing");
+              if (isMounted) router.replace(forwardCampaign(path, new URLSearchParams(window.location.search)));
+            }
             return;
           }
           if (!response.ok || payload?.webinar?.slug !== POST_WORKOUT_WEBINAR_SLUG ||
@@ -1003,12 +1008,25 @@ export default function VipWebinarDetailPage() {
     return saveGuestProgress(key, merged) ? "browser" : "failed";
   }
 
+  // Observation only. The existing grading and save paths remain authoritative.
+  function lessonActivity(kind: "quizOpen" | "submitted" | "passed" | "completed", id: string) {
+    const lesson = lessons.findIndex(item => item.id === id) + 1;
+    if (guided && lesson && typeof CustomEvent !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eppt-lesson", { detail: { kind, lesson } }));
+    }
+  }
+  const pendingCompletion = useRef("");
   async function savePostWorkoutProgress() {
     if (postWorkoutSaveInFlight.current || pendingPostWorkoutProgress.current.length === 0) return;
     postWorkoutSaveInFlight.current = true;
     setPostWorkoutSaveStatus("saving");
     try {
-      setPostWorkoutSaveStatus(await persistProgress(pendingPostWorkoutProgress.current, true));
+      const saved = await persistProgress(pendingPostWorkoutProgress.current, true);
+      setPostWorkoutSaveStatus(saved);
+      if (saved !== "failed" && pendingCompletion.current) {
+        lessonActivity("completed", pendingCompletion.current);
+        pendingCompletion.current = "";
+      }
     } catch {
       setPostWorkoutSaveStatus("failed");
     } finally {
@@ -1027,6 +1045,7 @@ export default function VipWebinarDetailPage() {
       setActiveQuizSectionId(sectionId);
       return finishPostWorkoutSection(sectionId, [], []);
     }
+    lessonActivity("quizOpen", sectionId);
     const nextAnswers = Object.fromEntries(sectionQuestions.map((question) => [recordId(question), ""]));
     setAnswers(nextAnswers);
     setIncorrectQuestionIds([]);
@@ -1082,6 +1101,11 @@ export default function VipWebinarDetailPage() {
 
   async function finishPostWorkoutSection(sectionId: string, responses: PostWorkoutQuizResult["responses"], incorrectIds: string[]) {
     const passed = incorrectIds.length === 0;
+    if (responses.length) {
+      lessonActivity("submitted", sectionId);
+      if (passed) lessonActivity("passed", sectionId);
+    }
+    if (passed && !completedSectionIds.includes(sectionId)) pendingCompletion.current = sectionId;
     const nextCompletedIds = passed && !completedSectionIds.includes(sectionId)
       ? [...completedSectionIds, sectionId] : completedSectionIds;
     setIncorrectQuestionIds(incorrectIds);
@@ -1828,7 +1852,7 @@ export default function VipWebinarDetailPage() {
               </button>
               <button
                 type="button"
-                onClick={completeQuiz}
+                data-quiz-submit onClick={completeQuiz}
                 disabled={!canSubmitQuiz || (isPostWorkoutWebinar && postWorkoutSaveStatus === "saving")}
                 className="h-12 rounded-xl bg-[#1157D8] px-5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(17,87,216,0.2)] transition hover:bg-[#0A39A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1157D8] disabled:cursor-not-allowed disabled:bg-[#9CA3AF] disabled:shadow-none"
               >
