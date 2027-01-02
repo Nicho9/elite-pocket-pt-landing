@@ -7,6 +7,11 @@ import { PUBLIC_PATHS } from "../../lib/marketing/consent";
 
 export default function MarketingConsent() {
   const pathname = usePathname();
+  if (pathname !== "/privacy" && !PUBLIC_PATHS.has(pathname)) return null;
+  return <PrivacyPreferences key={pathname} />;
+}
+
+function PrivacyPreferences() {
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,10 +21,8 @@ export default function MarketingConsent() {
   const [share, setShare] = useState(false);
   const [error, setError] = useState("");
 
-  const eligible = pathname === "/privacy" || PUBLIC_PATHS.has(pathname);
-
   useEffect(() => {
-    if (!eligible) return;
+    if (!open) return;
 
     let active = true;
 
@@ -30,24 +33,28 @@ export default function MarketingConsent() {
       })
       .then((data) => {
         if (!active) return;
-        const value = data.consent === "accepted"
-          || data.consent === "declined"
-          ? data.consent
-          : "undecided";
+        const available = data.enabled !== false || data.consent === "accepted";
+        if (!available) setError("Optional measurement is disabled.");
 
         setBehaviourEnabled(data.behaviourEnabled === true);
         setWebinarOnly(data.webinarOnly === true);
         setBehaviour(data.behaviour === true);
         setShare(data.sharing === true);
-        setOpen(value === "undecided" && data.enabled !== false);
-        setLoaded(data.enabled !== false || value === "accepted");
+        setLoaded(available);
       })
       .catch(() => {
-        if (active) setLoaded(false);
+        if (active) setError("Unable to load your choices. Please try again.");
       });
 
-    return () => { active = false; };
-  }, [eligible]);
+    function otherTab(event: StorageEvent) {
+      if (event.key === "eppt-marketing-consent-revision") setOpen(false);
+    }
+    window.addEventListener("storage", otherTab);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", otherTab);
+    };
+  }, [open]);
 
   async function choose(choice: "accepted" | "declined") {
     setBusy(true);
@@ -88,93 +95,84 @@ export default function MarketingConsent() {
     }
   }
 
-  if (!eligible || !loaded) return null;
-
-  if (!open) {
-    return (
+  return (
+    <div data-private-controls className="w-full bg-[#F5F7FB] px-4 text-center text-slate-700">
       <button
         type="button"
-        data-private-controls onClick={() => setOpen(true)}
-        className="mx-auto my-6 rounded-lg bg-slate-900 px-5 py-3 text-sm text-white"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={() => { setLoaded(false); setError(""); setOpen(!open); }}
+        className="min-h-11 text-sm underline underline-offset-4 hover:text-blue-700"
       >
         Privacy preferences
       </button>
-    );
-  }
-
-  return (
-    <section
-      data-private-controls
-      aria-label="Marketing privacy preferences"
-      className={behaviourEnabled
-        ? "fixed inset-x-3 bottom-3 z-[100] mx-auto max-h-[80dvh] max-w-lg overflow-auto rounded-xl border border-slate-700 bg-slate-950 p-5 text-white"
-        : "mx-auto my-6 w-full max-w-lg rounded-xl border border-slate-700 bg-slate-950 p-5 text-white"}
-    >
-      <h2 className="text-lg font-semibold">
-        Your privacy preferences
-      </h2>
-
-      <p className="mt-2 text-sm text-slate-300">
-        With your permission, we use a browser cookie and campaign identifiers
-        to understand which ads lead to registrations and purchases. You can
-        decline and still use the site, or change your choice at any time.
-      </p>
-
-      {behaviourEnabled && <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
-        <input type="checkbox" checked={behaviour} disabled={busy}
-          onChange={event => setBehaviour(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
-        {webinarOnly ? "Allow EPPT to measure activity in the Post-Workout Nutrition Masterclass for 30 days."
-          : "Allow EPPT to measure website visits, sections, clicks, video and quiz activity and connect these to verified outcomes for 30 days."}
-        {" "}Admins can see your webinar
-        activity and quiz scores alongside your registration or member account. No answers, diary content
-        or recordings. This activity stays with EPPT.
-      </label>}
-
-      <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
-        <input type="checkbox" checked={share} disabled={busy}
-          onChange={(event) => setShare(event.target.checked)}
-          className="mt-1 h-4 w-4 shrink-0" />
-        Also allow Meta ad measurement for this browser for up to 30 days.
-        We share the ad click ID, browser type, time and type of signup,
-        application or purchase, including purchase amount and currency.
-        We never send your contact details, answers or diary.
-      </label>
-
-      <Link href="/privacy" className="mt-2 inline-block text-sm underline">
-        Privacy policy
-      </Link>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => choose("declined")}
-          className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
+      {open && !loaded && <p role="status" className="pb-3 text-sm">{error || "Loading preferences…"}</p>}
+      {open && loaded && (
+        <section
+          aria-label="Marketing privacy preferences"
+          className="mx-auto mb-4 w-full max-w-lg rounded-xl bg-slate-950 p-5 text-left text-white"
         >
-          Decline optional
-        </button>
+          <h2 className="text-lg font-semibold">
+            Your privacy preferences
+          </h2>
 
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => choose("accepted")}
-          className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
-        >
-          Accept selected
-        </button>
-      </div>
+          <p className="mt-2 text-sm text-slate-300">
+            We count public page views to improve the site. Choose <strong>Decline optional</strong> to stop
+            these counts and optional tracking in this browser. Choose <strong>Allow attribution</strong> to let
+            EPPT use a browser cookie and campaign IDs to connect ads to registrations and purchases.
+            The options below are separate. You can change your choices at any time.
+          </p>
 
-      {loaded && (
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mt-3 text-sm underline"
-        >
-          Close
-        </button>
+          {behaviourEnabled && <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
+            <input type="checkbox" checked={behaviour} disabled={busy}
+              onChange={event => setBehaviour(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
+            {webinarOnly ? "Allow EPPT to measure activity in the Post-Workout Nutrition Masterclass for 30 days."
+              : "Allow EPPT to measure website visits, sections, clicks, video and quiz activity and connect these to verified outcomes for 30 days."}
+            {" "}Admins can see your webinar
+            activity and quiz scores alongside your registration or member account. No answers, diary content
+            or recordings. This activity stays with EPPT.
+          </label>}
+
+          <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
+            <input type="checkbox" checked={share} disabled={busy}
+              onChange={(event) => setShare(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0" />
+            Also allow Meta ad measurement for this browser for up to 30 days.
+            We share the ad click ID, browser type, time and type of signup,
+            application or purchase, including purchase amount and currency.
+            We never send your contact details, answers or diary.
+          </label>
+
+          <Link href="/privacy" className="mt-2 inline-block text-sm underline">
+            Privacy policy
+          </Link>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => choose("declined")}
+              className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
+            >
+              Decline optional
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => choose("accepted")}
+              className="rounded-lg border border-slate-400 px-3 py-3 text-sm font-semibold"
+            >
+              Allow attribution
+            </button>
+          </div>
+
+          <button type="button" disabled={busy} onClick={() => setOpen(false)} className="mt-3 text-sm underline">
+            Close
+          </button>
+          {error && <p role="alert" className="mt-3 text-sm">{error}</p>}
+        </section>
       )}
-
-      {error && <p role="alert" className="mt-3 text-sm">{error}</p>}
-    </section>
+    </div>
   );
 }

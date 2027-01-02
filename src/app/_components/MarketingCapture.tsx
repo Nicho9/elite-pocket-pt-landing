@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
+import PrivateRouteAnalytics from "./PrivateRouteAnalytics";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   readAcquisitionCandidate,
@@ -23,6 +24,7 @@ function MarketingCaptureInner({
   acquisitionEnabled: boolean
 }) {
   const pathname = usePathname();
+  const [publicPage, setPublicPage] = useState<string | null>(null);
   const search = useSearchParams().toString();
 
   useEffect(() => {
@@ -151,6 +153,8 @@ function MarketingCaptureInner({
 
         const status = await response.json();
         if (!active || requested !== check) return;
+        // Aggregate public page counts never grant access to the individual collector.
+        setPublicPage(status.publicPageviews === true ? pathname : null);
         optedIn = acquisitionEnabled && status.consent === "accepted";
         if (optedIn) {
           observeNavigation();
@@ -169,6 +173,7 @@ function MarketingCaptureInner({
         }
       } catch {
         if (active && requested === check) {
+          setPublicPage(null);
           optedIn = false;
           stop?.(true);
           stop = undefined;
@@ -314,7 +319,7 @@ function MarketingCaptureInner({
     };
   }, [pathname, search, acquisitionEnabled]);
 
-  return null;
+  return publicPage === pathname ? <PrivateRouteAnalytics path={pathname} /> : null;
 }
 
 export default function MarketingCapture({

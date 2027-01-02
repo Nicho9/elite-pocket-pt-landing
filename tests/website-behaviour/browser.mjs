@@ -77,9 +77,16 @@ async function open(profile,role) {
   return page;
 }
 async function choose(page,accept) {
+  const toggle=page.getByRole("button",{name:"Privacy preferences"});
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.equal(await page.getByRole("region",{name:"Marketing privacy preferences"}).count(),0);
+  await toggle.click();
+  const panel=page.getByRole("region",{name:"Marketing privacy preferences"});
+  await panel.waitFor();
+  assert.equal(await panel.evaluate(el=>getComputedStyle(el).position),"static");
   if(accept) await page.getByRole("checkbox",{name:/Allow EPPT/}).check();
   const response=page.waitForResponse(r=>r.url().endsWith("/api/marketing/consent"));
-  await page.getByRole("button",{name:accept?"Accept selected":"Decline optional"}).click();
+  await page.getByRole("button",{name:accept?"Allow attribution":"Decline optional"}).click();
   assert.equal((await response).status(),200);
 }
 async function consent(page) {
@@ -164,7 +171,8 @@ try {
   const attributionOnly=await open("desktop");
   await attributionOnly.goto(base+"/?ad_id=110");
   const recorded=attributionOnly.waitForResponse(r=>r.url().endsWith("/api/marketing/touch"));
-  await attributionOnly.getByRole("button",{name:"Accept selected"}).click();
+  await attributionOnly.getByRole("button",{name:"Privacy preferences"}).click();
+  await attributionOnly.getByRole("button",{name:"Allow attribution"}).click();
   assert.equal((await recorded).status(),200);
   await attributionOnly.waitForTimeout(2400);
   assert.equal(posted.length,before);
@@ -172,7 +180,6 @@ try {
   const withdrawn=await open("desktop");
   await consent(withdrawn);
   await go(withdrawn,"/?ad_id=104");
-  await withdrawn.getByRole("button",{name:"Privacy preferences"}).click();
   await choose(withdrawn,false);
   const stopped=posted.length;
   await withdrawn.locator("[data-area=hero] a").first().click();

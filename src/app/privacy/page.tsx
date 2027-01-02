@@ -63,6 +63,7 @@ const sections = [
   {
     title: "Marketing measurement and privacy preferences",
     body: [
+      "We use Vercel Web Analytics on selected public pages to count page views and improve the site. We remove query strings and fragments from the reported page URL. These statistics use no marketing cookie. Choose Decline optional under Privacy preferences at the foot of this page to stop future page counts in your browser. We also respect Global Privacy Control and Do Not Track for these counts.",
       "When enabled, we use aggregate campaign link request counts to understand how people discover Elite Pocket PT. These counts do not require individual tracking cookies and are not a measurement of unique visitors.",
       "Optional individual marketing measurement requires your consent. It may include campaign identifiers, referral sources, landing pages and randomly generated browsing session identifiers.",
       "If you separately opt in to Meta ad measurement, we may send Meta the ad click identifier, browser family and version, site origin, time, a random event identifier and a general event type for a registration, application, paid membership or purchase. For a purchase we also send the amount and currency. We exclude contact details, health information, form answers, private URLs and diary content. This choice lasts up to 30 days. Decline optional cookies or save your preferences without Meta selected to stop future sharing.",

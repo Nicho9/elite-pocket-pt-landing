@@ -42,7 +42,7 @@ async function main() {
 
     assert.equal(
       await page.getByRole("button", {
-        name: "Accept optional",
+        name: "Allow attribution",
         exact: true
       }).count(), 0
     );

@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     {
       consent,
       sharing,
+      publicPageviews: consent !== "declined" && request.headers.get("sec-gpc") !== "1" && request.headers.get("dnt") !== "1",
       behaviourEnabled,
       webinarOnly: !website || grant === "webinar-v1",
       behaviour: behaviourEnabled && consent === "accepted" && (grant === "v1" || grant === "webinar-v1"),
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     {
       headers: {
         "Cache-Control": "private, no-store",
-        "Vary": "Cookie",
+        "Vary": "Cookie, Sec-GPC, DNT",
       },
     }
   );

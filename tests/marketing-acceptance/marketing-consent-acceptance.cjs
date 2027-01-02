@@ -29,13 +29,14 @@ async function main() {
 
     await page.goto(base + "/privacy");
 
+    await page.getByRole("button", { name: "Privacy preferences", exact: true }).click();
     const accepted = page.waitForResponse(response =>
       response.url().endsWith("/api/marketing/consent") &&
       response.request().method() === "POST"
     );
 
     await page.getByRole("button", {
-      name: "Accept optional",
+      name: "Allow attribution",
       exact: true
     }).click();
 
