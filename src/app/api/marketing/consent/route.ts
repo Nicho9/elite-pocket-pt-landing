@@ -172,9 +172,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (!renewal) {
-      const allow = choice === "accepted" && request.headers.get("x-website-behaviour") === "v1"
-        && request.headers.get("sec-gpc") !== "1" && process.env.WEBSITE_BEHAVIOUR_ENABLED === "true";
-      response.cookies.set(BEHAVIOUR_COOKIE, allow ? "v1" : "", {
+      const scope = request.headers.get("x-website-behaviour");
+      const website = process.env.WEBSITE_BEHAVIOUR_ENABLED === "true";
+      const allow = choice === "accepted" && request.headers.get("sec-gpc") !== "1"
+        && ((scope === "v1" && website) || (scope === "webinar-v1"
+          && (website || process.env.WEBINAR_ACTIVITY_ENABLED === "true")));
+      response.cookies.set(BEHAVIOUR_COOKIE, allow ? scope : "", {
         ...options, maxAge: allow ? MARKETING_SESSION_MAX_AGE : 0,
       });
       response.cookies.set(

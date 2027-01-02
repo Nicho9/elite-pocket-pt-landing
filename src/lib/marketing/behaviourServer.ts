@@ -6,15 +6,17 @@ import { isTrustedMarketingOrigin } from "./requestSecurity";
 import { createMarketingClient } from "./server";
 import type { Batch } from "./behaviour";
 
-export function behaviourEnabled() {
+export function behaviourEnabled(forWebinar = false) {
   return process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true"
-    && process.env.WEBSITE_BEHAVIOUR_ENABLED === "true"
+    && (process.env.WEBSITE_BEHAVIOUR_ENABLED === "true"
+      || (forWebinar && process.env.WEBINAR_ACTIVITY_ENABLED === "true"))
     && (process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "development");
 }
 
-export function behaviourSession(req: NextRequest) {
-  if (!behaviourEnabled() || !isTrustedMarketingOrigin(req) || req.headers.get("sec-gpc") === "1"
-      || req.cookies.get(BEHAVIOUR_COOKIE)?.value !== "v1") return null;
+export function behaviourSession(req: NextRequest, forWebinar = false) {
+  const grant = req.cookies.get(BEHAVIOUR_COOKIE)?.value;
+  if (!behaviourEnabled(forWebinar) || !isTrustedMarketingOrigin(req) || req.headers.get("sec-gpc") === "1"
+      || (grant !== "v1" && !(forWebinar && grant === "webinar-v1"))) return null;
   return registrationMarketingSession(req);
 }
 

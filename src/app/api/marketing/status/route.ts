@@ -23,14 +23,17 @@ export async function GET(request: NextRequest) {
     } catch { /* The preferences and withdrawal controls must remain usable. */ }
   }
 
-  const behaviourEnabled = process.env.WEBSITE_BEHAVIOUR_ENABLED === "true"
+  const grant = request.cookies.get(BEHAVIOUR_COOKIE)?.value;
+  const website = process.env.WEBSITE_BEHAVIOUR_ENABLED === "true";
+  const behaviourEnabled = (website || process.env.WEBINAR_ACTIVITY_ENABLED === "true")
     && request.headers.get("sec-gpc") !== "1";
   return NextResponse.json(
     {
       consent,
       sharing,
       behaviourEnabled,
-      behaviour: behaviourEnabled && consent === "accepted" && request.cookies.get(BEHAVIOUR_COOKIE)?.value === "v1",
+      webinarOnly: !website || grant === "webinar-v1",
+      behaviour: behaviourEnabled && consent === "accepted" && (grant === "v1" || grant === "webinar-v1"),
       enabled: process.env.MARKETING_INDIVIDUAL_ATTRIBUTION_ENABLED === "true",
       withdrawalPending:
         consent === "declined" &&

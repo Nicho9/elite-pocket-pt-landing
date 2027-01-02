@@ -38,11 +38,11 @@ const schema = z.strictObject({
 const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
 export async function POST(request: NextRequest) {
   try {
-    const session = behaviourSession(request);
-    if (!session) return reply(403);
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return reply(415);
     const body = schema.safeParse(await readObject(request, 8192).catch(() => null));
     if (!body.success) return reply(400);
+    const session = behaviourSession(request, body.data.page === webinar);
+    if (!session) return reply(403);
     if (!await allowMarketingRequest("touchpoint", "website:" + session)) return reply(429);
     let actor: string | null = null;
     if (request.headers.has("authorization")) {

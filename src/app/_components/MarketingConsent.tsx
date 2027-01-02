@@ -11,6 +11,7 @@ export default function MarketingConsent() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [behaviourEnabled, setBehaviourEnabled] = useState(false);
+  const [webinarOnly, setWebinarOnly] = useState(false);
   const [behaviour, setBehaviour] = useState(false);
   const [share, setShare] = useState(false);
   const [error, setError] = useState("");
@@ -35,6 +36,7 @@ export default function MarketingConsent() {
           : "undecided";
 
         setBehaviourEnabled(data.behaviourEnabled === true);
+        setWebinarOnly(data.webinarOnly === true);
         setBehaviour(data.behaviour === true);
         setShare(data.sharing === true);
         setOpen(value === "undecided" && data.enabled !== false);
@@ -56,7 +58,7 @@ export default function MarketingConsent() {
         method: "POST",
         headers: {
           "x-marketing-consent": choice,
-          ...(choice === "accepted" && behaviour ? { "x-website-behaviour": "v1" } : {}),
+          ...(choice === "accepted" && behaviour ? { "x-website-behaviour": webinarOnly ? "webinar-v1" : "v1" } : {}),
           ...(choice === "accepted" && share ? { "x-meta-measurement": "meta-ads-v1" } : {}),
         },
         cache: "no-store",
@@ -119,8 +121,9 @@ export default function MarketingConsent() {
       {behaviourEnabled && <label className="mt-3 flex items-start gap-3 text-sm text-slate-200">
         <input type="checkbox" checked={behaviour} disabled={busy}
           onChange={event => setBehaviour(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
-        Allow EPPT to measure website visits, sections, clicks, video and quiz activity
-        and connect these to verified outcomes for 30 days. Admins can see your webinar
+        {webinarOnly ? "Allow EPPT to measure activity in the Post-Workout Nutrition Masterclass for 30 days."
+          : "Allow EPPT to measure website visits, sections, clicks, video and quiz activity and connect these to verified outcomes for 30 days."}
+        {" "}Admins can see your webinar
         activity and quiz scores alongside your registration or member account. No answers, diary content
         or recordings. This activity stays with EPPT.
       </label>}

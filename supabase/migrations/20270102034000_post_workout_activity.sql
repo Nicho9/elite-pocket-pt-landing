@@ -73,6 +73,10 @@ begin
   if not found then return false; end if;
   if exists(select from marketing_attribution.website_activity a
     where a.session_id=sid and a.visit=v and a.seq=batch) then return true; end if;
+  -- Tabs may retain old course state after another signup changes the cookie.
+  if exists(select from webinar_access.activity x where x.session_id=sid and x.visit=v
+    and (x.registration_id is distinct from reg or x.member_progress_id is distinct from account))
+    then return false; end if;
   if exists(select from public."User" u join marketing_attribution.customer_privacy_preferences p on p.user_id=u.id
     where lower(btrim(u.email))=lower(btrim(address)) and p.attribution_withdrawn_at is not null)
     then return false; end if;
@@ -115,7 +119,7 @@ with course as (
     r.newsletter_state,r.consent_version,r.attribution_state,r.mail_state,r.attempts,r.last_error,
     case when exists(select from webinar_access.qa_registrations q where q.registration_id=r.id)
       or exists(select from webinar_access.qa_sources q where q.id=r.id)
-      or r.email ~* '@[^@]+[.](test|invalid)$' then 'qa'
+      or r.email ~* '([+]eppt-qa([-_][a-z0-9_-]+)?@|@[^@]+[.](test|invalid)$)' then 'qa'
       when newsletter_delivery.internal_contact(r.email) or exists(
         select from public."User" u where lower(btrim(u.email))=r.email
           and not public.marketing_reporting_eligible_v1(u.id)) then 'excluded'
@@ -129,7 +133,7 @@ with course as (
   select m.id,'member','Member',u.email,m.created_at,m.created_at,m.completed_at,
     case when m.completed then 7 else coalesce(s.sort_order-1,0) end,
     null,null,null,null,null,null,
-    case when u.email ~* '@[^@]+[.](test|invalid)$' then 'qa'
+    case when u.email ~* '([+]eppt-qa([-_][a-z0-9_-]+)?@|@[^@]+[.](test|invalid)$)' then 'qa'
       when newsletter_delivery.internal_contact(u.email) or not public.marketing_reporting_eligible_v1(m.user_id)
         then 'excluded' else 'customer' end
   from public.vip_webinar_user_progress m join course c on c.id=m.webinar_id
@@ -151,6 +155,8 @@ with course as (
   where p ? 'participant' and s.consent_revoked_at is null and s.tracking_basis='explicit_consent'
     and e.occurred_at>=statement_timestamp()-interval '30 days'
     and not exists(select from marketing_attribution.website_activity a where a.session_id=s.id and a.excluded)
+    and (l.audience='qa' or not exists(select from marketing_attribution.touchpoints t where t.session_id=s.id
+      and concat_ws('_',t.utm_source,t.utm_campaign,t.external_ad_id) ~* '(^|_)(owner_qa|qa|synthetic|test)(_|-|$)'))
     and not exists(select from public."User" u join marketing_attribution.customer_privacy_preferences x on x.user_id=u.id
       where lower(btrim(u.email))=lower(btrim(l.email)) and x.attribution_withdrawn_at is not null)
 ), history as (

@@ -69,8 +69,8 @@ export default function BlueprintRegistrations({ client }: { client: SupabaseCli
     </form>
     {failed ? <p role="alert">Registration reporting unavailable. Please refresh.</p>
       : !report ? <p role="status">Loading registrations…</p> : <>
-      <p className="font-semibold">{report.recorded_registrations} customer registrations · {report.registered_participants} started · {report.registered_completions} completed</p>
-      <p className="my-2 text-sm">{report.qa_count} QA records excluded. Member accounts are listed separately from registrations.
+      <p className="font-semibold">{report.recorded_registrations} customer {report.recorded_registrations === 1 ? "registration" : "registrations"} · {report.registered_participants} started · {report.registered_completions} completed</p>
+      <p className="my-2 text-sm">{report.qa_count} QA {report.qa_count === 1 ? "record" : "records"} excluded. Member accounts are listed separately from registrations.
         Times in Dubai. {report.directory.count} matching records.</p>
       {report.directory.rows.map(row => <article key={row.source + row.id} className="border-t border-slate-200 py-3 text-sm [overflow-wrap:anywhere]">
         <span className={row.eligible ? "font-semibold text-teal-800" : "font-semibold text-amber-800"}>

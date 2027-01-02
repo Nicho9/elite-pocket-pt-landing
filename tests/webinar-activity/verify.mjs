@@ -21,9 +21,9 @@ try {
   assert(!JSON.stringify(total).includes(key));
   assert.equal((await detail()).count,0);
   console.log("PASS migrations, unchanged historical records, role grants, RLS, QA separation, search and zero invented events");
-  const visit = randomUUID();
+  const visit = randomUUID(), memberVisit = randomUUID();
   const call=(events,seq=0,k=key,actor=null,s=sid,test=false)=>one(
-    "select public.post_workout_activity_v1($1,$2,$3,'AE',$4)", [s,{page:path,visit,seq,test,events},actor,k]);
+    "select public.post_workout_activity_v1($1,$2,$3,'AE',$4)", [s,{page:path,visit:actor ? memberVisit : visit,seq,test,events},actor,k]);
   const event=(kind,more={})=>({kind,section:"lesson-3",ago:5,...more});
   const video=kind=>event(kind,{control:"lesson-video",slot:1});
   const events=[event("opened"),...["manual","quarter","half","threeQuarters","complete"].map(video),event("quizOpen"),
@@ -34,6 +34,7 @@ try {
   assert.equal(await call(events),true);
   assert.equal(await call(events),true);
   assert.equal(await call(events,0,"b".repeat(32)),true);
+  assert.equal(await call(events,32,"b".repeat(32)),false,"no identity switch within a visit");
   const data = await detail();
   assert.equal((await detail(qa.id)).count,0);
   assert.equal(data.count,10);
@@ -57,12 +58,20 @@ try {
   assert.equal((await detail(account.id,"member")).count,1);
   assert.equal((await detail()).count,11);
   console.log("PASS guest, duplicate batch, member isolation, 100% playback, failed and passed scores, repeat signup, saved completions");
+  const tagged = await register("owner+eppt-qa-trial","f".repeat(32));
+  assert.equal((await report({search:"eppt-qa"})).directory.rows[0].audience,"qa");
+  assert.equal((await report({search:"eppt-qa"})).directory.rows[0].id,tagged.id);
   const testSession=await session();
   await call(events,0,key,null,testSession,true);
   assert.equal((await detail()).count,11);
   for(let i=0;i<3;i++) await call(Array.from({length:20},()=>event("opened")),20+i*20);
   assert.equal((await detail()).history.length,50);
   assert.equal((await detail(id,"registration",50)).history.length,21);
+  await query("update webinar_access.activity set occurred_at=now()-interval '31 days' where seq=20");
+  assert.equal((await detail()).count,51);
+  await query("insert into marketing_attribution.customer_privacy_preferences values($1,now())",[member]);
+  assert.equal((await detail(account.id,"member")).count,0);
+  assert.equal(await call([event("opened")],102,null,member),false);
   await query("update marketing_attribution.sessions set consent_revoked_at=now() where id=$1",[sid]);
   assert.equal(await call(events,100),false);
   assert.equal((await detail()).count,0);
